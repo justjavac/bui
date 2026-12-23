@@ -1,0 +1,80 @@
+name: golden-probe
+
+'on':
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: 'Demo directory name under src/demos'
+        required: true
+        default: 'hud'
+        type: string
+      size:
+        description: 'Render size WxH'
+        required: true
+        default: '1600x900'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install MoonBit (Windows)
+        shell: pwsh
+        run: |
+          $moonHome = "$env:USERPROFILE\.moon"
+          New-Item -ItemType Directory -Force -Path "$moonHome\lib" | Out-Null
+          $binZip = "$env:RUNNER_TEMP\moonbit-windows-x86_64.zip"
+          $coreZip = "$env:RUNNER_TEMP\moonbit-core.zip"
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip" -OutFile $binZip
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/cores/core-latest.zip" -OutFile $coreZip
+          Expand-Archive -Path $binZip -DestinationPath $moonHome -Force
+          Expand-Archive -Path $coreZip -DestinationPath "$moonHome\lib" -Force
+          & "$moonHome\bin\moon.exe" -C "$moonHome\lib\core" bundle --warn-list -a --target native
+          echo "$moonHome\bin" >> $env:GITHUB_PATH
+
+      - name: Fetch MoonBit package dependencies
+        run: moon update
+
+      - name: Build BUI C kit static libraries (CMake)
+        run: python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+
+      - name: Generate native link configuration
+        run: python scripts/gen_link_config.py --write
+
+      - name: Build demo and render actual frames
+        shell: pwsh
+        run: |
+          moon build "src/demos/${{ inputs.demo }}" --target native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Get-ChildItem -Recurse -Path "_build/native/debug/build" -Filter "${{ inputs.demo }}.exe" | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw "demo executable not found" }
+          New-Item -ItemType Directory -Force -Path "probe_out" | Out-Null
+          & $exe --size "${{ inputs.size }}" --storyboard "$pwd/probe_out/storyboard"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $exe --size "${{ inputs.size }}" --screenshot "$pwd/probe_out/screenshot.png"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload rendered frames
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-probe-${{ inputs.demo }}
+          path: probe_out/
+          retention-days: 2
+          if-no-files-found: warn
