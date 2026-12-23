@@ -27,17 +27,55 @@ Everything runs on the native MoonBit target with no Rust in the library, tests 
 
 ## Using `bui` from your own module
 
-1. Get this repository on your machine and add the packages you want to import in your package's `moon.pkg` (for example `"justjavac/bui/ui"` with imports for `justjavac/bui/ui/html` and `justjavac/bui/ui/style`, or `"justjavac/bui/kit"` for low-level apps). Only the `native` target is supported.
-2. Build the four C static libraries (`bui_kit`, `bui_api`, `bui_gpu`, `bui_core`) and generate the native link flags for your machine:
+`bui` supports the **`native`** target only and ships source packages; its four C static libraries (`bui_kit`, `bui_api`, `bui_gpu`, `bui_core`) are built on your machine so they match your compiler and CRT. Prerequisites: MoonBit with native target, CMake >= 3.20, and a C/C++ toolchain (Visual Studio MSVC on Windows; `gcc`/`clang`, Ninja and X11 dev headers on Linux).
+
+### From mooncakes.io (recommended)
+
+Package page: https://mooncakes.io/packages/justjavac/bui
+
+1. Add the dependency in your module (add `@version` to pin a version):
 
    ```sh
-   # Prerequisites: MoonBit toolchain (native target), CMake >= 3.20, and a C/C++ toolchain
-   # (Visual Studio 2022 MSVC on Windows; gcc/clang + X11 headers + Ninja on Linux).
-   python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
-   python scripts/gen_link_config.py --write
+   moon add justjavac/bui
    ```
 
-   Re-run `gen_link_config.py --write` after moving the checkout to a different folder, or after changing `build/`.
+2. Build the C static libraries once inside the downloaded package directory (`.mooncakes/justjavac/bui` under your project root), then print the native link flags for your machine:
+
+   ```sh
+   # Use python3 instead of python on systems where Python is named python3.
+   python .mooncakes/justjavac/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+   python .mooncakes/justjavac/bui/scripts/gen_link_config.py --print-flags
+   ```
+
+3. Copy the single line printed by `--print-flags` into `link.native.cc-link-flags` of every executable or test package `moon.pkg` that links `bui`. MoonBit does not propagate a dependency's `link` flags to a final link step:
+
+   ```text
+   import {
+     "justjavac/bui/ui" @ui,
+     "justjavac/bui/ui/html" @html,
+     "justjavac/bui/ui/style" @style,
+     "justjavac/bui/ui/cmd" @cmd,
+     "justjavac/bui/kit" @kit,
+   }
+
+   pkgtype(kind: "executable")
+
+   options(
+     link: {
+       "native": {
+         "cc-link-flags": "PASTE_THE_LINE_PRINTED_BY_GEN_LINK_CONFIG_PRINT_FLAGS",
+       },
+     },
+   )
+   ```
+
+   Do **not** add `"native-stub": ["wrapper.c"]` to your own `moon.pkg`: `wrapper.c` is already compiled by the `justjavac/bui` package. Always pass `--target native` to `moon build` / `moon run` / `moon test` (use an explicit package path such as `moon test --target native app` or `-p your/pkg` when your module has several packages).
+
+### From a local git checkout (for working on `bui` itself)
+
+1. Clone `https://github.com/justjavac/bui` and link it into your module with a workspace: `moon work init app /path/to/bui` (or write `moon.work` with `members` containing your app and the checkout) and run `moon update`.
+2. Build the four C libraries with `python /path/to/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core`.
+3. Put the output of `python /path/to/bui/scripts/gen_link_config.py --print-flags` into your app's `moon.pkg` `link.native.cc-link-flags` as above. Inside the `bui` checkout itself, run `python scripts/gen_link_config.py --write` to update the repository's marked `gen-link-config` blocks, and re-run it after moving the checkout or rebuilding `build/`.
 
 ### A minimal TEA counter with `@ui`
 

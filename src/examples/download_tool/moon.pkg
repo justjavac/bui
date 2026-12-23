@@ -22,7 +22,6 @@ import {
 pkgtype(kind: "executable")
 
 // BEGIN gen-link-config
-
 options(
   link: {
     "native": {

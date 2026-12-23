@@ -23,15 +23,25 @@ You can mix layers: an `@ui` app can use `@ext.Shell` for tray/notifications and
 
 ## 1. Connect a `bui` checkout to your module
 
-`bui` builds native C static libraries and links them at the final link step. Check `moon view justjavac/bui` first: until a version is published to mooncakes, consume `bui` from a **local checkout linked through a `moon.work` workspace** (verified with MoonBit `0.1.20261221`).
+`bui` builds native C static libraries and links them at the final link step. It is published on mooncakes.io as **`justjavac/bui`** (https://mooncakes.io/packages/justjavac/bui). Choose how your module gets it:
 
-Prerequisites: MoonBit with native target, CMake >= 3.20, and a C/C++ toolchain (Visual Studio MSVC on Windows; `gcc`/`clang`, Ninja and X11 dev headers on Linux). Build the four C static libraries once in the `bui` checkout (`<BUI>` is the checkout path):
+Prerequisites: MoonBit with native target, CMake >= 3.20, and a C/C++ toolchain (Visual Studio MSVC on Windows; `gcc`/`clang`, Ninja and X11 dev headers on Linux).
+
+### Option A: From mooncakes (`moon add`)
+
+Run `moon add justjavac/bui` in your module root (it writes `"justjavac/bui@<version>"` into `moon.mod` `import`), then build the four C static libraries inside the downloaded package directory `.mooncakes/justjavac/bui` under your project root and print the native link flags:
 
 ```bash
-python <BUI>/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+moon add justjavac/bui
+python .mooncakes/justjavac/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+python .mooncakes/justjavac/bui/scripts/gen_link_config.py --print-flags
 ```
 
-Use this layout for an external app (app package in `app/`):
+Use `python3` instead of `python` on systems where Python is `python3`. Use `<BUI> = .mooncakes/justjavac/bui` in the following steps (`.mooncakes/justjavac/bui` is a registry-managed directory — do not list it in `moon.work` `members` and do not run `moon.work` `sync` against it; `moon.pkg` imports reference `justjavac/bui/...` normally).
+
+### Option B: From a local checkout (`moon.work`)
+
+Use this when editing `bui` alongside your app. Use this layout (app package in `app/`):
 
 ```text
 my-workspace/
@@ -50,7 +60,7 @@ name = "yourname/desktop_app"
 version = "0.1.0"
 
 import {
-  "justjavac/bui@0.1.0",
+  "justjavac/bui@0.1.1",
 }
 
 preferred_target = "native"
@@ -60,20 +70,21 @@ supported_targets = "native"
 source = "."
 ```
 
-Match the `@0.1.0` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
+Match the `@0.1.1` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
 
 ```bash
 moon work init app <BUI>
 moon update
+python <BUI>/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
 ```
 
-`moon work init` writes `moon.work` with both `app` and `<BUI>` in `members`. If `moon.work` already exists, add `<BUI>` with `moon work use <BUI>` instead. `moon update` fetches `bui`'s transitive registry packages (`mizchi/crater-layout`, `mizchi/css`, `moonbit-community/rabbita`, …).
+`moon work init` writes `moon.work` with both `app` and `<BUI>` in `members` (point `app` and `<BUI>` to a non-hidden local directory — do not put local `moon.work` members inside `.mooncakes/`). If `moon.work` already exists, add `<BUI>` with `moon work use <BUI>` instead. `moon update` fetches `bui`'s transitive registry packages (`mizchi/crater-layout`, `mizchi/css`, `moonbit-community/rabbita`, …). Use `<BUI>` in the following steps for `--print-flags`.
 
 ## 2. Configure `app/moon.pkg` native link flags
 
 MoonBit **does not propagate a dependency's `link` settings to a final executable or test link step**. Every `moon.pkg` that builds an executable or tests linking `bui` must pass the four C static libraries and platform system libraries through `options(link: { "native": { "cc-link-flags": "..." } })`.
 
-Get the exact string for your machine (read-only — writes no files, prints absolute paths):
+Get the exact string for your machine (read-only — writes no files, prints absolute paths; `<BUI>` is `.mooncakes/justjavac/bui` for mooncakes installs or the checkout path for `moon.work`):
 
 ```bash
 python <BUI>/scripts/gen_link_config.py --print-flags
@@ -207,7 +218,8 @@ Form controls: `@html.input` (text, search, number, password, checkbox, radio, r
 
 | Symptom | Cause and fix |
 |---|---|
-| `moon.mod only supports versioned registry dependencies in import` | Wrote `"justjavac/bui"` without `@version` in `moon.mod` `import`. Write `"justjavac/bui@0.1.0"` and link the local checkout via `moon.work` members (`moon work init app <BUI>`). |
+| `moon.mod only supports versioned registry dependencies in import` | Wrote `"justjavac/bui"` without `@version` by hand in `moon.mod` `import`. Run `moon add justjavac/bui` (mooncakes) or write `"justjavac/bui@0.1.1"` plus `moon.work` members for a local checkout. |
+| `Failed to find moon.mod ... .mooncakes/justjavac/bui` during package discovery | Tried to add `.mooncakes/justjavac/bui` as a `moon.work` local member. Keep registry dependencies managed by `moon add`/`moon update` (do not put them in `moon.work`); reserve `moon.work` for real checkouts outside `.mooncakes`. |
 | `moon work init` rejects `app` saying no `moon.mod` | `app/moon.mod` is missing or failed to parse (e.g. unversioned `import`). Fix `moon.mod` first, then run `moon work init`. |
 | `LNK2019 unresolved external symbol` for `BK_*`/`BUI_*` or `-lbui_kit` not found | Executable or test package `moon.pkg` lacks `cc-link-flags`. Fill it from `python <BUI>/scripts/gen_link_config.py --print-flags`. Do not hardcode `Release/` subpaths (Ninja builds place `.lib` directly under `<dir>`). |
 | `LNK2019 unresolved external symbol main` when running bare `moon build` in the workspace | Bare `moon build` without a package path tried to build workspace library members as executables. Pass the app path (`moon build --target native app`) or `-p` full package name for tests. |

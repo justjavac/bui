@@ -71,10 +71,30 @@ def find_libs(build_dir: str) -> list[str]:
     return out
 
 
+def stub_include_dirs() -> list[str]:
+    """Relative include dirs for compiling src/wrapper.c without machine-specific paths.
+
+    MoonBit compiles a dependency's native-stub with cwd set to the consumer
+    workspace root. Compilers ignore nonexistent -I directories, so list all
+    common layouts (repo root itself, standard .mooncakes location with parent
+    fallbacks for app subdirectories, and nested/sibling bui checkouts).
+    """
+    bases = [
+        "third_party/bui",
+        ".mooncakes/justjavac/bui/third_party/bui",
+        "../.mooncakes/justjavac/bui/third_party/bui",
+        "../../.mooncakes/justjavac/bui/third_party/bui",
+        "bui/third_party/bui",
+        "../bui/third_party/bui",
+    ]
+    subdirs = ["kit/include", "gpu/include", "core/include", "api"]
+    return [b + "/" + s for b in bases for s in subdirs]
+
+
 def compute_flags(plat: str, libs: list[str], incs: list[str], asan: bool) -> tuple[str, str, str, str]:
     """Returns (stub_flags, link_flags, cc_flags, platform_label) for the target OS."""
     if plat == "windows":
-        stub_flags = "/utf-8 " + " ".join("/I" + rel_or_abs(p) for p in incs)
+        stub_flags = "/utf-8 " + " ".join("/I" + d for d in stub_include_dirs())
         link_flags = " ".join(rel_or_abs(l) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
         platform = "windows-msvc"
         cc_flags = ""
@@ -90,7 +110,7 @@ def compute_flags(plat: str, libs: list[str], incs: list[str], asan: bool) -> tu
             link_flags += " /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:libucrt.lib clang_rt.asan_dynamic-x86_64.lib clang_rt.asan_dynamic_runtime_thunk-x86_64.lib msvcrt.lib ucrt.lib vcruntime.lib"
         return stub_flags, link_flags, cc_flags, platform
 
-    stub_flags = " ".join("-I" + rel_or_abs(p) for p in incs)
+    stub_flags = " ".join("-I" + d for d in stub_include_dirs())
     cc_flags = ""
     dirs = " ".join("-L" + rel_or_abs(os.path.dirname(l)) for l in libs)
     lnames = ["-l" + os.path.basename(l).replace("lib", "").replace(".a", "") for l in libs]

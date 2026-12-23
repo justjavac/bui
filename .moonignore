@@ -1,0 +1,48 @@
+# Root .moonignore replaces (does not merge with) root .gitignore when running
+# `moon package` / `moon publish`, so repeat the .gitignore build/cache rules here.
+
+# Build outputs and local CMake trees
+_build/
+_build_*/
+build/
+
+# Package / tool caches
+.mooncakes/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Development scratch, tool metadata and optional upstream reference clone
+_analysis/
+upstream_bui/
+.workbuddy/
+
+# Local agent skill installs
+.agents/
+.claude/
+skills-lock.json
+
+# Native compiler and linker intermediates
+*.o
+*.obj
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.ppm
+
+# Ad-hoc screenshots written to repository root
+/*.png
+
+# Default download output directories of the download_tool example
+/downloads/
+/selftest_downloads/
+
+# Packaging-only exclusions: 101 MB pixel baselines and historical dev plans
+# are not needed by consumers building apps with bui from mooncakes.
+goldens/
+PLAN.md
+KIT_PLAN.md
