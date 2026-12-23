@@ -1,23 +1,24 @@
 # `@cmd` — commands and effects
 
-`@cmd` (`justjavac/bui/ui/cmd`) describes one-shot side effects as a `Cmd` tree (`Batch` of `Invoke(Op, Extension)` leaves). Returning `Cmd` values from `update` keeps state transitions pure; the `@ui` runtime flattens batches (`Cmd::flatten`) and executes them.
+`@cmd` (`justjavac/bui/ui/cmd`) describes one-shot side effects as a `Cmd` value returned from `update`. Keep `update` pure; the `@ui` runtime executes returned `Cmd`s.
 
-- **Basics:** `none` does nothing; `batch(cmds)` combines commands (`batch([])` is `none`). `delay(cmd, ms)` runs `cmd` after `ms` milliseconds on the virtual clock in headless sessions (`Session::tick`), or native timers in window mode (`ms <= 0` enqueues it as a job).
-- **Callbacks and async effects:**
-  - `custom_cmd(callback, kind?=immediately)` runs `callback(sched)` and receives a `&Scheduler`: call `sched.add(cmd)` to enqueue a follow-up command. `kind` (`EffectKind`: `immediately` or `after_render`, or `EffectKind::Immediately` / `AfterRender`) selects whether it runs immediately or after the next render.
-  - `effect(f)` runs `f : async () -> Unit noraise`. `perform(msg, f)` runs `f : async () -> A noraise` and enqueues `msg(result)`. `attempt(msg, f)` runs `f : async () -> A raise E` and enqueues `msg(Ok(v))` or `msg(Err(e))`.
-  - On the default synchronous hosts (headless `Session` and `App::run`), `effect`/`perform`/`attempt` run their async function through the blocking `run_async` bridge (`@core_async.run_async_main`), blocking the calling thread until `f` finishes. `run_async` itself aborts if `f` raises, so prefer `attempt` for fallible work.
-- **Custom ops and emitters:** define an `Op` with `Op::Op()` and `on_invoke` / `on_debug` (chained, falling back on `Unhandled`) or `on_settle` / `on_resume` / `on_identify` (replaced). Create commands with `op.request(ext)` returning `OpCont` variants (`None`, `Ready`, `Async`, `AfterLayout`, `LegacyEffect`). `runner(op)` wraps an `Op` in a `Runner` for manual invocation. `Emit[Msg]` is a message tagger: `emit(msg)` or `emit.run(msg)` yields a `Cmd`, and `emit.map(f)` adapts it to another message type.
+Import `justjavac/bui/ui/cmd` (`@cmd`) in `moon.pkg`.
+
+## Constructors
+
+- **Basics**: `@cmd.none` does nothing; `@cmd.batch(cmds)` combines commands; `@cmd.delay(cmd, ms)` runs `cmd` after `ms` milliseconds on the virtual clock in headless `Session` (`Session::tick`).
+- **Sync callbacks**: `@cmd.custom_cmd(callback, kind?=...)` passes `&Scheduler` to `callback` (`sched.add(cmd)` enqueues follow-ups); `kind` is `EffectKind::Immediately` (default) or `EffectKind::AfterRender`.
+- **Async functions**: `@cmd.effect(f)` runs `async fn() -> Unit noraise`; `@cmd.perform(msg_of, f)` runs `async fn() -> A noraise` and enqueues `msg_of(result)` (first argument is `(A) -> @cmd.Cmd`); `@cmd.attempt(msg_of, f)` handles `async fn() -> A raise E` and delivers `Result[A, E]`.
+- **Important runtime note**: on default synchronous hosts (`App::run` and headless `Session`), `effect`/`perform`/`attempt` run through a **blocking** `run_async_main` bridge that blocks until `f` finishes. Prefer `attempt` for fallible I/O; use `WindowHost` with an external event loop for non-blocking concurrent I/O.
+
+## `Emit[Msg]`
+
+An `Emit[Msg]` turns messages into commands: call `emit(msg)` or `emit.run(msg)` for a `Cmd`. `emit.map(f)` converts `Emit[A]` into `Emit[B]` with `f : (B) -> A` (mapping incoming payload `B` into message `A`).
 
 ```mbt nocheck
-pub suberror FetchError {
-  Offline
-}
-
 enum Msg {
   Tick
   Got(Int)
-  Fetched(Result[Int, FetchError])
 }
 
 async fn load_number() -> Int noraise {
@@ -28,7 +29,6 @@ fn commands(emit : @cmd.Emit[Msg]) -> @cmd.Cmd {
   @cmd.batch([
     @cmd.effect(async fn() noraise { let _ = load_number() }),
     @cmd.perform(fn(n : Int) -> @cmd.Cmd { emit(Got(n)) }, load_number),
-    @cmd.attempt(fn(r : Result[Int, FetchError]) -> @cmd.Cmd { emit(Fetched(r)) }, async fn() raise FetchError { 42 }),
     @cmd.delay(emit(Tick), 1000),
   ])
 }

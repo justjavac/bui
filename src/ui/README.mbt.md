@@ -1,11 +1,16 @@
 # `@ui` — Rabbita-style TEA on BUI
 
-`@ui` (`justjavac/bui/ui`) is the high-level Model-View-Update package of BUI. Views produce `Val[Html]` trees built with `@html` and typed `@style.Style`, side effects use `@cmd.Cmd`, and long-lived event sources use `@sub.Sub`.
+`@ui` (`justjavac/bui/ui`) is the high-level Model-View-Update package: views build `@html` trees styled with typed `@style.Style`, one-shot effects use `@cmd.Cmd`, and long-lived event sources use `@sub.Sub`.
 
-- **State and views:** wrap a `() -> Val[Html]` thunk with `App::new` / `new`, or use `elmish(model~, view~, update~, subscriptions?)`. In `elmish`, `view` is `(Model, Emit[Msg]) -> Html` and `update` is `(Model, Msg, Emit[Msg]) -> (Model, Cmd)`. Lower-level helpers `create_state` / `create_pure_state` return `(Val[Model], Emit[Msg])`.
-- **Hosts:** `run` (`App::run`) opens a native window and blocks in the native event loop until close. `mount_window` (`App::mount_window`) returns a non-blocking `WindowHost` (`pump`, `wake_delay`, `request_repaint`, `close`, `free`) for external event loops. `mount_headless` (`App::mount_headless`) mounts offscreen into a `Session` backed by an RGBA raster (`pixels()`).
-- **Headless `Session`:** synthesise input with `click(x, y)`, `press`/`release`, `key`/`key_up`, `mouse_move`, `wheel`, `context_menu`, `focus_id`, `scroll_to`, or `resize`. `tick(ms)` advances the virtual clock (firing `delay`/`every` timers and `on_animation_frame`), drains queued messages and repaints. Inspect via `texts`/`has_text`, `bounds(id)`, `markup()`, `style_of(id)`, then call `free()`.
-- **Canvas callbacks:** `@ui.canvas(id, paint, style?=...)` registers a per-frame painter called with `(@kit.Raster, x, y, w, h)` in element pixel coordinates; reusing `id` in a later frame replaces the previous callback.
+## Basics
+
+- **App construction**: `@ui.elmish(model=..., view=..., update=..., subscriptions?=...)` wraps an immutable model loop. For reactive `Val` graphs use `App::new` / `new` or `create_state` / `create_pure_state` (returns `(Val[Model], Emit[Msg])`).
+- **Hosts**: `app.run(...)` opens a blocking native window; `app.mount_window(...)` returns a non-blocking `WindowHost` (`pump`, `is_open`, `wake_delay`, `free`) for external event loops; `app.mount_headless(...)` mounts an offscreen `Session`.
+- **Headless `Session`**: drive input with `click`, `press`/`release`, `key`, `mouse_move`, `wheel`, `resize` and advance timers/animations with `tick(ms)`. Inspect with `has_text`, `texts`, `bounds(id)`, `style_of(id)` and `pixels()`, then call `free()`.
+- **Native form inputs**: `@html.input`, `@html.textarea` and `@html.select` are automatically hosted as native kit widgets with IME, selection and clipboard support.
+- **Custom painting**: `@ui.canvas(id, paint, style?=...)` registers a per-frame painter called with `(raster, x, y, w, h)` in element pixel coordinates; reusing `id` replaces the previous callback.
+
+Import `justjavac/bui/ui` plus `.../ui/html`, `.../ui/style` and `.../ui/cmd` in `moon.pkg` for the example below.
 
 ```mbt nocheck
 enum Msg {

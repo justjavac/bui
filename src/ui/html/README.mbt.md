@@ -1,15 +1,20 @@
 # `@html` — virtual HTML and typed attributes
 
-`@html` (`justjavac/bui/ui/html`) models the virtual tree as `Html` (`HText`, `HElement`, `HFragment`, `HNothing`). Build nodes with the generated tag constructors (`div`, `button`, `input`, `span`, `h1`, ... in `elements_gen.mbt`) or the generic helpers `text(str)`, `fragment(children)`, `node(tag, attrs, child)`, `element(tag, attrs, children)` and `nothing` / `Html::nothing()`.
+`@html` (`justjavac/bui/ui/html`) models the view tree as `Html` (`HText`, `HElement`, `HFragment`, `HNothing`). Build nodes with the 116 generated element constructors (`div`, `button`, `input`, …) or `@html.text`, `@html.fragment`, `@html.node`, `@html.element`, `@html.nothing`.
 
-- **Children (`IsChildren`):** container `child` positional arguments accept `Html`, `String` (wrapped as a text node), `Array[Html]`, or `Unit` (`()` for no children). Void elements like `input` take no child argument.
-- **Named attributes and `on_*` handlers:** constructors accept `style? : @style.Style`, `id?`, `class?`, `title?`, `hidden?` and tag-specific options. Handler parameter types vary by constructor:
-  - `on_click?` on `button`/`div` takes a `@cmd.Cmd` (e.g. `on_click=emit(Submit)`).
-  - Pointer/keyboard/scroll parameters such as `on_mousedown?`, `on_keydown?`, `on_scroll?` take `@cmd.Emit` of `@common.Mouse` / `@common.Keyboard` / `@common.Scroll`.
-  - `input` takes `input_type? : InputType` (e.g. `InputType::Text`) and `on_input?` / `on_change? : @cmd.Emit[String]` (wrap a function with `@cmd.Emit(fn(s : String) { ... })` or use `emit.map(...)`).
-- **Typed `Attrs`:** start with `Attrs::build()` or `Attrs::empty()` and chain immutable methods: `id`, `class` (replaces classes; `with_class` appends), `with_style`, `title`, `hidden`, `attribute(k, v)` / `set_str` / `set_int` / `set_bool`, `data_set`, `inner_html` (raw HTML; trusted input only), `target(Target::Blank)`, `scope(Scope::Row)`, and `stop_propagation()`.
-- **Handlers on `Attrs`:** `on_cmd(name, cmd)` runs a fixed `Cmd`; generated `Attrs` methods like `on_click(fn(_ev) { cmd })` or `on_keydown` take `(EventData) -> @cmd.Cmd` closures. Payload-specific helpers `on_mouse(name, emit)`, `on_key(name, emit)`, `on_text(name, emit)`, `on_bool`, `on_double` and `on_scroll_emit` take typed `@cmd.Emit` values. Pass custom `Attrs` via the `attrs?` argument (merged into the element) or `node`.
-- **Inspection:** `render_to_string()` renders escaped markup for snapshots, `children_of()` flattens fragments, and `equal`/`not_equal` compare trees structurally (handlers compared by event name).
+In `moon.pkg` import `justjavac/bui/ui/html` (`@html`), `justjavac/bui/ui/cmd` (`@cmd`) and `justjavac/bui/ui/style` (`@style`).
+
+## Rules of use
+
+- **Children**: container `child` takes `Html`, `String`, `Array[Html]` or `()`. Void elements like `input` take no `child`.
+- **Named options**: constructors accept `style? : @style.Style`, `id?`, `class?` (identifier only), `title?`, `hidden?` and tag-specific options. No `style_tag` or CSS string parameters exist.
+- **Handlers differ by parameter**:
+  - `on_click?` takes a `@cmd.Cmd` (`on_click=emit(Submit)`).
+  - `input` `on_input?` / `on_change?` take `@cmd.Emit[String]`; wrap a function with `@cmd.Emit(fn(s : String) { ... })`.
+  - Pointer/keyboard handlers on `div` take typed `Emit` values (`@common.Mouse`, `@common.Keyboard`); hover/focus handlers go on `Attrs` via closures returning `Cmd`.
+- **`Attrs`**: build with `Attrs::build()` and chain immutable setters (`id`, `with_class`, `with_style`, `disabled`, `data_set`, `attribute`, `on_click`, `on_mouseenter`, `on_cmd(name, cmd)`). Pass via `attrs?` to merge with constructor options.
+- **Native inputs**: `input`, `textarea` and `select` are hosted as native kit controls in `@ui` (IME, selection, clipboard). Bind `on_change` OR `keydown` Return for submit, not both.
+- **Inspection**: `render_to_string()` returns escaped markup; `equal` / `not_equal` compare trees structurally.
 
 ```mbt nocheck
 enum Msg {
@@ -21,7 +26,7 @@ fn form_view(emit : @cmd.Emit[Msg]) -> @html.Html {
   let extra = @html.Attrs::build()
     .data_set("testid", "name")
     .on_cmd("blur", @cmd.none)
-  @html.div(id="form", class="stack", [
+  @html.div(id="form", style=@style.Style::new().flex_col().gap(8.0), [
     @html.input(
       input_type=@html.InputType::Text,
       placeholder="Name",

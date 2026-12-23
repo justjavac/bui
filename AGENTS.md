@@ -53,7 +53,7 @@ Generated `.mbt` docstrings come from the generator scripts — do not hand-edit
   - Run `moon info --target native` after changing public declarations or doc comments so `pkg.generated.mbti` stays current and review `git diff` on `.mbti` to confirm **no unintended signature changes**.
 - **`README.mbt.md` placement and style**:
   - One `README.mbt.md` at the repository root and one in **every directory containing a `moon.pkg`** (all package directories under `src/`).
-  - Keep each short and practical: what the package does, main types/functions, one usage example and where to look next.
+  - Keep each short and practical: what the package does, main types/functions, one usage example and where to look next. Preferred shape is ~25–45 lines: one-sentence scope → 4–6 short bullets of core usage rules (do **not** paste long semicolon-chained lists of every method name or internal plumbing types — point to `pkg.generated.mbti` or the `docs/*.md` reference instead) → one self-contained `fn` example (no bare top-level `let`, never use invalid `let Some(...) else` syntax; prefer `.unwrap()` or `match`) → at most 2–4 short links. Demos/examples follow the compact `Run` / `Headless` / `Controls` layout.
   - **No installation or build-from-source instructions** in `README.mbt.md` (no CMake/`build_kit.py` setup steps, no "Prerequisites to install"). Explaining `moon run` commands and CLI flags of an executable package is usage and is welcome.
   - Fence types in `README.mbt.md`:
     - ```` ```mbt check ```` blocks **are compiled and run as doctests by `moon test`** (and add to the reported test count). Only add them if the snippet passes `moon test`.
