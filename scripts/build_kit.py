@@ -6,12 +6,18 @@ On Windows the CRT must be static (/MT) so it matches MoonBit's native runtime.
 
 Usage:
     python scripts/build_kit.py [--profile full|media|base] [--clean] [--jobs N]
+    python scripts/build_kit.py --generator Ninja   # or "Visual Studio 17 2022"
     python scripts/build_kit.py --asan      # AddressSanitizer build (build/kit-<profile>-asan)
 
 On Windows the default libraries use the static CRT (/MT) to match the MoonBit
 runtime. An ASan build on Windows must use the dynamic CRT (/MD) because the
 MSVC AddressSanitizer runtime is only available in dynamic form; the kit link
 configuration for that variant is generated with `gen_link_config.py --asan`.
+
+The default Windows `--generator auto` locates MSVC via `vswhere` and `vcvars64.bat`
+and uses Ninja when available (works with VS 2022 and VS 2026 images without
+hardcoding a Visual Studio generator version). Existing CMake build directories
+reuse the generator recorded in `CMakeCache.txt`.
 """
 
 from __future__ import annotations
@@ -25,6 +31,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "third_party", "bui")
+
+_VS_INFO: tuple[str, str] | None = None
+_VSWHERE_PROBED = False
+_MSVC_ENV_CACHE: dict[str, str] | None = None
 
 # CMake options shared by every profile.
 COMMON = {
@@ -61,8 +71,196 @@ def profile_options(profile: str) -> dict[str, str]:
 
 
 def run(cmd: list[str], **kw) -> None:
-    print("+", " ".join(cmd))
+    print("+", " ".join(cmd), flush=True)
     subprocess.run(cmd, check=True, **kw)
+
+
+def vswhere_exe() -> str | None:
+    w = shutil.which("vswhere")
+    if w:
+        return w
+    for root in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
+        if root:
+            cand = os.path.join(root, "Microsoft Visual Studio", "Installer", "vswhere.exe")
+            if os.path.isfile(cand):
+                return cand
+    return None
+
+
+def vs_install_info() -> tuple[str, str] | None:
+    """Return `(installationPath, installationVersion)` for latest MSVC C++ toolset."""
+    global _VS_INFO, _VSWHERE_PROBED
+    if _VSWHERE_PROBED:
+        return _VS_INFO
+    _VSWHERE_PROBED = True
+    exe = vswhere_exe()
+    if not exe:
+        return None
+    for extra in (["-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"], []):
+        vals: list[str] = []
+        for prop in ("installationPath", "installationVersion"):
+            r = subprocess.run(
+                [exe, "-latest", "-products", "*"] + extra + ["-property", prop],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            vals.append((r.stdout or "").strip() if r.returncode == 0 else "")
+        if vals[0]:
+            _VS_INFO = (vals[0], vals[1])
+            return _VS_INFO
+    return None
+
+
+def _highest_version_subdir(base: str, prefix: str = "") -> str | None:
+    import re
+
+    if not os.path.isdir(base):
+        return None
+    cands = [
+        d for d in os.listdir(base)
+        if os.path.isdir(os.path.join(base, d)) and re.match(r"^\d+\.\d+", d) and d.startswith(prefix)
+    ]
+    if not cands:
+        return None
+    cands.sort(key=lambda s: tuple(int(x) for x in re.findall(r"\d+", s)))
+    return os.path.join(base, cands[-1])
+
+
+def msvc_env() -> dict[str, str]:
+    """Environment dict with MSVC `cl`/`link` and Windows SDK `INCLUDE`/`LIB`/`PATH` on Windows.
+
+    Built directly from `vswhere` and standard `VC/Tools/MSVC` and `Windows Kits`
+    directory layouts, avoiding `vcvars64.bat` batch quirks in non-interactive hosts.
+    """
+    global _MSVC_ENV_CACHE
+    if os.name != "nt":
+        return dict(os.environ)
+    if _MSVC_ENV_CACHE is not None:
+        return dict(_MSVC_ENV_CACHE)
+
+    info = vs_install_info()
+    msvc_root: str | None = None
+    sdk_inc_ver_dir: str | None = None
+    sdk_lib_ver_dir: str | None = None
+    sdk_bin_dir: str | None = None
+    msvc_root_path: str | None = None
+
+    if info:
+        vc_base = os.path.join(info[0], "VC", "Tools", "MSVC")
+        msvc_root = _highest_version_subdir(vc_base)
+        if msvc_root:
+            msvc_root_path = os.path.join(msvc_root, "lib", "x64")
+
+    for pf_root in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
+        if not pf_root or sdk_inc_ver_dir:
+            continue
+        kits = os.path.join(pf_root, "Windows Kits")
+        for kit_sub in ("10", "11"):
+            kroot = os.path.join(kits, kit_sub)
+            inc_ver = _highest_version_subdir(os.path.join(kroot, "Include"))
+            if inc_ver:
+                ver_name = os.path.basename(inc_ver)
+                lib_ucrt = os.path.join(kroot, "Lib", ver_name, "ucrt", "x64")
+                lib_um = os.path.join(kroot, "Lib", ver_name, "um", "x64")
+                if os.path.isdir(lib_ucrt) and os.path.isdir(lib_um):
+                    sdk_inc_ver_dir = inc_ver
+                    sdk_lib_ver_dir = os.path.join(kroot, "Lib", ver_name)
+                    sdk_bin_dir = os.path.join(kroot, "bin", ver_name, "x64")
+                    break
+
+    path_parts: list[str] = []
+    if msvc_root:
+        path_parts.append(os.path.join(msvc_root, "bin", "Hostx64", "x64"))
+    if sdk_bin_dir and os.path.isdir(sdk_bin_dir):
+        path_parts.append(sdk_bin_dir)
+    if info:
+        ninja_dir = os.path.join(
+            info[0], "Common7", "IDE", "CommonExtensions", "Microsoft", "CMake", "Ninja"
+        )
+        if os.path.isfile(os.path.join(ninja_dir, "ninja.exe")):
+            path_parts.append(ninja_dir)
+
+    path_entry = os.environ.get("PATH", "")
+    lower_map: dict[str, tuple[str, str]] = {k.lower(): (k, v) for k, v in os.environ.items()}
+    lower_map["path"] = ("PATH", os.pathsep.join(path_parts + [path_entry]))
+
+    inc_dirs: list[str] = []
+    lib_dirs: list[str] = []
+    if msvc_root:
+        inc_dirs.append(os.path.join(msvc_root, "include"))
+    if sdk_inc_ver_dir:
+        for sub in ("ucrt", "shared", "um", "winrt"):
+            inc_dirs.append(os.path.join(sdk_inc_ver_dir, sub))
+    if msvc_root_path:
+        lib_dirs.append(msvc_root_path)
+    if sdk_lib_ver_dir:
+        lib_dirs.extend([
+            os.path.join(sdk_lib_ver_dir, "ucrt", "x64"),
+            os.path.join(sdk_lib_ver_dir, "um", "x64"),
+        ])
+
+    if msvc_root and inc_dirs:
+        lower_map["include"] = ("INCLUDE", os.pathsep.join(inc_dirs))
+    if lib_dirs:
+        lower_map["lib"] = ("LIB", os.pathsep.join(lib_dirs))
+        lower_map["libpath"] = ("LIBPATH", os.pathsep.join(lib_dirs))
+
+    out = {orig: val for _, (orig, val) in lower_map.items()}
+    _MSVC_ENV_CACHE = dict(out)
+    return out
+
+
+def cached_generator(build_dir: str) -> str | None:
+    cache = os.path.join(build_dir, "CMakeCache.txt")
+    if not os.path.isfile(cache):
+        return None
+    for line in open(cache, encoding="utf-8", errors="replace").read().splitlines():
+        if line.startswith("CMAKE_GENERATOR:INTERNAL="):
+            return line.split("=", 1)[1].strip()
+    return None
+
+
+def default_vs_generator() -> str:
+    info = vs_install_info()
+    if info and info[1].startswith("18"):
+        return "Visual Studio 18 2026"
+    return "Visual Studio 17 2022"
+
+
+def cmake_platform_setup(
+    build_dir: str, generator_arg: str = "auto"
+) -> tuple[list[str], list[str], dict[str, str], str]:
+    """Return `(cfg_args, build_config_args, env, generator_name)` for CMake configure/build."""
+    if os.name != "nt":
+        gen = "Ninja" if generator_arg == "auto" else generator_arg
+        cfg = ["-G", gen, "-DCMAKE_BUILD_TYPE=Release"] if gen == "Ninja" else ["-G", gen]
+        return cfg, [], msvc_env(), gen
+
+    env = msvc_env()
+    prev = cached_generator(build_dir)
+    if prev:
+        gen = prev
+        is_new = False
+    else:
+        if generator_arg == "auto":
+            if shutil.which("ninja", path=env.get("PATH", "")):
+                gen = "Ninja"
+            else:
+                gen = default_vs_generator()
+        else:
+            gen = generator_arg
+        is_new = True
+
+    cfg: list[str] = []
+    bcfg: list[str] = []
+    if is_new:
+        cfg = ["-G", gen]
+        if gen == "Ninja":
+            cfg.append("-DCMAKE_BUILD_TYPE=Release")
+        else:
+            cfg += ["-A", "x64"]
+    if gen != "Ninja":
+        bcfg = ["--config", "Release"]
+    return cfg, bcfg, env, gen
 
 
 def main() -> int:
@@ -73,6 +271,11 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=0)
     ap.add_argument("--target", nargs="+", default=["bui_kit", "bui_api"])
     ap.add_argument("--asan", action="store_true", help="build libraries with AddressSanitizer")
+    ap.add_argument(
+        "--generator",
+        default="auto",
+        help="CMake generator (default: auto -> Ninja when available, else Visual Studio from vswhere; cached build dirs reuse their recorded generator)",
+    )
     args = ap.parse_args()
 
     if not os.path.isdir(SRC):
@@ -84,52 +287,51 @@ def main() -> int:
         shutil.rmtree(build_dir)
 
     defs = profile_options(args.profile)
-    if os.name == "nt":
-        gen = ["-G", "Visual Studio 17 2022", "-A", "x64"]
-        if args.asan:
-            extra = [
-                "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL",
-                "-DCMAKE_C_FLAGS=/fsanitize=address /Z7",
-                "-DCMAKE_CXX_FLAGS=/fsanitize=address /Z7",
-            ]
-        else:
-            extra = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"]
-        config = ["--config", "Release"]
+    gen_cfg, config, env, gen_name = cmake_platform_setup(build_dir, args.generator)
+    if args.asan and os.name == "nt":
+        extra = [
+            "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL",
+            "-DCMAKE_C_FLAGS=/fsanitize=address /Z7",
+            "-DCMAKE_CXX_FLAGS=/fsanitize=address /Z7",
+        ]
+    elif args.asan:
+        san = "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+        extra = [
+            "-DCMAKE_BUILD_TYPE=Release",
+            f"-DCMAKE_C_FLAGS={san}",
+            f"-DCMAKE_CXX_FLAGS={san}",
+        ]
+    elif os.name == "nt":
+        extra = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"]
     else:
-        gen = ["-G", "Ninja"]
-        if args.asan:
-            san = "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
-            extra = [
-                "-DCMAKE_BUILD_TYPE=Release",
-                f"-DCMAKE_C_FLAGS={san}",
-                f"-DCMAKE_CXX_FLAGS={san}",
-            ]
-        else:
-            extra = ["-DCMAKE_BUILD_TYPE=Release"]
-        config = []
+        extra = ["-DCMAKE_BUILD_TYPE=Release"]
 
     if not os.path.isfile(os.path.join(build_dir, "CMakeCache.txt")):
-        cmd = ["cmake", "-S", SRC, "-B", build_dir] + gen + extra
+        cmd = ["cmake", "-S", SRC, "-B", build_dir] + gen_cfg + extra
         for k, v in defs.items():
             cmd.append(f"-D{k}={v}")
-        run(cmd)
+        run(cmd, env=env)
 
     bcmd = ["cmake", "--build", build_dir] + config + ["--target"] + list(args.target)
     if args.jobs:
         bcmd += ["--parallel", str(args.jobs)]
-    if os.name == "nt":
-        # /m: parallel MSVC build (kept as a separate argument: no shell conversion)
+    if os.name == "nt" and gen_name != "Ninja":
+        # MSBuild /m parallel switch (only for Visual Studio generators, not Ninja)
         bcmd += ["--", "/m"]
-    run(bcmd)
+    run(bcmd, env=env)
 
+    want = (
+        ("bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib")
+        if os.name == "nt"
+        else ("libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a")
+    )
     libs = []
-    for dp, dn, fn in os.walk(build_dir):
-        if "Release" in dp.split(os.sep) or os.name != "nt":
-            for n in fn:
-                if n in ("bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib") or (
-                    os.name != "nt" and n in ("libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a")
-                ):
-                    libs.append(os.path.join(dp, n))
+    for dp, _dn, fn in os.walk(build_dir):
+        if "CMakeFiles" in dp:
+            continue
+        for n in fn:
+            if n in want:
+                libs.append(os.path.join(dp, n))
     libs.sort()
     print("built libraries:")
     for l in libs:

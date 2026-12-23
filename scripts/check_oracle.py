@@ -163,13 +163,16 @@ def main() -> int:
 
     os.makedirs(OUT, exist_ok=True)
     if not args.no_build and not args.no_cmake:
+        from build_kit import cmake_platform_setup
+
         build_dir = os.path.join(ROOT, "build", "oracle")
-        cfg_cmd = ["cmake", "-S", os.path.join(ROOT, "oracle"), "-B", build_dir]
-        if os.name == "nt":
-            cfg_cmd += ["-A", "x64"]
-        if run(cfg_cmd).returncode != 0:
+        gen_cfg, config, env, _gen_name = cmake_platform_setup(build_dir, "auto")
+        cfg_cmd = ["cmake", "-S", os.path.join(ROOT, "oracle"), "-B", build_dir] + gen_cfg
+        if os.name != "nt" and not gen_cfg:
+            cfg_cmd += ["-DCMAKE_BUILD_TYPE=Release"]
+        if run(cfg_cmd, env=env).returncode != 0:
             return 1
-        if run(["cmake", "--build", build_dir, "--config", "Release"]).returncode != 0:
+        if run(["cmake", "--build", build_dir] + config, env=env).returncode != 0:
             return 1
 
     failed: list[str] = []

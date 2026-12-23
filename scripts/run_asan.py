@@ -52,16 +52,20 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
 
 
 def asan_libs_present() -> bool:
-    for dirname, name in (("kit", "bui_kit"), ("api", "bui_api"), ("gpu", "bui_gpu"), ("core", "bui_core")):
-        for cand in (
-            os.path.join(ASAN_BUILD, dirname, "Release", name + ".lib"),
-            os.path.join(ASAN_BUILD, dirname, "lib" + name + ".a"),
-        ):
-            if os.path.isfile(cand):
-                break
-        else:
-            return False
-    return True
+    want = {
+        "bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib",
+        "libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a",
+    }
+    found: set[str] = set()
+    for dp, _dn, fn in os.walk(ASAN_BUILD):
+        if "CMakeFiles" in dp:
+            continue
+        for n in fn:
+            if n in want:
+                found.add(n)
+    libs_win = {"bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib"}
+    libs_unix = {"libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a"}
+    return libs_win.issubset(found) or libs_unix.issubset(found)
 
 
 def build_libs() -> bool:

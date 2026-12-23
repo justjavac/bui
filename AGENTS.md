@@ -77,6 +77,7 @@ Run everything from the repository root. Use `python` with `-B` (`python -B ...`
   ```
 
 - `gen_link_config.py --write` manages the `// BEGIN gen-link-config` / `// END gen-link-config` blocks and `src/moon.pkg`. It preserves existing `native-stub` lists (`src/demos/support`, `src/wrapper.c` etc.) and writes machine-local library paths — re-run it when moving directories or after CMake rebuilds. Never hand-edit link blocks.
+- Windows CMake generator: `build_kit.py --generator auto` (default) resolves MSVC via `vswhere` and imports `PATH`/`INCLUDE`/`LIB` directly from the `VC/Tools/MSVC/<ver>` and `Windows Kits/10` directory layouts (never rely on calling `vcvars64.bat` from non-interactive shells). It prefers `Ninja` (passes `-DCMAKE_BUILD_TYPE=Release`, no MSBuild `/m`, `.lib` files under `<build_dir>/<sub>/`) and falls back to a `vswhere`-derived Visual Studio generator only when Ninja is unavailable. `check_oracle.py` uses the same setup helper, and `run_asan.py` finds ASan `.lib` files recursively (do not hardcode `Release/` subdirectories — Ninja single-config builds do not create them). Keep `.gitattributes` LF normalization so Windows CI checkouts pass `--check` byte comparisons.
 
 ### Standard gates (must all pass before pushing)
 
