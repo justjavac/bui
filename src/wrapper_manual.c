@@ -168,6 +168,11 @@ static int shim_window_hit_test(void *d, BKWindow *w, int x, int y) {
 }
 static int shim_window_stop_check(void) { return g_window_stop_check ? g_window_stop_check() : 0; }
 static int shim_window_wake_init(void) { return g_window_wake_init ? g_window_wake_init() : 0; }
+/* BK_window_wake_init takes a `void (*)(void)` callback; adapt the int-returning
+   registered trampoline to avoid incompatible-pointer-type errors on GCC. */
+static void shim_window_wake_cb(void) {
+  if (g_window_wake_init) (void)g_window_wake_init();
+}
 
 static int shim_custom_event(void *d, BKNode *node, const BKCustomEvent *e) {
   if (!g_custom_event) return 0;
@@ -239,7 +244,7 @@ MOONBIT_FFI_EXPORT void mbx_window_set_stop_check(uint64_t on) {
 }
 
 MOONBIT_FFI_EXPORT int32_t mbx_window_wake_init(uint64_t on) {
-  return (int32_t)BK_window_wake_init(on ? shim_window_wake_init : NULL);
+  return (int32_t)BK_window_wake_init(on ? shim_window_wake_cb : NULL);
 }
 
 /* ---- BK_custom_set -------------------------------------------------------- */
