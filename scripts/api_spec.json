@@ -1,0 +1,6555 @@
+[
+ {
+  "name": "BK_a11y_action",
+  "qual": "int (BKContext *, const BKA11yRequest *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "req",
+    "const BKA11yRequest *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_a11y_set_subtree",
+  "qual": "int (BKNode *, const BKA11yNode *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "nodes",
+    "const BKA11yNode *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_a11y_supported",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_a11y_tree",
+  "qual": "int (BKContext *, const char *, const BKA11yNode **, uint64_t *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "title",
+    "const char *"
+   ],
+   [
+    "r_nodes",
+    "const BKA11yNode **"
+   ],
+   [
+    "r_focus",
+    "uint64_t *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_a11y_wanted",
+  "qual": "int (const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_active",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_anim_available",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_anim_exit",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_anim_free",
+  "qual": "void (BKAnim *)",
+  "params": [
+   [
+    "anim",
+    "BKAnim *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_host_clock",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_anim_info",
+  "qual": "int (const BKAnim *, int *, int *, int *)",
+  "params": [
+   [
+    "anim",
+    "const BKAnim *"
+   ],
+   [
+    "r_w",
+    "int *"
+   ],
+   [
+    "r_h",
+    "int *"
+   ],
+   [
+    "r_loops",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_kill_target",
+  "qual": "void (void *, int)",
+  "params": [
+   [
+    "obj",
+    "void *"
+   ],
+   [
+    "prop",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_next",
+  "qual": "BKImBuf *(BKAnim *, int *)",
+  "params": [
+   [
+    "anim",
+    "BKAnim *"
+   ],
+   [
+    "r_delay_ms",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_node_has",
+  "qual": "int (struct BKNode *, int, int)",
+  "params": [
+   [
+    "node",
+    "struct BKNode *"
+   ],
+   [
+    "prop",
+    "int"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_open",
+  "qual": "BKAnim *(const void *, size_t, int, int)",
+  "params": [
+   [
+    "data",
+    "const void *"
+   ],
+   [
+    "len",
+    "size_t"
+   ],
+   [
+    "max_w",
+    "int"
+   ],
+   [
+    "max_h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_parse_value",
+  "qual": "int (const char *, float *, int *, int *)",
+  "params": [
+   [
+    "text",
+    "const char *"
+   ],
+   [
+    "r_value",
+    "float *"
+   ],
+   [
+    "r_unit",
+    "int *"
+   ],
+   [
+    "r_rel",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_prop",
+  "qual": "int (const char *)",
+  "params": [
+   [
+    "name",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_prop_name",
+  "qual": "const char *(int)",
+  "params": [
+   [
+    "prop",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_reduced_motion",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_anim_set_clock",
+  "qual": "void (double (*)(void))",
+  "params": [
+   [
+    "now",
+    "double (*)(void)"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_set_host_clock",
+  "qual": "void (int)",
+  "params": [
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_set_lag_smoothing",
+  "qual": "void (double, double)",
+  "params": [
+   [
+    "threshold",
+    "double"
+   ],
+   [
+    "adjusted",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_set_reduced_motion",
+  "qual": "void (int)",
+  "params": [
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_set_time_scale",
+  "qual": "void (double)",
+  "params": [
+   [
+    "scale",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_set_wake",
+  "qual": "void (void (*)(void *), void *)",
+  "params": [
+   [
+    "wake",
+    "void (*)(void *)"
+   ],
+   [
+    "data",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_anim_tick",
+  "qual": "int (double)",
+  "params": [
+   [
+    "now",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_animating",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_area_close",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "area",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_area_dock",
+  "qual": "int (BKNode *, BKNode *, BKDock, float)",
+  "params": [
+   [
+    "area",
+    "BKNode *"
+   ],
+   [
+    "target",
+    "BKNode *"
+   ],
+   [
+    "where",
+    "BKDock"
+   ],
+   [
+    "factor",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_area_join",
+  "qual": "int (BKNode *, BKNode *)",
+  "params": [
+   [
+    "keep",
+    "BKNode *"
+   ],
+   [
+    "gone",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_area_split",
+  "qual": "BKNode *(BKNode *, BKScreenAxis, float)",
+  "params": [
+   [
+    "area",
+    "BKNode *"
+   ],
+   [
+    "axis",
+    "BKScreenAxis"
+   ],
+   [
+    "factor",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_area_swap",
+  "qual": "int (BKNode *, BKNode *)",
+  "params": [
+   [
+    "a",
+    "BKNode *"
+   ],
+   [
+    "b",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_bind",
+  "qual": "void (BKContext *, const char *, void *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "combo",
+    "const char *"
+   ],
+   [
+    "ref",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_button",
+  "qual": "int (BKContext *, int, int, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "button",
+    "int"
+   ],
+   [
+    "release",
+    "int"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_cancel",
+  "qual": "int (BKContext *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_add_item",
+  "qual": "void (BKNode *, const BKCanvasItem *)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ],
+   [
+    "item",
+    "const BKCanvasItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_count",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_delete",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ],
+   [
+    "id",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_put_item",
+  "qual": "void (BKNode *, int, const BKCanvasItem *)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ],
+   [
+    "index",
+    "int"
+   ],
+   [
+    "item",
+    "const BKCanvasItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_raise",
+  "qual": "void (BKNode *, int, int)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ],
+   [
+    "id",
+    "int"
+   ],
+   [
+    "to_top",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_set_item",
+  "qual": "void (BKNode *, const BKCanvasItem *)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ],
+   [
+    "item",
+    "const BKCanvasItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_canvas_truncate",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "canvas",
+    "BKNode *"
+   ],
+   [
+    "count",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_clipboard_get",
+  "qual": "char *(BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_clipboard_set",
+  "qual": "void (BKContext *, const char *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "text",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_close_popups",
+  "qual": "void (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_configure",
+  "qual": "int (BKContext *, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_free",
+  "qual": "void (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_host_data",
+  "qual": "void *(BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_menu",
+  "qual": "int (BKContext *, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_new",
+  "qual": "BKContext *(BKNode *)",
+  "params": [
+   [
+    "root",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_root",
+  "qual": "BKNode *(BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_set_header",
+  "qual": "void (BKContext *, BKNode *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "header",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_set_host",
+  "qual": "void (BKContext *, const BKHost *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "host",
+    "const BKHost *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_set_user",
+  "qual": "void (BKContext *, void *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "user",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_context_user",
+  "qual": "void *(BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_cursor",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_curve_count",
+  "qual": "int (BKNode *, int)",
+  "params": [
+   [
+    "curve",
+    "BKNode *"
+   ],
+   [
+    "channel",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_curve_evaluate",
+  "qual": "float (BKNode *, int, float)",
+  "params": [
+   [
+    "curve",
+    "BKNode *"
+   ],
+   [
+    "channel",
+    "int"
+   ],
+   [
+    "x",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_curve_get",
+  "qual": "void (BKNode *, int, int, float *)",
+  "params": [
+   [
+    "curve",
+    "BKNode *"
+   ],
+   [
+    "channel",
+    "int"
+   ],
+   [
+    "i",
+    "int"
+   ],
+   [
+    "r_xy",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_curve_set",
+  "qual": "void (BKNode *, int, const float (*)[2], int)",
+  "params": [
+   [
+    "curve",
+    "BKNode *"
+   ],
+   [
+    "channel",
+    "int"
+   ],
+   [
+    "xy",
+    "const float (*)[2]"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_custom_data",
+  "qual": "void *(BKNode *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_custom_has_focus",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_custom_request_frame",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "ms",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_custom_set",
+  "qual": "int (BKNode *, const BKCustomClass *, void *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "cls",
+    "const BKCustomClass *"
+   ],
+   [
+    "data",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_custom_set_cursor",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "cursor",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_custom_set_touch",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "mode",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_draw_widget",
+  "qual": "void (BuiRaster *, const BKWidgetDraw *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "w",
+    "const BKWidgetDraw *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ease_bezier",
+  "qual": "BKEase (float, float, float, float)",
+  "params": [
+   [
+    "x1",
+    "float"
+   ],
+   [
+    "y1",
+    "float"
+   ],
+   [
+    "x2",
+    "float"
+   ],
+   [
+    "y2",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ease_eval",
+  "qual": "float (const BKEase *, float)",
+  "params": [
+   [
+    "e",
+    "const BKEase *"
+   ],
+   [
+    "t",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ease_parse",
+  "qual": "int (const char *, BKEase *)",
+  "params": [
+   [
+    "name",
+    "const char *"
+   ],
+   [
+    "r_ease",
+    "BKEase *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ease_path",
+  "qual": "int (const char *, BKEase *)",
+  "params": [
+   [
+    "svg_path",
+    "const char *"
+   ],
+   [
+    "r_ease",
+    "BKEase *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ease_points",
+  "qual": "int (const float (*)[2], int, BKEase *)",
+  "params": [
+   [
+    "xy",
+    "const float (*)[2]"
+   ],
+   [
+    "n",
+    "int"
+   ],
+   [
+    "r_ease",
+    "BKEase *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ease_register",
+  "qual": "int (const char *, const BKEase *)",
+  "params": [
+   [
+    "name",
+    "const char *"
+   ],
+   [
+    "e",
+    "const BKEase *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_eval_number",
+  "qual": "int (const char *, double *)",
+  "params": [
+   [
+    "expr",
+    "const char *"
+   ],
+   [
+    "r_value",
+    "double *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_file_dialog",
+  "qual": "int (const char *, int, const char *, const char *, const char *const *, int, int, char ***)",
+  "params": [
+   [
+    "title",
+    "const char *"
+   ],
+   [
+    "mode",
+    "int"
+   ],
+   [
+    "dir",
+    "const char *"
+   ],
+   [
+    "file",
+    "const char *"
+   ],
+   [
+    "filters",
+    "const char *const *"
+   ],
+   [
+    "nfilters",
+    "int"
+   ],
+   [
+    "multiple",
+    "int"
+   ],
+   [
+    "r_paths",
+    "char ***"
+   ]
+  ]
+ },
+ {
+  "name": "BK_file_dialog_free",
+  "qual": "void (char **)",
+  "params": [
+   [
+    "paths",
+    "char **"
+   ]
+  ]
+ },
+ {
+  "name": "BK_focus",
+  "qual": "BKNode *(BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_focus_node",
+  "qual": "void (BKContext *, BKNode *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "n",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_font_size_points",
+  "qual": "float (void)",
+  "params": []
+ },
+ {
+  "name": "BK_frame_grid_weight",
+  "qual": "void (BKNode *, int, int, double, int)",
+  "params": [
+   [
+    "frame",
+    "BKNode *"
+   ],
+   [
+    "column_axis",
+    "int"
+   ],
+   [
+    "index",
+    "int"
+   ],
+   [
+    "weight",
+    "double"
+   ],
+   [
+    "minsize",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_geom_get",
+  "qual": "double (const BKNode *, const char *)",
+  "params": [
+   [
+    "child",
+    "const BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_geom_manager",
+  "qual": "int (const BKNode *)",
+  "params": [
+   [
+    "child",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_geom_set",
+  "qual": "void (BKNode *, const char *, double)",
+  "params": [
+   [
+    "child",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "value",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_geom_set_manager",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "child",
+    "BKNode *"
+   ],
+   [
+    "manager",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_get_color",
+  "qual": "int (BKNode *, const char *, float *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "r_rgba",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_get_num",
+  "qual": "double (BKNode *, const char *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_get_str",
+  "qual": "const char *(BKNode *, const char *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_gridview_set_colors",
+  "qual": "void (BKNode *, const float (*)[4], int)",
+  "params": [
+   [
+    "grid",
+    "BKNode *"
+   ],
+   [
+    "colors",
+    "const float (*)[4]"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_histogram_set",
+  "qual": "void (BKNode *, const float *, int, int)",
+  "params": [
+   [
+    "hist",
+    "BKNode *"
+   ],
+   [
+    "bins",
+    "const float *"
+   ],
+   [
+    "n",
+    "int"
+   ],
+   [
+    "channels",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_hit_at",
+  "qual": "BKNode *(BKContext *, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_hover",
+  "qual": "BKNode *(BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_icon_count",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_icon_id",
+  "qual": "int (const char *)",
+  "params": [
+   [
+    "name",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_icon_list_count",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_icon_list_name",
+  "qual": "const char *(int)",
+  "params": [
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_icon_name",
+  "qual": "const char *(int)",
+  "params": [
+   [
+    "id",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_clear_cache",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_image_exit",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_image_format_name",
+  "qual": "const char *(int)",
+  "params": [
+   [
+    "format",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_info",
+  "qual": "int (const char *, BKImageInfo *)",
+  "params": [
+   [
+    "src",
+    "const char *"
+   ],
+   [
+    "r_info",
+    "BKImageInfo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_poll",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_image_prefetch",
+  "qual": "void (const char *, int, int, int)",
+  "params": [
+   [
+    "src",
+    "const char *"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ],
+   [
+    "fit",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_probe",
+  "qual": "int (const void *, size_t, BKImageInfo *)",
+  "params": [
+   [
+    "data",
+    "const void *"
+   ],
+   [
+    "len",
+    "size_t"
+   ],
+   [
+    "r_info",
+    "BKImageInfo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_probe_file",
+  "qual": "int (const char *, BKImageInfo *)",
+  "params": [
+   [
+    "path",
+    "const char *"
+   ],
+   [
+    "r_info",
+    "BKImageInfo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_set_budget",
+  "qual": "void (size_t)",
+  "params": [
+   [
+    "bytes",
+    "size_t"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_set_notify",
+  "qual": "void (void (*)(void *), void *)",
+  "params": [
+   [
+    "notify",
+    "void (*)(void *)"
+   ],
+   [
+    "data",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_set_threads",
+  "qual": "void (int)",
+  "params": [
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_image_stats",
+  "qual": "void (BKImageStats *)",
+  "params": [
+   [
+    "r_stats",
+    "BKImageStats *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_decode",
+  "qual": "BKImBuf *(const void *, size_t, int, int)",
+  "params": [
+   [
+    "data",
+    "const void *"
+   ],
+   [
+    "len",
+    "size_t"
+   ],
+   [
+    "max_w",
+    "int"
+   ],
+   [
+    "max_h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_decode_frame",
+  "qual": "BKImBuf *(const void *, size_t, int, int, int)",
+  "params": [
+   [
+    "data",
+    "const void *"
+   ],
+   [
+    "len",
+    "size_t"
+   ],
+   [
+    "frame",
+    "int"
+   ],
+   [
+    "max_w",
+    "int"
+   ],
+   [
+    "max_h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_delay",
+  "qual": "int (const BKImBuf *, int)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ],
+   [
+    "frame",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_format",
+  "qual": "int (const BKImBuf *)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_free",
+  "qual": "void (BKImBuf *)",
+  "params": [
+   [
+    "ib",
+    "BKImBuf *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_from_argb",
+  "qual": "BKImBuf *(const uint32_t *, int, int)",
+  "params": [
+   [
+    "argb",
+    "const uint32_t *"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_from_rgba",
+  "qual": "BKImBuf *(const unsigned char *, int, int, int)",
+  "params": [
+   [
+    "rgba",
+    "const unsigned char *"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ],
+   [
+    "stride",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_load",
+  "qual": "BKImBuf *(const char *, int, int)",
+  "params": [
+   [
+    "path",
+    "const char *"
+   ],
+   [
+    "max_w",
+    "int"
+   ],
+   [
+    "max_h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_loops",
+  "qual": "int (const BKImBuf *)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_pixels",
+  "qual": "const uint32_t *(const BKImBuf *, int)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ],
+   [
+    "frame",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_rgba",
+  "qual": "int (const BKImBuf *, int, unsigned char *)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ],
+   [
+    "frame",
+    "int"
+   ],
+   [
+    "dst",
+    "unsigned char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_size",
+  "qual": "int (const BKImBuf *, int *, int *)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ],
+   [
+    "r_w",
+    "int *"
+   ],
+   [
+    "r_h",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_texture",
+  "qual": "int (const BKImBuf *, int)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ],
+   [
+    "frame",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_imbuf_texture_update",
+  "qual": "int (const BKImBuf *, int, int)",
+  "params": [
+   [
+    "ib",
+    "const BKImBuf *"
+   ],
+   [
+    "frame",
+    "int"
+   ],
+   [
+    "tex",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ime_composing",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ime_event",
+  "qual": "int (BKContext *, int, const BKImeEvent *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "type",
+    "int"
+   ],
+   [
+    "e",
+    "const BKImeEvent *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ime_state",
+  "qual": "int (BKContext *, BKImeState *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "state",
+    "BKImeState *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_inertia_default",
+  "qual": "BKInertia (float)",
+  "params": [
+   [
+    "velocity",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_key",
+  "qual": "int (BKContext *, const char *, const char *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "text",
+    "const char *"
+   ],
+   [
+    "keysym",
+    "const char *"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_key_release",
+  "qual": "int (BKContext *, const char *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "keysym",
+    "const char *"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_key_taken",
+  "qual": "void (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_link_fields",
+  "qual": "void (BKNode *const *, int)",
+  "params": [
+   [
+    "fields",
+    "BKNode *const *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_magnify",
+  "qual": "int (BKContext *, int, int, float, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "delta",
+    "float"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_menu_row_count",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "menu",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_menu_row_rect",
+  "qual": "void (BKNode *, int, int *)",
+  "params": [
+   [
+    "menu",
+    "BKNode *"
+   ],
+   [
+    "i",
+    "int"
+   ],
+   [
+    "r_rect",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_menu_row_text",
+  "qual": "const char *(BKNode *, int)",
+  "params": [
+   [
+    "menu",
+    "BKNode *"
+   ],
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_menubutton_set_items",
+  "qual": "void (BKNode *, const BKMenuSpec *, int)",
+  "params": [
+   [
+    "button",
+    "BKNode *"
+   ],
+   [
+    "items",
+    "const BKMenuSpec *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_modal_active",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion",
+  "qual": "int (BKContext *, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_clamp_repeat",
+  "qual": "int (double)",
+  "params": [
+   [
+    "repeat",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_complete",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_duration",
+  "qual": "double (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_is_active",
+  "qual": "int (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_kill",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_pause",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_paused",
+  "qual": "int (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_play",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_progress",
+  "qual": "double (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_release",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_restart",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_resume",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_retain",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_reverse",
+  "qual": "void (BKMotion *)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_reversed",
+  "qual": "int (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_seek",
+  "qual": "int (BKMotion *, double)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ],
+   [
+    "time",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_set_progress",
+  "qual": "int (BKMotion *, double)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ],
+   [
+    "progress",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_set_time_scale",
+  "qual": "int (BKMotion *, double)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ],
+   [
+    "scale",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_set_total_progress",
+  "qual": "int (BKMotion *, double)",
+  "params": [
+   [
+    "m",
+    "BKMotion *"
+   ],
+   [
+    "progress",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_time",
+  "qual": "double (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_time_scale",
+  "qual": "double (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_total_duration",
+  "qual": "double (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_total_time",
+  "qual": "double (const BKMotion *)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_vars_check",
+  "qual": "int (BKMotionVars *)",
+  "params": [
+   [
+    "v",
+    "BKMotionVars *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_vars_default",
+  "qual": "BKMotionVars (void)",
+  "params": []
+ },
+ {
+  "name": "BK_motion_vars_motion_defaults",
+  "qual": "void (int, int, double *, BKEase *)",
+  "params": [
+   [
+    "nkeys",
+    "int"
+   ],
+   [
+    "custom",
+    "int"
+   ],
+   [
+    "r_duration",
+    "double *"
+   ],
+   [
+    "r_ease",
+    "BKEase *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_motion_velocity",
+  "qual": "float (const BKMotion *, int)",
+  "params": [
+   [
+    "m",
+    "const BKMotion *"
+   ],
+   [
+    "prop",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_needs_render",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_add",
+  "qual": "int (BKNode *, BKNode *, int)",
+  "params": [
+   [
+    "parent",
+    "BKNode *"
+   ],
+   [
+    "child",
+    "BKNode *"
+   ],
+   [
+    "index",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_borrowed_ref",
+  "qual": "void *(const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_child",
+  "qual": "BKNode *(const BKNode *, int)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ],
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_child_count",
+  "qual": "int (const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_clear_marks",
+  "qual": "void (BKNode *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_context",
+  "qual": "BKContext *(const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_free",
+  "qual": "void (BKNode *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_invalidate",
+  "qual": "void (BKNode *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_move",
+  "qual": "int (BKNode *, BKNode *, int)",
+  "params": [
+   [
+    "parent",
+    "BKNode *"
+   ],
+   [
+    "child",
+    "BKNode *"
+   ],
+   [
+    "index",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_natural",
+  "qual": "void (BKNode *, int *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "r_size",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_new",
+  "qual": "BKNode *(const char *)",
+  "params": [
+   [
+    "type",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_parent",
+  "qual": "BKNode *(const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_rect",
+  "qual": "void (const BKNode *, int *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ],
+   [
+    "r_rect",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_ref",
+  "qual": "void *(const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_relayout",
+  "qual": "void (BKNode *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_remove",
+  "qual": "void (BKNode *, BKNode *)",
+  "params": [
+   [
+    "parent",
+    "BKNode *"
+   ],
+   [
+    "child",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_borrowed_ref",
+  "qual": "void (BKNode *, void *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "ref",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_image",
+  "qual": "void (BKNode *, const unsigned char *, int, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "rgba",
+    "const unsigned char *"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_image_frame",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "frame",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_image_source",
+  "qual": "void (BKNode *, const char *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "src",
+    "const char *"
+   ],
+   [
+    "fit",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_imbuf",
+  "qual": "void (BKNode *, const BKImBuf *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "ib",
+    "const BKImBuf *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_ref",
+  "qual": "void (BKNode *, void *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "ref",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_set_video",
+  "qual": "void (BKNode *, BKVideo *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "fit",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_node_type",
+  "qual": "const char *(const BKNode *)",
+  "params": [
+   [
+    "node",
+    "const BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_notify",
+  "qual": "int (const char *, const char *, const char *)",
+  "params": [
+   [
+    "title",
+    "const char *"
+   ],
+   [
+    "body",
+    "const char *"
+   ],
+   [
+    "icon",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_open_menu",
+  "qual": "void (BKContext *, BKNode *, const BKMenuSpec *, int, const char *, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "owner",
+    "BKNode *"
+   ],
+   [
+    "items",
+    "const BKMenuSpec *"
+   ],
+   [
+    "n",
+    "int"
+   ],
+   [
+    "title",
+    "const char *"
+   ],
+   [
+    "at_x",
+    "int"
+   ],
+   [
+    "at_y",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_open_pie",
+  "qual": "void (BKContext *, const BKMenuSpec *, int, const char *, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "items",
+    "const BKMenuSpec *"
+   ],
+   [
+    "n",
+    "int"
+   ],
+   [
+    "title",
+    "const char *"
+   ],
+   [
+    "at_x",
+    "int"
+   ],
+   [
+    "at_y",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_picker_part",
+  "qual": "BKNode *(BKNode *, const char *)",
+  "params": [
+   [
+    "picker",
+    "BKNode *"
+   ],
+   [
+    "name",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_popup",
+  "qual": "BKNode *(BKContext *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_popup_count",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_popup_owner",
+  "qual": "BKNode *(BKContext *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_press",
+  "qual": "int (BKContext *, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ramp_active",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "ramp",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ramp_count",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "ramp",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ramp_evaluate",
+  "qual": "void (BKNode *, float, float *)",
+  "params": [
+   [
+    "ramp",
+    "BKNode *"
+   ],
+   [
+    "t",
+    "float"
+   ],
+   [
+    "r_rgba",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ramp_get",
+  "qual": "void (BKNode *, int, float *, float *)",
+  "params": [
+   [
+    "ramp",
+    "BKNode *"
+   ],
+   [
+    "i",
+    "int"
+   ],
+   [
+    "r_pos",
+    "float *"
+   ],
+   [
+    "r_rgba",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ramp_set",
+  "qual": "void (BKNode *, const float *, const float (*)[4], int)",
+  "params": [
+   [
+    "ramp",
+    "BKNode *"
+   ],
+   [
+    "pos",
+    "const float *"
+   ],
+   [
+    "rgba",
+    "const float (*)[4]"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_ramp_set_active_color",
+  "qual": "void (BKNode *, const float *)",
+  "params": [
+   [
+    "ramp",
+    "BKNode *"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_recent_searches_clear",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_recent_searches_enable",
+  "qual": "void (int)",
+  "params": [
+   [
+    "enabled",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_recent_searches_load",
+  "qual": "void (const char *)",
+  "params": [
+   [
+    "path",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_recent_searches_save",
+  "qual": "void (const char *)",
+  "params": [
+   [
+    "path",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_redo",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_release",
+  "qual": "int (BKContext *, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_render",
+  "qual": "int (BKContext *, BuiRaster *, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ],
+   [
+    "full",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_rotate",
+  "qual": "int (BKContext *, int, int, float, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "degrees",
+    "float"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_scale",
+  "qual": "float (void)",
+  "params": []
+ },
+ {
+  "name": "BK_scroll",
+  "qual": "int (BKContext *, int, int, float, float, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "dx",
+    "float"
+   ],
+   [
+    "dy",
+    "float"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_scroll_phase",
+  "qual": "void (BKContext *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "phase",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_scroll_px",
+  "qual": "int (BKContext *, int, int, float, float, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "dx",
+    "float"
+   ],
+   [
+    "dy",
+    "float"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_animations",
+  "qual": "void (int)",
+  "params": [
+   [
+    "enabled",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_color",
+  "qual": "int (BKNode *, const char *, const float *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_font",
+  "qual": "void (const char *)",
+  "params": [
+   [
+    "family",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_font_size",
+  "qual": "void (float)",
+  "params": [
+   [
+    "points",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_num",
+  "qual": "int (BKNode *, const char *, double)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "value",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_pointer",
+  "qual": "void (BKContext *, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_ref_hooks",
+  "qual": "void (void (*)(void *), void (*)(void *))",
+  "params": [
+   [
+    "retain",
+    "void (*)(void *)"
+   ],
+   [
+    "release",
+    "void (*)(void *)"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_scale",
+  "qual": "void (float)",
+  "params": [
+   [
+    "scale",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_str",
+  "qual": "int (BKNode *, const char *, const char *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "value",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_strs",
+  "qual": "int (BKNode *, const char *, const char *const *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "values",
+    "const char *const *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_text_shadow",
+  "qual": "void (int)",
+  "params": [
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_set_theme",
+  "qual": "int (const char *)",
+  "params": [
+   [
+    "name",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_shell_add_recent",
+  "qual": "int (const char *)",
+  "params": [
+   [
+    "path",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_shell_features",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_shell_set_app_id",
+  "qual": "void (const char *)",
+  "params": [
+   [
+    "id",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_shell_set_callbacks",
+  "qual": "void (const BKShellCallbacks *)",
+  "params": [
+   [
+    "cb",
+    "const BKShellCallbacks *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_duration",
+  "qual": "double (const BKSound *)",
+  "params": [
+   [
+    "s",
+    "const BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_free",
+  "qual": "void (BKSound *)",
+  "params": [
+   [
+    "s",
+    "BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_new",
+  "qual": "BKSound *(const char *)",
+  "params": [
+   [
+    "src",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_pause",
+  "qual": "void (BKSound *)",
+  "params": [
+   [
+    "s",
+    "BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_play",
+  "qual": "void (BKSound *)",
+  "params": [
+   [
+    "s",
+    "BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_seek",
+  "qual": "void (BKSound *, double)",
+  "params": [
+   [
+    "s",
+    "BKSound *"
+   ],
+   [
+    "seconds",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_set_volume",
+  "qual": "void (BKSound *, double)",
+  "params": [
+   [
+    "s",
+    "BKSound *"
+   ],
+   [
+    "volume",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_state",
+  "qual": "int (const BKSound *)",
+  "params": [
+   [
+    "s",
+    "const BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_time",
+  "qual": "double (const BKSound *)",
+  "params": [
+   [
+    "s",
+    "const BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_sound_volume",
+  "qual": "double (const BKSound *)",
+  "params": [
+   [
+    "s",
+    "const BKSound *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_spring_bounce",
+  "qual": "BKSpring (float, float)",
+  "params": [
+   [
+    "bounce",
+    "float"
+   ],
+   [
+    "visual_duration",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_spring_default",
+  "qual": "BKSpring (void)",
+  "params": []
+ },
+ {
+  "name": "BK_spring_duration",
+  "qual": "BKSpring (float, float, float, float)",
+  "params": [
+   [
+    "duration",
+    "float"
+   ],
+   [
+    "bounce",
+    "float"
+   ],
+   [
+    "velocity",
+    "float"
+   ],
+   [
+    "mass",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_spring_eval",
+  "qual": "void (const BKSpring *, float, float, double, float *, float *)",
+  "params": [
+   [
+    "s",
+    "const BKSpring *"
+   ],
+   [
+    "from",
+    "float"
+   ],
+   [
+    "to",
+    "float"
+   ],
+   [
+    "t",
+    "double"
+   ],
+   [
+    "r_pos",
+    "float *"
+   ],
+   [
+    "r_vel",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_spring_settle",
+  "qual": "double (const BKSpring *, float, float)",
+  "params": [
+   [
+    "s",
+    "const BKSpring *"
+   ],
+   [
+    "from",
+    "float"
+   ],
+   [
+    "to",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_stagger",
+  "qual": "void (const BKStagger *, int, double *)",
+  "params": [
+   [
+    "s",
+    "const BKStagger *"
+   ],
+   [
+    "count",
+    "int"
+   ],
+   [
+    "r_offsets",
+    "double *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_strs_count",
+  "qual": "int (BKNode *, const char *)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_strs_get",
+  "qual": "const char *(BKNode *, const char *, int)",
+  "params": [
+   [
+    "node",
+    "BKNode *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_text_shadow",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_text_width",
+  "qual": "float (const char *, int)",
+  "params": [
+   [
+    "s",
+    "const char *"
+   ],
+   [
+    "len",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_caret",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_delete",
+  "qual": "void (BKNode *, int, int)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "start",
+    "int"
+   ],
+   [
+    "end",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_index_at",
+  "qual": "int (BKNode *, int, int)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_insert",
+  "qual": "void (BKNode *, int, const char *)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "offset",
+    "int"
+   ],
+   [
+    "text",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_pos",
+  "qual": "void (BKNode *, int, float *, float *, float *)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "offset",
+    "int"
+   ],
+   [
+    "r_x",
+    "float *"
+   ],
+   [
+    "r_y",
+    "float *"
+   ],
+   [
+    "r_h",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_see",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "offset",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_selection",
+  "qual": "int (BKNode *, int *, int *)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "r_start",
+    "int *"
+   ],
+   [
+    "r_end",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_set_caret",
+  "qual": "void (BKNode *, int)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "offset",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_set_selection",
+  "qual": "void (BKNode *, int, int)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "start",
+    "int"
+   ],
+   [
+    "end",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_textarea_set_spans",
+  "qual": "void (BKNode *, const BKTextSpan *, int)",
+  "params": [
+   [
+    "n",
+    "BKNode *"
+   ],
+   [
+    "spans",
+    "const BKTextSpan *"
+   ],
+   [
+    "count",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_at",
+  "qual": "const char *(int)",
+  "params": [
+   [
+    "index",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_color",
+  "qual": "int (const char *, float *)",
+  "params": [
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "r_rgba",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_count",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_theme_error",
+  "qual": "const char *(void)",
+  "params": []
+ },
+ {
+  "name": "BK_theme_generation",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_theme_ignored",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_theme_load_file",
+  "qual": "int (const char *)",
+  "params": [
+   [
+    "path",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_load_json",
+  "qual": "int (const char *)",
+  "params": [
+   [
+    "json",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_mode",
+  "qual": "const char *(void)",
+  "params": []
+ },
+ {
+  "name": "BK_theme_name",
+  "qual": "const char *(void)",
+  "params": []
+ },
+ {
+  "name": "BK_theme_num",
+  "qual": "int (const char *, double *)",
+  "params": [
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "r_value",
+    "double *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_set_color",
+  "qual": "int (const char *, const float *)",
+  "params": [
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_theme_set_num",
+  "qual": "int (const char *, double)",
+  "params": [
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "value",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_timeline",
+  "qual": "BKMotion *(const BKMotionVars *)",
+  "params": [
+   [
+    "vars",
+    "const BKMotionVars *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_timeline_add",
+  "qual": "double (BKMotion *, BKMotion *, const char *)",
+  "params": [
+   [
+    "tl",
+    "BKMotion *"
+   ],
+   [
+    "child",
+    "BKMotion *"
+   ],
+   [
+    "position",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_timeline_call",
+  "qual": "double (BKMotion *, BKMotionFn, void *, void (*)(void *), const char *)",
+  "params": [
+   [
+    "tl",
+    "BKMotion *"
+   ],
+   [
+    "fn",
+    "BKMotionFn"
+   ],
+   [
+    "data",
+    "void *"
+   ],
+   [
+    "free_data",
+    "void (*)(void *)"
+   ],
+   [
+    "position",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_timeline_label",
+  "qual": "double (BKMotion *, const char *, const char *)",
+  "params": [
+   [
+    "tl",
+    "BKMotion *"
+   ],
+   [
+    "name",
+    "const char *"
+   ],
+   [
+    "position",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_timeline_label_time",
+  "qual": "double (const BKMotion *, const char *)",
+  "params": [
+   [
+    "tl",
+    "const BKMotion *"
+   ],
+   [
+    "name",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_timer",
+  "qual": "void (BKContext *, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "timer",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tooltip_visible",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_touch",
+  "qual": "int (BKContext *, int, int, float, float, double, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "id",
+    "int"
+   ],
+   [
+    "phase",
+    "int"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "time_ms",
+    "double"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tray_free",
+  "qual": "void (BKTray *)",
+  "params": [
+   [
+    "tray",
+    "BKTray *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tray_new",
+  "qual": "BKTray *(const char *, const char *)",
+  "params": [
+   [
+    "icon",
+    "const char *"
+   ],
+   [
+    "tooltip",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tray_set_icon",
+  "qual": "int (BKTray *, const char *)",
+  "params": [
+   [
+    "tray",
+    "BKTray *"
+   ],
+   [
+    "icon",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tray_set_menu",
+  "qual": "int (BKTray *, const BKMenuSpec *, int)",
+  "params": [
+   [
+    "tray",
+    "BKTray *"
+   ],
+   [
+    "items",
+    "const BKMenuSpec *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tray_set_tooltip",
+  "qual": "int (BKTray *, const char *)",
+  "params": [
+   [
+    "tray",
+    "BKTray *"
+   ],
+   [
+    "tooltip",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_add",
+  "qual": "void (BKTreeItem *, BKTreeItem *)",
+  "params": [
+   [
+    "parent",
+    "BKTreeItem *"
+   ],
+   [
+    "child",
+    "BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_child",
+  "qual": "BKTreeItem *(const BKTreeItem *, int)",
+  "params": [
+   [
+    "item",
+    "const BKTreeItem *"
+   ],
+   [
+    "i",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_child_count",
+  "qual": "int (const BKTreeItem *)",
+  "params": [
+   [
+    "item",
+    "const BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_clear",
+  "qual": "void (BKTreeItem *)",
+  "params": [
+   [
+    "parent",
+    "BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_free",
+  "qual": "void (BKTreeItem *)",
+  "params": [
+   [
+    "item",
+    "BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_get",
+  "qual": "double (const BKTreeItem *, const char *)",
+  "params": [
+   [
+    "item",
+    "const BKTreeItem *"
+   ],
+   [
+    "key",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_label",
+  "qual": "const char *(const BKTreeItem *)",
+  "params": [
+   [
+    "item",
+    "const BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_new",
+  "qual": "BKTreeItem *(const char *, int)",
+  "params": [
+   [
+    "label",
+    "const char *"
+   ],
+   [
+    "icon",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_parent",
+  "qual": "BKTreeItem *(const BKTreeItem *)",
+  "params": [
+   [
+    "item",
+    "const BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_ref",
+  "qual": "void *(const BKTreeItem *)",
+  "params": [
+   [
+    "item",
+    "const BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_set",
+  "qual": "void (BKTreeItem *, const char *, double)",
+  "params": [
+   [
+    "item",
+    "BKTreeItem *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "value",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_set_label",
+  "qual": "void (BKTreeItem *, const char *)",
+  "params": [
+   [
+    "item",
+    "BKTreeItem *"
+   ],
+   [
+    "label",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_set_ref",
+  "qual": "void (BKTreeItem *, void *)",
+  "params": [
+   [
+    "item",
+    "BKTreeItem *"
+   ],
+   [
+    "ref",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_item_set_values",
+  "qual": "void (BKTreeItem *, const char *const *, int)",
+  "params": [
+   [
+    "item",
+    "BKTreeItem *"
+   ],
+   [
+    "values",
+    "const char *const *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_row",
+  "qual": "BKTreeItem *(BKNode *, int)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ],
+   [
+    "row",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_row_count",
+  "qual": "int (BKNode *)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_row_rect",
+  "qual": "void (BKNode *, int, int *)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ],
+   [
+    "row",
+    "int"
+   ],
+   [
+    "r_rect",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_select",
+  "qual": "void (BKNode *, BKTreeItem *)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ],
+   [
+    "item",
+    "BKTreeItem *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_selected",
+  "qual": "BKTreeItem *(BKNode *)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_set_roots",
+  "qual": "void (BKNode *, BKTreeItem *const *, int)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ],
+   [
+    "roots",
+    "BKTreeItem *const *"
+   ],
+   [
+    "n",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tree_set_row_icon",
+  "qual": "void (BKNode *, BKRowIconFn, void *)",
+  "params": [
+   [
+    "tree",
+    "BKNode *"
+   ],
+   [
+    "draw",
+    "BKRowIconFn"
+   ],
+   [
+    "user",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_tween",
+  "qual": "BKMotion *(const BKAnimClass *, void *, const BKTrack *, int, const BKMotionVars *)",
+  "params": [
+   [
+    "cls",
+    "const BKAnimClass *"
+   ],
+   [
+    "obj",
+    "void *"
+   ],
+   [
+    "tracks",
+    "const BKTrack *"
+   ],
+   [
+    "ntracks",
+    "int"
+   ],
+   [
+    "vars",
+    "const BKMotionVars *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_undo",
+  "qual": "int (BKContext *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_undo_depth",
+  "qual": "int (BKContext *, int *)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "r_redo",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_unit",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_version",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_version_string",
+  "qual": "const char *(void)",
+  "params": []
+ },
+ {
+  "name": "BK_video_audio_effects",
+  "qual": "int (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_backends",
+  "qual": "const char *(void)",
+  "params": []
+ },
+ {
+  "name": "BK_video_duration",
+  "qual": "double (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_free",
+  "qual": "void (BKVideo *)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_has_audio",
+  "qual": "int (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_muted",
+  "qual": "int (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_new",
+  "qual": "BKVideo *(const char *)",
+  "params": [
+   [
+    "src",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_pause",
+  "qual": "void (BKVideo *)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_play",
+  "qual": "void (BKVideo *)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_seek",
+  "qual": "void (BKVideo *, double)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "seconds",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_audio_effects",
+  "qual": "void (BKVideo *, int)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_controls",
+  "qual": "void (BKVideo *, int)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_listener",
+  "qual": "void (BKVideo *, void (*)(BKVideo *, int, void *), void *)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "fn",
+    "void (*)(BKVideo *, int, void *)"
+   ],
+   [
+    "data",
+    "void *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_loop",
+  "qual": "void (BKVideo *, int)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "loop",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_muted",
+  "qual": "void (BKVideo *, int)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "muted",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_poster",
+  "qual": "void (BKVideo *, const char *)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "src",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_rate",
+  "qual": "void (BKVideo *, double)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "rate",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_set_volume",
+  "qual": "void (BKVideo *, double)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "volume",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_size",
+  "qual": "int (const BKVideo *, int *, int *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ],
+   [
+    "r_w",
+    "int *"
+   ],
+   [
+    "r_h",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_state",
+  "qual": "int (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_texture",
+  "qual": "int (BKVideo *, int, int, int)",
+  "params": [
+   [
+    "v",
+    "BKVideo *"
+   ],
+   [
+    "tex",
+    "int"
+   ],
+   [
+    "max_w",
+    "int"
+   ],
+   [
+    "max_h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_time",
+  "qual": "double (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_video_volume",
+  "qual": "double (const BKVideo *)",
+  "params": [
+   [
+    "v",
+    "const BKVideo *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_wheel",
+  "qual": "int (BKContext *, int, int, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "delta",
+    "int"
+   ],
+   [
+    "mods",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_cancel_timer",
+  "qual": "void (BKWindow *, int)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "id",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_close",
+  "qual": "void (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_frames",
+  "qual": "int (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_free",
+  "qual": "void (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_get_size",
+  "qual": "void (BKWindow *, int *, int *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "r_width",
+    "int *"
+   ],
+   [
+    "r_height",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_gpu",
+  "qual": "int (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_handle",
+  "qual": "void *(BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_is_open",
+  "qual": "int (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_new",
+  "qual": "BKWindow *(BKContext *, const char *, int, int)",
+  "params": [
+   [
+    "ctx",
+    "BKContext *"
+   ],
+   [
+    "title",
+    "const char *"
+   ],
+   [
+    "width",
+    "int"
+   ],
+   [
+    "height",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_pump",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_window_quit",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_window_raster",
+  "qual": "BuiRaster *(BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_render_now",
+  "qual": "void (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_request_frame",
+  "qual": "void (BKWindow *, int)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "vsync",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_run",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_window_set_callbacks",
+  "qual": "void (BKWindow *, const BKWindowCallbacks *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "cb",
+    "const BKWindowCallbacks *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_set_gpu",
+  "qual": "void (BKWindow *, int)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_set_keep_alive",
+  "qual": "void (int)",
+  "params": [
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_set_progress",
+  "qual": "int (BKWindow *, int, float)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "state",
+    "int"
+   ],
+   [
+    "value",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_set_size",
+  "qual": "void (BKWindow *, int, int)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "width",
+    "int"
+   ],
+   [
+    "height",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_set_stop_check",
+  "qual": "void (int (*)(void))",
+  "params": [
+   [
+    "stop",
+    "int (*)(void)"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_set_title",
+  "qual": "void (BKWindow *, const char *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "title",
+    "const char *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_show",
+  "qual": "void (BKWindow *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_supported",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BK_window_timer",
+  "qual": "int (BKWindow *, int)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "ms",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_wake",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BK_window_wake_init",
+  "qual": "int (void (*)(void))",
+  "params": [
+   [
+    "cb",
+    "void (*)(void)"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_wm",
+  "qual": "void (BKWindow *, const char *, double, double)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "a",
+    "double"
+   ],
+   [
+    "b",
+    "double"
+   ]
+  ]
+ },
+ {
+  "name": "BK_window_wm_get",
+  "qual": "int (BKWindow *, const char *, double *, double *)",
+  "params": [
+   [
+    "win",
+    "BKWindow *"
+   ],
+   [
+    "key",
+    "const char *"
+   ],
+   [
+    "r_a",
+    "double *"
+   ],
+   [
+    "r_b",
+    "double *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_effect_create",
+  "qual": "int (const char *, const char *, int, int)",
+  "params": [
+   [
+    "name",
+    "const char *"
+   ],
+   [
+    "source",
+    "const char *"
+   ],
+   [
+    "n_inputs",
+    "int"
+   ],
+   [
+    "n_floats",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_effect_error",
+  "qual": "const char *(int)",
+  "params": [
+   [
+    "id",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_effect_free",
+  "qual": "void (int)",
+  "params": [
+   [
+    "id",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_gpu_adapter",
+  "qual": "BuiGpuAdapter (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_gpu_api",
+  "qual": "BuiGpuApi (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_gpu_default",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_gpu_set_adapter",
+  "qual": "void (BuiGpuAdapter)",
+  "params": [
+   [
+    "adapter",
+    "BuiGpuAdapter"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_gpu_set_api",
+  "qual": "void (BuiGpuApi)",
+  "params": [
+   [
+    "api",
+    "BuiGpuApi"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_gpu_set_default",
+  "qual": "void (int)",
+  "params": [
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_gpu_set_slug",
+  "qual": "void (int)",
+  "params": [
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_gpu_slug",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_image_forget",
+  "qual": "void (uint64_t)",
+  "params": [
+   [
+    "key",
+    "uint64_t"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_pixmap_read",
+  "qual": "void (const BuiPixmap *, int, int, uint32_t *)",
+  "params": [
+   [
+    "img",
+    "const BuiPixmap *"
+   ],
+   [
+    "y0",
+    "int"
+   ],
+   [
+    "rows",
+    "int"
+   ],
+   [
+    "dst",
+    "uint32_t *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_alpha",
+  "qual": "int (const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_begin_frame",
+  "qual": "void (BuiRaster *, int, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "width",
+    "int"
+   ],
+   [
+    "height",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_box_shadow",
+  "qual": "void (BuiRaster *, const float *, float, float, const float *, const float *, float)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "shape",
+    "const float *"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "sigma",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ],
+   [
+    "box",
+    "const float *"
+   ],
+   [
+    "box_radius",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_circle",
+  "qual": "void (BuiRaster *, float, float, float, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "cx",
+    "float"
+   ],
+   [
+    "cy",
+    "float"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "line_width",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_clear",
+  "qual": "void (BuiRaster *, int, int, int, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_create",
+  "qual": "BuiRaster *(int, int)",
+  "params": [
+   [
+    "width",
+    "int"
+   ],
+   [
+    "height",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_damage",
+  "qual": "int (const BuiRaster *, const int (**)[4])",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ],
+   [
+    "r_rects",
+    "const int (**)[4]"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_effect",
+  "qual": "int (BuiRaster *, float, float, float, float, int, const int *, const float *, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "effect",
+    "int"
+   ],
+   [
+    "inputs",
+    "const int *"
+   ],
+   [
+    "floats",
+    "const float *"
+   ],
+   [
+    "n_floats",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_effect_to",
+  "qual": "int (BuiRaster *, int, int, const int *, const float *, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "target",
+    "int"
+   ],
+   [
+    "effect",
+    "int"
+   ],
+   [
+    "inputs",
+    "const int *"
+   ],
+   [
+    "floats",
+    "const float *"
+   ],
+   [
+    "n_floats",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_ellipse",
+  "qual": "void (BuiRaster *, float, float, float, float, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "cx",
+    "float"
+   ],
+   [
+    "cy",
+    "float"
+   ],
+   [
+    "rx",
+    "float"
+   ],
+   [
+    "ry",
+    "float"
+   ],
+   [
+    "line_width",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_end_frame",
+  "qual": "void (BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_end_frame_region",
+  "qual": "void (BuiRaster *, int, int, int, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_fill_rect",
+  "qual": "void (BuiRaster *, float, float, float, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_frame_rect",
+  "qual": "void (BuiRaster *, float, float, float, float, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "thickness",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_free",
+  "qual": "void (BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_gpu_api",
+  "qual": "BuiGpuApi (const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_gpu_attach",
+  "qual": "int (BuiRaster *, void *, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "window_handle",
+    "void *"
+   ],
+   [
+    "wait",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_gpu_pending",
+  "qual": "int (const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_gpu_poll",
+  "qual": "int (BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_gpu_release",
+  "qual": "void (BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_gradient",
+  "qual": "void (BuiRaster *, float, float, float, float, const float *, const float *, const float *, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "tl",
+    "const float *"
+   ],
+   [
+    "tr",
+    "const float *"
+   ],
+   [
+    "br",
+    "const float *"
+   ],
+   [
+    "bl",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_height",
+  "qual": "int (const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_hsv_circle",
+  "qual": "void (BuiRaster *, float, float, float, float)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "cx",
+    "float"
+   ],
+   [
+    "cy",
+    "float"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "value",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_image",
+  "qual": "void (BuiRaster *, float, float, float, float, const BuiPixmap *, const float *, float, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "img",
+    "const BuiPixmap *"
+   ],
+   [
+    "src",
+    "const float *"
+   ],
+   [
+    "alpha",
+    "float"
+   ],
+   [
+    "flags",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_invalidate",
+  "qual": "void (BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_is_gpu",
+  "qual": "int (const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_line",
+  "qual": "void (BuiRaster *, float, float, float, float, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x1",
+    "float"
+   ],
+   [
+    "y1",
+    "float"
+   ],
+   [
+    "x2",
+    "float"
+   ],
+   [
+    "y2",
+    "float"
+   ],
+   [
+    "width",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_mesh",
+  "qual": "void (BuiRaster *, const BuiMeshVertex *, int, const void *, int, int, int, const float *, float, float)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "vtx",
+    "const BuiMeshVertex *"
+   ],
+   [
+    "n_vtx",
+    "int"
+   ],
+   [
+    "idx",
+    "const void *"
+   ],
+   [
+    "n_idx",
+    "int"
+   ],
+   [
+    "flags",
+    "int"
+   ],
+   [
+    "tex",
+    "int"
+   ],
+   [
+    "clip",
+    "const float *"
+   ],
+   [
+    "ox",
+    "float"
+   ],
+   [
+    "oy",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_pixels",
+  "qual": "const uint32_t *(const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_points",
+  "qual": "void (BuiRaster *, const float (*)[2], const float (*)[4], int, float)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "coords",
+    "const float (*)[2]"
+   ],
+   [
+    "colors",
+    "const float (*)[4]"
+   ],
+   [
+    "count",
+    "int"
+   ],
+   [
+    "size",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_polygon",
+  "qual": "void (BuiRaster *, const float (*)[2], int, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "points",
+    "const float (*)[2]"
+   ],
+   [
+    "n",
+    "int"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_present_native",
+  "qual": "int (BuiRaster *, void *, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "window_handle",
+    "void *"
+   ],
+   [
+    "full",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_round_rect",
+  "qual": "void (BuiRaster *, float, float, float, float, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_set_alpha",
+  "qual": "void (BuiRaster *, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "on",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_set_clip",
+  "qual": "void (BuiRaster *, int, int, int, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_set_font",
+  "qual": "void (BuiRaster *, const char *, int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "family",
+    "const char *"
+   ],
+   [
+    "flags",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_shadow",
+  "qual": "void (BuiRaster *, float, float, float, float, float, float, float)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "size",
+    "float"
+   ],
+   [
+    "alpha",
+    "float"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_sink",
+  "qual": "const BuiGpuSink *(BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_sphere",
+  "qual": "void (BuiRaster *, float, float, float, const float *, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "cx",
+    "float"
+   ],
+   [
+    "cy",
+    "float"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "light",
+    "const float *"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_target_clear",
+  "qual": "int (BuiRaster *, int, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "target",
+    "int"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_text",
+  "qual": "int (BuiRaster *, float, float, const char *, int, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "utf8",
+    "const char *"
+   ],
+   [
+    "len",
+    "int"
+   ],
+   [
+    "size",
+    "float"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_text_run",
+  "qual": "void (BuiRaster *, float, float, const BuiTextRun *, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "run",
+    "const BuiTextRun *"
+   ],
+   [
+    "rgba",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_triangles",
+  "qual": "void (BuiRaster *, const float (*)[2], const float (*)[4], int)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "coords",
+    "const float (*)[2]"
+   ],
+   [
+    "colors",
+    "const float (*)[4]"
+   ],
+   [
+    "count",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_view",
+  "qual": "void (const BuiRaster *, BuiRaster *, int, int, int, int)",
+  "params": [
+   [
+    "src",
+    "const BuiRaster *"
+   ],
+   [
+    "dst",
+    "BuiRaster *"
+   ],
+   [
+    "x0",
+    "int"
+   ],
+   [
+    "y0",
+    "int"
+   ],
+   [
+    "x1",
+    "int"
+   ],
+   [
+    "y1",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_view_size",
+  "qual": "size_t (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_raster_widget",
+  "qual": "void (BuiRaster *, float, float, float, float, float, int, const float *, const float *, const float *, float, const float *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "x",
+    "float"
+   ],
+   [
+    "y",
+    "float"
+   ],
+   [
+    "w",
+    "float"
+   ],
+   [
+    "h",
+    "float"
+   ],
+   [
+    "radius",
+    "float"
+   ],
+   [
+    "corners",
+    "int"
+   ],
+   [
+    "inner_top",
+    "const float *"
+   ],
+   [
+    "inner_bottom",
+    "const float *"
+   ],
+   [
+    "outline",
+    "const float *"
+   ],
+   [
+    "outline_width",
+    "float"
+   ],
+   [
+    "emboss",
+    "const float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_widget_base",
+  "qual": "void (BuiRaster *, const BuiWidgetBase *)",
+  "params": [
+   [
+    "r",
+    "BuiRaster *"
+   ],
+   [
+    "params",
+    "const BuiWidgetBase *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_raster_width",
+  "qual": "int (const BuiRaster *)",
+  "params": [
+   [
+    "r",
+    "const BuiRaster *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_target_create",
+  "qual": "int (int, int, int)",
+  "params": [
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ],
+   [
+    "format",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_add_font",
+  "qual": "int (const char *, int, const void *, int)",
+  "params": [
+   [
+    "family",
+    "const char *"
+   ],
+   [
+    "flags",
+    "int"
+   ],
+   [
+    "data",
+    "const void *"
+   ],
+   [
+    "len",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_default_font",
+  "qual": "const void *(int *)",
+  "params": [
+   [
+    "r_len",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_font_dir",
+  "qual": "int (int, char *, int)",
+  "params": [
+   [
+    "i",
+    "int"
+   ],
+   [
+    "r_dir",
+    "char *"
+   ],
+   [
+    "cap",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_generation",
+  "qual": "unsigned int (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_text_measure",
+  "qual": "int (const char *, int, float, const char *, int, float *)",
+  "params": [
+   [
+    "family",
+    "const char *"
+   ],
+   [
+    "flags",
+    "int"
+   ],
+   [
+    "size",
+    "float"
+   ],
+   [
+    "utf8",
+    "const char *"
+   ],
+   [
+    "len",
+    "int"
+   ],
+   [
+    "r_width",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_native",
+  "qual": "int (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_text_prepare",
+  "qual": "const BuiTextRun *(const char *, int, float, const char *, int, float *)",
+  "params": [
+   [
+    "family",
+    "const char *"
+   ],
+   [
+    "flags",
+    "int"
+   ],
+   [
+    "size",
+    "float"
+   ],
+   [
+    "utf8",
+    "const char *"
+   ],
+   [
+    "len",
+    "int"
+   ],
+   [
+    "r_width",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_rescan_fonts",
+  "qual": "void (void)",
+  "params": []
+ },
+ {
+  "name": "BUI_text_run_mask",
+  "qual": "const uint8_t *(const BuiTextRun *, int *, int *, int *, int *)",
+  "params": [
+   [
+    "run",
+    "const BuiTextRun *"
+   ],
+   [
+    "r_w",
+    "int *"
+   ],
+   [
+    "r_h",
+    "int *"
+   ],
+   [
+    "r_ox",
+    "int *"
+   ],
+   [
+    "r_ascent",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_text_vmetrics",
+  "qual": "int (const char *, int, float *, float *, float *)",
+  "params": [
+   [
+    "family",
+    "const char *"
+   ],
+   [
+    "flags",
+    "int"
+   ],
+   [
+    "r_ascent",
+    "float *"
+   ],
+   [
+    "r_descent",
+    "float *"
+   ],
+   [
+    "r_gap",
+    "float *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_texture_create",
+  "qual": "int (int, int, const void *, int)",
+  "params": [
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ],
+   [
+    "rgba",
+    "const void *"
+   ],
+   [
+    "pitch",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_texture_free",
+  "qual": "void (int)",
+  "params": [
+   [
+    "tex",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_texture_size",
+  "qual": "int (int, int *, int *)",
+  "params": [
+   [
+    "tex",
+    "int"
+   ],
+   [
+    "r_w",
+    "int *"
+   ],
+   [
+    "r_h",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "BUI_texture_update",
+  "qual": "int (int, int, int, int, int, const void *, int)",
+  "params": [
+   [
+    "tex",
+    "int"
+   ],
+   [
+    "x",
+    "int"
+   ],
+   [
+    "y",
+    "int"
+   ],
+   [
+    "w",
+    "int"
+   ],
+   [
+    "h",
+    "int"
+   ],
+   [
+    "rgba",
+    "const void *"
+   ],
+   [
+    "pitch",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "bui_get_render_sink",
+  "qual": "const BuiGpuSink *(void)",
+  "params": []
+ },
+ {
+  "name": "bui_get_version",
+  "qual": "void (int *, int *, int *)",
+  "params": [
+   [
+    "r_major",
+    "int *"
+   ],
+   [
+    "r_minor",
+    "int *"
+   ],
+   [
+    "r_patch",
+    "int *"
+   ]
+  ]
+ },
+ {
+  "name": "bui_set_render_sink",
+  "qual": "void (const BuiGpuSink *)",
+  "params": [
+   [
+    "sink",
+    "const BuiGpuSink *"
+   ]
+  ]
+ },
+ {
+  "name": "bui_set_viewport",
+  "qual": "void (int, int)",
+  "params": [
+   [
+    "width",
+    "int"
+   ],
+   [
+    "height",
+    "int"
+   ]
+  ]
+ },
+ {
+  "name": "bui_version_string",
+  "qual": "const char *(void)",
+  "params": []
+ }
+]

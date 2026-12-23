@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/ui/common"
+
+// Values
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @moonbit-community/rabbita/common {type Id}
+
+pub using @moonbit-community/rabbita/common {type InstId}
+
+pub using @moonbit-community/rabbita/common {type Keyboard}
+
+pub using @moonbit-community/rabbita/common {type Mouse}
+
+pub using @moonbit-community/rabbita/common {type Pos}
+
+pub using @moonbit-community/rabbita/common {type Scroll}
+
+pub using @moonbit-community/rabbita/common {type Viewport}
+
+pub using @moonbit-community/rabbita/common {trait Enumerate}
+
+// Traits

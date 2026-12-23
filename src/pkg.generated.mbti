@@ -1,0 +1,2310 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui"
+
+// Values
+pub const BK_A11Y_ACTION_COUNT : Int32 = 9
+
+pub const BK_A11Y_CHECKABLE : Int32 = 8
+
+pub const BK_A11Y_CHECKED : Int32 = 16
+
+pub const BK_A11Y_CLICK : Int32 = 0
+
+pub const BK_A11Y_CLICKABLE : Int32 = 1024
+
+pub const BK_A11Y_CLIPS : Int32 = 8388608
+
+pub const BK_A11Y_COLLAPSE : Int32 = 6
+
+pub const BK_A11Y_CONTEXT_MENU : Int32 = 4194304
+
+pub const BK_A11Y_CONTEXT_MENU_SHOW : Int32 = 8
+
+pub const BK_A11Y_DECREMENT : Int32 = 4
+
+pub const BK_A11Y_DEFAULT : Int32 = 16777216
+
+pub const BK_A11Y_DISABLED : Int32 = 4
+
+pub const BK_A11Y_EDITABLE : Int32 = 2048
+
+pub const BK_A11Y_EXPAND : Int32 = 5
+
+pub const BK_A11Y_EXPANDABLE : Int32 = 64
+
+pub const BK_A11Y_EXPANDED : Int32 = 128
+
+pub const BK_A11Y_FLAGS_ALL : Int32 = 33554431
+
+pub const BK_A11Y_FOCUS : Int32 = 1
+
+pub const BK_A11Y_FOCUSABLE : Int32 = 1
+
+pub const BK_A11Y_FOCUSED : Int32 = 2
+
+pub const BK_A11Y_INCREMENT : Int32 = 3
+
+pub const BK_A11Y_INVALID : Int32 = 1048576
+
+pub const BK_A11Y_LIVE_ASSERTIVE : Int32 = 131072
+
+pub const BK_A11Y_LIVE_POLITE : Int32 = 65536
+
+pub const BK_A11Y_MIXED : Int32 = 32
+
+pub const BK_A11Y_MODAL : Int32 = 524288
+
+pub const BK_A11Y_MULTISELECTABLE : Int32 = 32768
+
+pub const BK_A11Y_NUMERIC : Int32 = 4096
+
+pub const BK_A11Y_POPUP : Int32 = 262144
+
+pub const BK_A11Y_READONLY : Int32 = 8192
+
+pub const BK_A11Y_REQUIRED : Int32 = 16384
+
+pub const BK_A11Y_SCROLL_INTO_VIEW : Int32 = 7
+
+pub const BK_A11Y_SELECTABLE : Int32 = 256
+
+pub const BK_A11Y_SELECTED : Int32 = 512
+
+pub const BK_A11Y_SET_VALUE : Int32 = 2
+
+pub const BK_A11Y_VISITED : Int32 = 2097152
+
+pub const BK_ALT : Int32 = 4
+
+pub const BK_ANCHOR_E : Int32 = 8
+
+pub const BK_ANCHOR_N : Int32 = 1
+
+pub const BK_ANCHOR_S : Int32 = 2
+
+pub const BK_ANCHOR_W : Int32 = 4
+
+pub const BK_AREA_CLOSE : Int32 = 2
+
+pub const BK_AREA_NEW : Int32 = 1
+
+pub const BK_AREA_WINDOW : Int32 = 3
+
+pub const BK_AXIS_H : Int32 = 104
+
+pub const BK_AXIS_V : Int32 = 118
+
+pub const BK_BUTTON1 : Int32 = 8
+
+pub const BK_BUTTON2 : Int32 = 16
+
+pub const BK_BUTTON3 : Int32 = 32
+
+pub const BK_CORNERS_ALL : Int32 = 15
+
+pub const BK_CTRL : Int32 = 2
+
+pub const BK_CURSOR_CROSSHAIR : Int32 = 4
+
+pub const BK_CURSOR_DEFAULT : Int32 = 0
+
+pub const BK_CURSOR_EW : Int32 = 1
+
+pub const BK_CURSOR_HAND : Int32 = 5
+
+pub const BK_CURSOR_MOVE : Int32 = 6
+
+pub const BK_CURSOR_NESW : Int32 = 8
+
+pub const BK_CURSOR_NONE : Int32 = 7
+
+pub const BK_CURSOR_NOT_ALLOWED : Int32 = 10
+
+pub const BK_CURSOR_NS : Int32 = 2
+
+pub const BK_CURSOR_NWSE : Int32 = 9
+
+pub const BK_CURSOR_PROGRESS : Int32 = 12
+
+pub const BK_CURSOR_TEXT : Int32 = 3
+
+pub const BK_CURSOR_WAIT : Int32 = 11
+
+pub const BK_CUSTOM_BLUR : Int32 = 9
+
+pub const BK_CUSTOM_FOCUS : Int32 = 8
+
+pub const BK_CUSTOM_KEY : Int32 = 6
+
+pub const BK_CUSTOM_KEYUP : Int32 = 7
+
+pub const BK_CUSTOM_LEAVE : Int32 = 4
+
+pub const BK_CUSTOM_MAGNIFY : Int32 = 11
+
+pub const BK_CUSTOM_MOTION : Int32 = 3
+
+pub const BK_CUSTOM_PRESS : Int32 = 1
+
+pub const BK_CUSTOM_RELEASE : Int32 = 2
+
+pub const BK_CUSTOM_ROTATE : Int32 = 12
+
+pub const BK_CUSTOM_TOUCH : Int32 = 10
+
+pub const BK_CUSTOM_WHEEL : Int32 = 5
+
+pub const BK_DOCK_BOTTOM : Int32 = 3
+
+pub const BK_DOCK_CENTER : Int32 = 4
+
+pub const BK_DOCK_LEFT : Int32 = 0
+
+pub const BK_DOCK_RIGHT : Int32 = 1
+
+pub const BK_DOCK_TOP : Int32 = 2
+
+pub const BK_EASE_ANTICIPATE : Int32 = 13
+
+pub const BK_EASE_AS_IS : Int32 = 3
+
+pub const BK_EASE_BACK : Int32 = 5
+
+pub const BK_EASE_BEZIER : Int32 = 8
+
+pub const BK_EASE_BOUNCE : Int32 = 7
+
+pub const BK_EASE_CIRC : Int32 = 4
+
+pub const BK_EASE_ELASTIC : Int32 = 6
+
+pub const BK_EASE_EXPO : Int32 = 3
+
+pub const BK_EASE_EXPO_SCALE : Int32 = 12
+
+pub const BK_EASE_IN : Int32 = 0
+
+pub const BK_EASE_IN_OUT : Int32 = 2
+
+pub const BK_EASE_LINEAR : Int32 = 0
+
+pub const BK_EASE_OUT : Int32 = 1
+
+pub const BK_EASE_POOL_MAX : Int32 = 65535
+
+pub const BK_EASE_POWER : Int32 = 1
+
+pub const BK_EASE_SINE : Int32 = 2
+
+pub const BK_EASE_SLOW : Int32 = 11
+
+pub const BK_EASE_STEPS : Int32 = 9
+
+pub const BK_EASE_TABLE : Int32 = 10
+
+pub const BK_EV_A11Y_ACTION : Int32 = 25
+
+pub const BK_EV_A11Y_TREE : Int32 = 24
+
+pub const BK_EV_ACTIVATE : Int32 = 5
+
+pub const BK_EV_AREA : Int32 = 21
+
+pub const BK_EV_BROWSE : Int32 = 7
+
+pub const BK_EV_CALL : Int32 = 3
+
+pub const BK_EV_CHANGE : Int32 = 1
+
+pub const BK_EV_CLICK : Int32 = 2
+
+pub const BK_EV_CONFIGURE : Int32 = 19
+
+pub const BK_EV_DOUBLE : Int32 = 10
+
+pub const BK_EV_ENTER : Int32 = 12
+
+pub const BK_EV_GESTURE : Int32 = 26
+
+pub const BK_EV_KEY : Int32 = 14
+
+pub const BK_EV_KEYRELEASE : Int32 = 20
+
+pub const BK_EV_LEAVE : Int32 = 13
+
+pub const BK_EV_MOTION : Int32 = 11
+
+pub const BK_EV_MOTION_COMPLETE : Int32 = 4
+
+pub const BK_EV_MOTION_INTERRUPT : Int32 = 32
+
+pub const BK_EV_MOTION_REPEAT : Int32 = 8
+
+pub const BK_EV_MOTION_REVERSE_COMPLETE : Int32 = 16
+
+pub const BK_EV_MOTION_START : Int32 = 1
+
+pub const BK_EV_MOTION_UPDATE : Int32 = 2
+
+pub const BK_EV_MOVE : Int32 = 22
+
+pub const BK_EV_PRESS : Int32 = 8
+
+pub const BK_EV_RELEASE : Int32 = 9
+
+pub const BK_EV_RENAME : Int32 = 4
+
+pub const BK_EV_RESIZE : Int32 = 23
+
+pub const BK_EV_SCROLL : Int32 = 18
+
+pub const BK_EV_SUBMIT : Int32 = 16
+
+pub const BK_EV_TOGGLE : Int32 = 6
+
+pub const BK_EV_VIEW : Int32 = 17
+
+pub const BK_EV_WHEEL : Int32 = 15
+
+pub const BK_FIT_CONTAIN : Int32 = 1
+
+pub const BK_FIT_COVER : Int32 = 2
+
+pub const BK_FIT_FILL : Int32 = 0
+
+pub const BK_FIT_NONE : Int32 = 3
+
+pub const BK_FIT_SCALE_DOWN : Int32 = 4
+
+pub const BK_FROM_TOUCH : Int32 = 64
+
+pub const BK_GEOM_GRID : Int32 = 2
+
+pub const BK_GEOM_NONE : Int32 = 0
+
+pub const BK_GEOM_PACK : Int32 = 1
+
+pub const BK_GEOM_PLACE : Int32 = 3
+
+pub const BK_GESTURE_MAGNIFY : Int32 = 1
+
+pub const BK_GESTURE_ROTATE : Int32 = 2
+
+pub const BK_IMAGE_AVIF : Int32 = 14
+
+pub const BK_IMAGE_BMP : Int32 = 5
+
+pub const BK_IMAGE_EXR : Int32 = 13
+
+pub const BK_IMAGE_GIF : Int32 = 4
+
+pub const BK_IMAGE_HDR : Int32 = 8
+
+pub const BK_IMAGE_HEIC : Int32 = 16
+
+pub const BK_IMAGE_INFO_NO_HEIGHT : Int32 = 4
+
+pub const BK_IMAGE_INFO_NO_RATIO : Int32 = 8
+
+pub const BK_IMAGE_INFO_NO_WIDTH : Int32 = 2
+
+pub const BK_IMAGE_INFO_VECTOR : Int32 = 1
+
+pub const BK_IMAGE_JPEG : Int32 = 2
+
+pub const BK_IMAGE_JXL : Int32 = 15
+
+pub const BK_IMAGE_NONE : Int32 = 0
+
+pub const BK_IMAGE_PNG : Int32 = 1
+
+pub const BK_IMAGE_PNM : Int32 = 9
+
+pub const BK_IMAGE_QOI : Int32 = 7
+
+pub const BK_IMAGE_SVG : Int32 = 10
+
+pub const BK_IMAGE_TGA : Int32 = 6
+
+pub const BK_IMAGE_TIFF : Int32 = 12
+
+pub const BK_IMAGE_VIDEO : Int32 = 11
+
+pub const BK_IMAGE_WEBP : Int32 = 3
+
+pub const BK_IME_COMPOSITION : Int32 = 1
+
+pub const BK_IME_COMPOSITION_END : Int32 = 2
+
+pub const BK_IME_COMPOSITION_START : Int32 = 0
+
+pub const BK_ITEM_ARC : Int32 = 5
+
+pub const BK_ITEM_EFFECT : Int32 = 8
+
+pub const BK_ITEM_IMAGE : Int32 = 6
+
+pub const BK_ITEM_LINE : Int32 = 2
+
+pub const BK_ITEM_OVAL : Int32 = 1
+
+pub const BK_ITEM_PASS : Int32 = 9
+
+pub const BK_ITEM_POLYGON : Int32 = 3
+
+pub const BK_ITEM_RECT : Int32 = 0
+
+pub const BK_ITEM_ROUNDRECT : Int32 = 7
+
+pub const BK_ITEM_SHADOW : Int32 = 10
+
+pub const BK_ITEM_TEXT : Int32 = 4
+
+pub const BK_MOTION_INERTIA_KIND : Int32 = 2
+
+pub const BK_MOTION_MAX_REPEAT : Int32 = 1000000
+
+pub const BK_MOTION_MAX_TIME : Int32 = 1000000000
+
+pub const BK_MOTION_SPRING_KIND : Int32 = 1
+
+pub const BK_MOTION_TWEEN_KIND : Int32 = 0
+
+pub const BK_OVERWRITE_ALL : Int32 = 2
+
+pub const BK_OVERWRITE_AUTO : Int32 = 1
+
+pub const BK_OVERWRITE_NONE : Int32 = 0
+
+pub const BK_PROGRESS_ERROR : Int32 = 4
+
+pub const BK_PROGRESS_INDETERMINATE : Int32 = 2
+
+pub const BK_PROGRESS_NONE : Int32 = 0
+
+pub const BK_PROGRESS_NORMAL : Int32 = 1
+
+pub const BK_PROGRESS_PAUSED : Int32 = 3
+
+pub const BK_PROP_BACKGROUND_COLOR : Int32 = 16
+
+pub const BK_PROP_COLOR : Int32 = 15
+
+pub const BK_PROP_HEIGHT : Int32 = 14
+
+pub const BK_PROP_OPACITY : Int32 = 12
+
+pub const BK_PROP_ROTATE : Int32 = 7
+
+pub const BK_PROP_ROTATE_X : Int32 = 8
+
+pub const BK_PROP_ROTATE_Y : Int32 = 9
+
+pub const BK_PROP_SCALE : Int32 = 4
+
+pub const BK_PROP_SCALE_X : Int32 = 5
+
+pub const BK_PROP_SCALE_Y : Int32 = 6
+
+pub const BK_PROP_SKEW_X : Int32 = 10
+
+pub const BK_PROP_SKEW_Y : Int32 = 11
+
+pub const BK_PROP_VALUE : Int32 = 17
+
+pub const BK_PROP_WIDTH : Int32 = 13
+
+pub const BK_PROP_X : Int32 = 1
+
+pub const BK_PROP_Y : Int32 = 2
+
+pub const BK_PROP_Z : Int32 = 3
+
+pub const BK_PROP__FIXED : Int32 = 18
+
+pub const BK_ROLE_ALERT : Int32 = 48
+
+pub const BK_ROLE_ALERT_DIALOG : Int32 = 47
+
+pub const BK_ROLE_ARTICLE : Int32 = 59
+
+pub const BK_ROLE_BANNER : Int32 = 53
+
+pub const BK_ROLE_BLOCKQUOTE : Int32 = 68
+
+pub const BK_ROLE_BUTTON : Int32 = 9
+
+pub const BK_ROLE_CANVAS : Int32 = 63
+
+pub const BK_ROLE_CAPTION : Int32 = 69
+
+pub const BK_ROLE_CELL : Int32 = 28
+
+pub const BK_ROLE_CHECKBOX : Int32 = 10
+
+pub const BK_ROLE_CODE : Int32 = 67
+
+pub const BK_ROLE_COLOR_WELL : Int32 = 42
+
+pub const BK_ROLE_COLUMN_HEADER : Int32 = 29
+
+pub const BK_ROLE_COMBO_BOX : Int32 = 19
+
+pub const BK_ROLE_COMPLEMENTARY : Int32 = 55
+
+pub const BK_ROLE_CONTENT_INFO : Int32 = 54
+
+pub const BK_ROLE_COUNT : Int32 = 75
+
+pub const BK_ROLE_DEFINITION : Int32 = 72
+
+pub const BK_ROLE_DESCRIPTION_LIST : Int32 = 73
+
+pub const BK_ROLE_DETAILS : Int32 = 61
+
+pub const BK_ROLE_DIALOG : Int32 = 46
+
+pub const BK_ROLE_DOCUMENT : Int32 = 2
+
+pub const BK_ROLE_FIGURE : Int32 = 60
+
+pub const BK_ROLE_FORM : Int32 = 57
+
+pub const BK_ROLE_GENERIC : Int32 = 0
+
+pub const BK_ROLE_GROUP : Int32 = 3
+
+pub const BK_ROLE_HEADING : Int32 = 7
+
+pub const BK_ROLE_IMAGE : Int32 = 41
+
+pub const BK_ROLE_LABEL : Int32 = 5
+
+pub const BK_ROLE_LEGEND : Int32 = 70
+
+pub const BK_ROLE_LINK : Int32 = 8
+
+pub const BK_ROLE_LIST : Int32 = 22
+
+pub const BK_ROLE_LIST_BOX : Int32 = 20
+
+pub const BK_ROLE_LIST_BOX_OPTION : Int32 = 21
+
+pub const BK_ROLE_LIST_ITEM : Int32 = 23
+
+pub const BK_ROLE_LOG : Int32 = 50
+
+pub const BK_ROLE_MAIN : Int32 = 52
+
+pub const BK_ROLE_MENU : Int32 = 31
+
+pub const BK_ROLE_MENU_BAR : Int32 = 32
+
+pub const BK_ROLE_MENU_ITEM : Int32 = 33
+
+pub const BK_ROLE_MENU_ITEM_CHECKBOX : Int32 = 34
+
+pub const BK_ROLE_MENU_ITEM_RADIO : Int32 = 35
+
+pub const BK_ROLE_METER : Int32 = 40
+
+pub const BK_ROLE_MULTILINE_TEXT_INPUT : Int32 = 14
+
+pub const BK_ROLE_NAVIGATION : Int32 = 51
+
+pub const BK_ROLE_PANE : Int32 = 4
+
+pub const BK_ROLE_PARAGRAPH : Int32 = 6
+
+pub const BK_ROLE_PASSWORD_INPUT : Int32 = 16
+
+pub const BK_ROLE_PROGRESS : Int32 = 39
+
+pub const BK_ROLE_RADIO : Int32 = 11
+
+pub const BK_ROLE_RADIO_GROUP : Int32 = 65
+
+pub const BK_ROLE_REGION : Int32 = 56
+
+pub const BK_ROLE_ROW : Int32 = 27
+
+pub const BK_ROLE_ROW_HEADER : Int32 = 30
+
+pub const BK_ROLE_SCROLL_BAR : Int32 = 43
+
+pub const BK_ROLE_SCROLL_VIEW : Int32 = 44
+
+pub const BK_ROLE_SEARCH : Int32 = 58
+
+pub const BK_ROLE_SEARCH_INPUT : Int32 = 15
+
+pub const BK_ROLE_SLIDER : Int32 = 18
+
+pub const BK_ROLE_SPIN_BUTTON : Int32 = 17
+
+pub const BK_ROLE_STATUS : Int32 = 49
+
+pub const BK_ROLE_SUMMARY : Int32 = 62
+
+pub const BK_ROLE_SWITCH : Int32 = 12
+
+pub const BK_ROLE_TAB : Int32 = 37
+
+pub const BK_ROLE_TABLE : Int32 = 26
+
+pub const BK_ROLE_TAB_LIST : Int32 = 36
+
+pub const BK_ROLE_TAB_PANEL : Int32 = 38
+
+pub const BK_ROLE_TERM : Int32 = 71
+
+pub const BK_ROLE_TEXT_INPUT : Int32 = 13
+
+pub const BK_ROLE_TIME : Int32 = 74
+
+pub const BK_ROLE_TOOLBAR : Int32 = 45
+
+pub const BK_ROLE_TOOLTIP : Int32 = 66
+
+pub const BK_ROLE_TREE : Int32 = 24
+
+pub const BK_ROLE_TREE_ITEM : Int32 = 25
+
+pub const BK_ROLE_VIDEO : Int32 = 64
+
+pub const BK_ROLE_WINDOW : Int32 = 1
+
+pub const BK_ROW_ICON_DISCLOSURE : Int32 = 0
+
+pub const BK_ROW_ICON_ITEM : Int32 = 1
+
+pub const BK_SCROLL_DRAG : Int32 = 2
+
+pub const BK_SCROLL_END : Int32 = 4
+
+pub const BK_SCROLL_FLING : Int32 = 3
+
+pub const BK_SCROLL_WHEEL : Int32 = 1
+
+pub const BK_SHELL_NOTIFY : Int32 = 2
+
+pub const BK_SHELL_PROGRESS : Int32 = 4
+
+pub const BK_SHELL_RECENT : Int32 = 8
+
+pub const BK_SHELL_TRAY : Int32 = 1
+
+pub const BK_SHIFT : Int32 = 1
+
+pub const BK_SOUND_ENDED : Int32 = 3
+
+pub const BK_SOUND_ERROR : Int32 = 4
+
+pub const BK_SOUND_LOADING : Int32 = 0
+
+pub const BK_SOUND_NO_OUTPUT : Int32 = 5
+
+pub const BK_SOUND_PAUSED : Int32 = 2
+
+pub const BK_SOUND_PLAYING : Int32 = 1
+
+pub const BK_STEPS_BOTH : Int32 = 3
+
+pub const BK_STEPS_END : Int32 = 0
+
+pub const BK_STEPS_NONE : Int32 = 2
+
+pub const BK_STEPS_START : Int32 = 1
+
+pub const BK_TOUCH_CANCEL : Int32 = 3
+
+pub const BK_TOUCH_DOWN : Int32 = 0
+
+pub const BK_TOUCH_MODE_POINTER : Int32 = 1
+
+pub const BK_TOUCH_MODE_RAW : Int32 = 2
+
+pub const BK_TOUCH_MODE_SCROLL : Int32 = 0
+
+pub const BK_TOUCH_MOVE : Int32 = 1
+
+pub const BK_TOUCH_UP : Int32 = 2
+
+pub const BK_UNIT_COLOR : Int32 = 10
+
+pub const BK_UNIT_DEG : Int32 = 7
+
+pub const BK_UNIT_EM : Int32 = 3
+
+pub const BK_UNIT_NONE : Int32 = 0
+
+pub const BK_UNIT_PERCENT : Int32 = 2
+
+pub const BK_UNIT_PX : Int32 = 1
+
+pub const BK_UNIT_RAD : Int32 = 8
+
+pub const BK_UNIT_REM : Int32 = 4
+
+pub const BK_UNIT_TURN : Int32 = 9
+
+pub const BK_UNIT_VH : Int32 = 6
+
+pub const BK_UNIT_VW : Int32 = 5
+
+pub const BK_VIDEO_ENDED : Int32 = 3
+
+pub const BK_VIDEO_ERROR : Int32 = 4
+
+pub const BK_VIDEO_LOADING : Int32 = 0
+
+pub const BK_VIDEO_PAUSED : Int32 = 2
+
+pub const BK_VIDEO_PLAYING : Int32 = 1
+
+pub const BK_WIDGET_ARROW : Int32 = 21
+
+pub const BK_WIDGET_BOX : Int32 = 22
+
+pub const BK_WIDGET_BUTTON : Int32 = 1
+
+pub const BK_WIDGET_CHECKBOX : Int32 = 3
+
+pub const BK_WIDGET_DISCLOSURE : Int32 = 16
+
+pub const BK_WIDGET_LABEL : Int32 = 20
+
+pub const BK_WIDGET_LIST_ITEM : Int32 = 11
+
+pub const BK_WIDGET_MENU : Int32 = 8
+
+pub const BK_WIDGET_MENU_BACK : Int32 = 17
+
+pub const BK_WIDGET_MENU_ITEM : Int32 = 10
+
+pub const BK_WIDGET_NUMBER : Int32 = 5
+
+pub const BK_WIDGET_PANEL_HEADER : Int32 = 15
+
+pub const BK_WIDGET_PROGRESS : Int32 = 13
+
+pub const BK_WIDGET_PULLDOWN : Int32 = 9
+
+pub const BK_WIDGET_RADIO : Int32 = 4
+
+pub const BK_WIDGET_SEPARATOR : Int32 = 19
+
+pub const BK_WIDGET_SLIDER : Int32 = 6
+
+pub const BK_WIDGET_SWATCH : Int32 = 12
+
+pub const BK_WIDGET_TAB : Int32 = 14
+
+pub const BK_WIDGET_TEXT : Int32 = 7
+
+pub const BK_WIDGET_TOGGLE : Int32 = 2
+
+pub const BK_WIDGET_TOOLTIP_BACK : Int32 = 18
+
+pub const BK_WINDOW_AREA_CLIENT : Int32 = 0
+
+pub const BK_WINDOW_AREA_CLOSE : Int32 = 4
+
+pub const BK_WINDOW_AREA_DRAG : Int32 = 1
+
+pub const BK_WINDOW_AREA_MAX : Int32 = 3
+
+pub const BK_WINDOW_AREA_MIN : Int32 = 2
+
+pub const BK_WS_DISABLED : Int32 = 8
+
+pub const BK_WS_EDITING : Int32 = 16
+
+pub const BK_WS_FLAT : Int32 = 256
+
+pub const BK_WS_HOVER : Int32 = 1
+
+pub const BK_WS_HOVER_LEFT : Int32 = 32
+
+pub const BK_WS_HOVER_RIGHT : Int32 = 64
+
+pub const BK_WS_MIXED : Int32 = 128
+
+pub const BK_WS_OPEN : Int32 = 512
+
+pub const BK_WS_PRESSED : Int32 = 2
+
+pub const BK_WS_SELECTED : Int32 = 4
+
+pub const BUI_CORNER_ALL : Int32 = 15
+
+pub const BUI_CORNER_BOTTOM_LEFT : Int32 = 8
+
+pub const BUI_CORNER_BOTTOM_RIGHT : Int32 = 4
+
+pub const BUI_CORNER_TOP_LEFT : Int32 = 1
+
+pub const BUI_CORNER_TOP_RIGHT : Int32 = 2
+
+pub const BUI_EFFECT_MAX_FLOATS : Int32 = 256
+
+pub const BUI_EFFECT_MAX_INPUTS : Int32 = 8
+
+pub const BUI_EFFECT_MAX_SOURCE : Int32 = 65536
+
+pub const BUI_FONT_BOLD : Int32 = 1
+
+pub const BUI_FONT_HAN_JA : Int32 = 16
+
+pub const BUI_FONT_HAN_KO : Int32 = 32
+
+pub const BUI_FONT_ITALIC : Int32 = 2
+
+pub const BUI_FONT_UNDERLINE : Int32 = 4
+
+pub const BUI_GPU_ADAPTER_DEFAULT : Int32 = 0
+
+pub const BUI_GPU_ADAPTER_HIGH_PERFORMANCE : Int32 = 1
+
+pub const BUI_GPU_API_D3D11 : Int32 = 1
+
+pub const BUI_GPU_API_D3D12 : Int32 = 2
+
+pub const BUI_GPU_API_DEFAULT : Int32 = 0
+
+pub const BUI_GPU_API_MARKER_LEN : Int32 = 32
+
+pub const BUI_GPU_API_OPENGL : Int32 = 3
+
+pub const BUI_IMAGE_ATLAS_MAX : Int32 = 2047
+
+pub const BUI_IMAGE_NEAREST : Int32 = 1
+
+pub const BUI_KIT_VERSION_MAJOR : Int32 = 0
+
+pub const BUI_KIT_VERSION_MINOR : Int32 = 6
+
+pub const BUI_KIT_VERSION_PATCH : Int32 = 0
+
+pub const BUI_MESH_INDEX32 : Int32 = 1
+
+pub const BUI_MESH_NEAREST : Int32 = 2
+
+pub const BUI_PIXMAP_ARGB : Int32 = 0
+
+pub const BUI_PIXMAP_NV12_BT601 : Int32 = 1
+
+pub const BUI_PIXMAP_NV12_BT709 : Int32 = 2
+
+pub const BUI_TARGET_RGBA16F : Int32 = 1
+
+pub const BUI_TARGET_RGBA32F : Int32 = 2
+
+pub const BUI_TARGET_RGBA8 : Int32 = 0
+
+pub fn a11y_action(Context, A11yRequest) -> Int32
+
+pub fn a11y_request_from_raw(UInt64) -> A11yRequest?
+
+pub fn a11y_set_subtree(Node, FixedArray[A11yNode]) -> Int32
+
+pub fn a11y_supported() -> Int32
+
+pub fn a11y_tree(Context, String) -> (Array[A11yNode], UInt64)?
+
+pub fn a11y_wanted(Node) -> Int32
+
+pub fn anim_active() -> Int32
+
+pub fn anim_available() -> Int32
+
+pub fn anim_exit() -> Unit
+
+pub fn anim_free(AnimFrames) -> Unit
+
+pub fn anim_host_clock() -> Int32
+
+pub fn anim_info(AnimFrames, FixedArray[Int32], FixedArray[Int32], FixedArray[Int32]) -> Int32
+
+pub fn anim_kill_target(UInt64, Int32) -> Unit
+
+pub fn anim_next(AnimFrames, FixedArray[Int32]) -> ImBuf?
+
+pub fn anim_node_has(Node, Int32, Int32) -> Int32
+
+pub fn anim_open(Bytes, UInt64, Int32, Int32) -> AnimFrames?
+
+pub fn anim_parse_value(String, FixedArray[Float], FixedArray[Int32], FixedArray[Int32]) -> Int32
+
+pub fn anim_prop(String) -> Int32
+
+pub fn anim_prop_name(Int32) -> String?
+
+pub fn anim_reduced_motion() -> Int32
+
+pub fn anim_set_clock((() -> Double)?) -> Unit
+
+pub fn anim_set_host_clock(Int32) -> Unit
+
+pub fn anim_set_lag_smoothing(Double, Double) -> Unit
+
+pub fn anim_set_reduced_motion(Int32) -> Unit
+
+pub fn anim_set_time_scale(Double) -> Unit
+
+pub fn anim_set_wake((() -> Unit)?) -> Unit
+
+pub fn anim_tick(Double) -> Int32
+
+pub fn animating(Context) -> Int32
+
+pub fn area_close(Node) -> Int32
+
+pub fn area_dock(Node, Node, Int32, Float) -> Int32
+
+pub fn area_join(Node, Node) -> Int32
+
+pub fn area_split(Node, Int32, Float) -> Node?
+
+pub fn area_swap(Node, Node) -> Int32
+
+pub fn bind(Context, String, UInt64) -> Unit
+
+pub fn bui_get_render_sink() -> GpuSink?
+
+pub fn bui_get_version(FixedArray[Int32], FixedArray[Int32], FixedArray[Int32]) -> Unit
+
+pub fn bui_set_render_sink(GpuSink) -> Unit
+
+pub fn bui_set_viewport(Int32, Int32) -> Unit
+
+pub fn bui_version_string() -> String?
+
+pub fn button(Context, Int32, Int32, Int32, Int32, Int32) -> Int32
+
+pub fn bytes_len(Bytes) -> Int32
+
+pub fn cancel(Context, Int32) -> Int32
+
+pub fn canvas_add_item(Node, CanvasItem) -> Unit
+
+pub fn canvas_apply_item(Node, Int32, Int32, CanvasItem, coords? : FixedArray[Float], text? : String, rgba? : Bytes, iw? : Int32, ih? : Int32, family? : String, imbuf? : ImBuf, src? : String, video? : Video, effect_inputs? : FixedArray[Int32], effect_floats? : FixedArray[Float]) -> Unit
+
+pub fn canvas_count(Node) -> Int32
+
+pub fn canvas_delete(Node, Int32) -> Unit
+
+pub fn canvas_put_item(Node, Int32, CanvasItem) -> Unit
+
+pub fn canvas_raise(Node, Int32, Int32) -> Unit
+
+pub fn canvas_set_item(Node, CanvasItem) -> Unit
+
+pub fn canvas_truncate(Node, Int32) -> Unit
+
+pub fn clipboard_get(Context) -> String?
+
+pub fn clipboard_set(Context, String) -> Unit
+
+pub fn close_popups(Context) -> Unit
+
+pub fn configure(Context, Int32, Int32) -> Int32
+
+pub fn context_forget_host(Context) -> Unit
+
+pub fn context_free(Context) -> Unit
+
+pub fn context_host_data(Context) -> UInt64
+
+pub fn context_menu(Context, Int32, Int32, Int32) -> Int32
+
+pub fn context_new(Node) -> Context?
+
+pub fn context_root(Context) -> Node?
+
+pub fn context_set_header(Context, Node?) -> Unit
+
+pub fn context_set_host(Context, HostOps?) -> Unit
+
+pub fn context_set_user(Context, UInt64) -> Unit
+
+pub fn context_user(Context) -> UInt64
+
+pub fn cstr_alloc(String) -> UInt64
+
+pub fn cstr_from_raw(UInt64) -> String
+
+pub fn cursor(Context) -> Int32
+
+pub fn curve_count(Node, Int32) -> Int32
+
+pub fn curve_evaluate(Node, Int32, Float) -> Float
+
+pub fn curve_get(Node, Int32, Int32, FixedArray[Float]) -> Unit
+
+pub fn curve_set(Node, Int32, FixedArray[Float], Int32) -> Unit
+
+pub fn custom_data(Node) -> UInt64
+
+pub fn custom_event_keysym(CustomEvent) -> String
+
+pub fn custom_event_text(CustomEvent) -> String
+
+pub fn custom_forget(Node) -> Unit
+
+pub fn custom_has_focus(Node) -> Int32
+
+pub fn custom_request_frame(Node, Int32) -> Unit
+
+pub fn custom_set(Node, CustomClassOps) -> Int32
+
+pub fn custom_set_cursor(Node, Int32) -> Unit
+
+pub fn custom_set_touch(Node, Int32) -> Unit
+
+pub fn draw_widget(Raster, WidgetDraw) -> Unit
+
+pub fn ease_bezier(Float, Float, Float, Float) -> Ease
+
+pub fn ease_eval(Ease, Float) -> Float
+
+pub fn ease_parse(String, Ease) -> Int32
+
+pub fn ease_path(String, Ease) -> Int32
+
+pub fn ease_points(FixedArray[Float], Int32, Ease) -> Int32
+
+pub fn ease_register(String, Ease) -> Int32
+
+pub fn effect_create(String, String, Int32, Int32) -> Int32
+
+pub fn effect_error(Int32) -> String?
+
+pub fn effect_free(Int32) -> Unit
+
+pub fn eval_number(String, FixedArray[Double]) -> Int32
+
+pub fn file_dialog(String, Int32, String, String, FixedArray[String], Bool) -> Array[String]
+
+pub fn file_dialog_free(UInt64) -> Unit
+
+pub fn focus(Context) -> Node?
+
+pub fn focus_node(Context, Node?) -> Unit
+
+pub fn font_size_points() -> Float
+
+pub fn frame_grid_weight(Node, Int32, Int32, Double, Int32) -> Unit
+
+pub fn geom_get(Node, String) -> Double
+
+pub fn geom_manager(Node) -> Int32
+
+pub fn geom_set(Node, String, Double) -> Unit
+
+pub fn geom_set_manager(Node, Int32) -> Unit
+
+pub fn get_color(Node, String, FixedArray[Float]) -> Int32
+
+pub fn get_num(Node, String) -> Double
+
+pub fn get_str(Node, String) -> String?
+
+pub fn gpu_adapter() -> Int32
+
+pub fn gpu_api() -> Int32
+
+pub fn gpu_default() -> Int32
+
+pub fn gpu_set_adapter(Int32) -> Unit
+
+pub fn gpu_set_api(Int32) -> Unit
+
+pub fn gpu_set_default(Int32) -> Unit
+
+pub fn gpu_set_slug(Int32) -> Unit
+
+pub fn gpu_slug() -> Int32
+
+pub fn gridview_set_colors(Node, FixedArray[Float], Int32) -> Unit
+
+pub fn histogram_set(Node, FixedArray[Float], Int32, Int32) -> Unit
+
+pub fn hit_at(Context, Int32, Int32) -> Node?
+
+pub fn hover(Context) -> Node?
+
+pub fn icon_count() -> Int32
+
+pub fn icon_id(String) -> Int32
+
+pub fn icon_list_count() -> Int32
+
+pub fn icon_list_name(Int32) -> String?
+
+pub fn icon_name(Int32) -> String?
+
+pub fn image_clear_cache() -> Unit
+
+pub fn image_exit() -> Unit
+
+pub fn image_forget(UInt64) -> Unit
+
+pub fn image_format_name(Int32) -> String?
+
+pub fn image_info(String, ImageInfo) -> Int32
+
+pub fn image_poll() -> Int32
+
+pub fn image_prefetch(String, Int32, Int32, Int32) -> Unit
+
+pub fn image_probe(Bytes, UInt64, ImageInfo) -> Int32
+
+pub fn image_probe_file(String, ImageInfo) -> Int32
+
+pub fn image_set_budget(UInt64) -> Unit
+
+pub fn image_set_notify((() -> Unit)?) -> Unit
+
+pub fn image_set_threads(Int32) -> Unit
+
+pub fn image_stats(ImageStats) -> Unit
+
+pub fn imbuf_decode(Bytes, UInt64, Int32, Int32) -> ImBuf?
+
+pub fn imbuf_decode_frame(Bytes, UInt64, Int32, Int32, Int32) -> ImBuf?
+
+pub fn imbuf_delay(ImBuf, Int32) -> Int32
+
+pub fn imbuf_format(ImBuf) -> Int32
+
+pub fn imbuf_free(ImBuf) -> Unit
+
+pub fn imbuf_from_argb(Bytes, Int32, Int32) -> ImBuf?
+
+pub fn imbuf_from_rgba(Bytes, Int32, Int32, Int32) -> ImBuf?
+
+pub fn imbuf_load(String, Int32, Int32) -> ImBuf?
+
+pub fn imbuf_loops(ImBuf) -> Int32
+
+pub fn imbuf_pixels(ImBuf, Int32) -> Bytes?
+
+pub fn imbuf_rgba(ImBuf, Int32, Bytes) -> Int32
+
+pub fn imbuf_size(ImBuf, FixedArray[Int32], FixedArray[Int32]) -> Int32
+
+pub fn imbuf_texture(ImBuf, Int32) -> Int32
+
+pub fn imbuf_texture_update(ImBuf, Int32, Int32) -> Int32
+
+pub fn ime_composing(Context) -> Int32
+
+pub fn ime_event(Context, Int32, ImeEvent) -> Int32
+
+pub fn ime_state(Context, ImeState) -> Int32
+
+pub fn inertia_default(Float) -> Inertia
+
+pub fn key(Context, String, String, Int32) -> Int32
+
+pub fn key_release(Context, String, Int32) -> Int32
+
+pub fn key_taken(Context) -> Unit
+
+pub fn link_fields(FixedArray[Node]) -> Unit
+
+pub fn magnify(Context, Int32, Int32, Float, Int32) -> Int32
+
+pub fn menu_row_count(Node) -> Int32
+
+pub fn menu_row_rect(Node, Int32, FixedArray[Int32]) -> Unit
+
+pub fn menu_row_text(Node, Int32) -> String?
+
+pub fn menubutton_set_items(Node, Array[MenuEntry], top_count? : Int32) -> Unit
+
+pub fn modal_active(Context) -> Int32
+
+pub fn motion(Context, Int32, Int32, Int32) -> Int32
+
+pub fn motion_clamp_repeat(Double) -> Int32
+
+pub fn motion_complete(Motion) -> Unit
+
+pub fn motion_duration(Motion) -> Double
+
+pub fn motion_is_active(Motion) -> Int32
+
+pub fn motion_kill(Motion) -> Unit
+
+pub fn motion_pause(Motion) -> Unit
+
+pub fn motion_paused(Motion) -> Int32
+
+pub fn motion_play(Motion) -> Unit
+
+pub fn motion_progress(Motion) -> Double
+
+pub fn motion_release(Motion) -> Unit
+
+pub fn motion_restart(Motion) -> Unit
+
+pub fn motion_resume(Motion) -> Unit
+
+pub fn motion_retain(Motion) -> Unit
+
+pub fn motion_reverse(Motion) -> Unit
+
+pub fn motion_reversed(Motion) -> Int32
+
+pub fn motion_seek(Motion, Double) -> Int32
+
+pub fn motion_set_progress(Motion, Double) -> Int32
+
+pub fn motion_set_time_scale(Motion, Double) -> Int32
+
+pub fn motion_set_total_progress(Motion, Double) -> Int32
+
+pub fn motion_time(Motion) -> Double
+
+pub fn motion_time_scale(Motion) -> Double
+
+pub fn motion_total_duration(Motion) -> Double
+
+pub fn motion_total_time(Motion) -> Double
+
+pub fn motion_vars_check(MotionVars) -> Int32
+
+pub fn motion_vars_default() -> MotionVars
+
+pub fn motion_vars_motion_defaults(Int32, Int32, FixedArray[Double], Ease) -> Unit
+
+pub fn motion_velocity(Motion, Int32) -> Float
+
+pub fn needs_render(Context) -> Int32
+
+pub fn node_add(Node, Node, Int32) -> Int32
+
+pub fn node_addr(Node) -> UInt64
+
+pub fn node_borrowed_ref(Node) -> UInt64
+
+pub fn node_child(Node, Int32) -> Node?
+
+pub fn node_child_count(Node) -> Int32
+
+pub fn node_clear_marks(Node) -> Unit
+
+pub fn node_context(Node) -> Context?
+
+pub fn node_free(Node) -> Unit
+
+pub fn node_invalidate(Node) -> Unit
+
+pub fn node_move(Node, Node, Int32) -> Int32
+
+pub fn node_natural(Node, FixedArray[Int32]) -> Unit
+
+pub fn node_new(String) -> Node?
+
+pub fn node_parent(Node) -> Node?
+
+pub fn node_rect(Node, FixedArray[Int32]) -> Unit
+
+pub fn node_ref(Node) -> UInt64
+
+pub fn node_relayout(Node) -> Unit
+
+pub fn node_remove(Node, Node) -> Unit
+
+pub fn node_set_borrowed_ref(Node, UInt64) -> Unit
+
+pub fn node_set_image(Node, Bytes, Int32, Int32) -> Unit
+
+pub fn node_set_image_frame(Node, Int32) -> Unit
+
+pub fn node_set_image_source(Node, String, Int32) -> Unit
+
+pub fn node_set_imbuf(Node, ImBuf) -> Unit
+
+pub fn node_set_ref(Node, UInt64) -> Unit
+
+pub fn node_set_video(Node, Video, Int32) -> Unit
+
+pub fn node_type(Node) -> String?
+
+pub fn notify(String, String, String) -> Int32
+
+pub fn open_menu(Context, Node?, Array[MenuEntry], top_count? : Int32, title? : String, at_x? : Int32, at_y? : Int32) -> Unit
+
+pub fn open_pie(Context, Array[MenuEntry], top_count? : Int32, title? : String, at_x? : Int32, at_y? : Int32) -> Unit
+
+pub fn picker_part(Node, String) -> Node?
+
+pub fn pixmap_read(Pixmap, Int32, Int32, FixedArray[Int32]) -> Unit
+
+pub fn pixmap_read_rgba(Bytes, Int32, Int32, Int32, Int32, Int32) -> Bytes?
+
+pub fn popup(Context, Int32) -> Node?
+
+pub fn popup_count(Context) -> Int32
+
+pub fn popup_owner(Context, Int32) -> Node?
+
+pub fn press(Context, Int32, Int32, Int32) -> Int32
+
+pub fn ramp_active(Node) -> Int32
+
+pub fn ramp_count(Node) -> Int32
+
+pub fn ramp_evaluate(Node, Float, FixedArray[Float]) -> Unit
+
+pub fn ramp_get(Node, Int32, FixedArray[Float], FixedArray[Float]) -> Unit
+
+pub fn ramp_set(Node, FixedArray[Float], FixedArray[Float], Int32) -> Unit
+
+pub fn ramp_set_active_color(Node, FixedArray[Float]) -> Unit
+
+pub fn raster_alpha(Raster) -> Int32
+
+pub fn raster_begin_frame(Raster, Int32, Int32) -> Unit
+
+pub fn raster_box_shadow(Raster, FixedArray[Float], Float, Float, FixedArray[Float], FixedArray[Float], Float) -> Unit
+
+pub fn raster_circle(Raster, Float, Float, Float, Float, FixedArray[Float]) -> Unit
+
+pub fn raster_clear(Raster, Int32, Int32, Int32, Int32) -> Unit
+
+pub fn raster_create(Int32, Int32) -> Raster?
+
+pub fn raster_damage(Raster) -> Array[(Int32, Int32, Int32, Int32)]
+
+pub fn raster_effect(Raster, Float, Float, Float, Float, Int32, FixedArray[Int32], FixedArray[Float], Int32) -> Int32
+
+pub fn raster_effect_to(Raster, Int32, Int32, FixedArray[Int32], FixedArray[Float], Int32) -> Int32
+
+pub fn raster_ellipse(Raster, Float, Float, Float, Float, Float, FixedArray[Float]) -> Unit
+
+pub fn raster_end_frame(Raster) -> Unit
+
+pub fn raster_end_frame_region(Raster, Int32, Int32, Int32, Int32) -> Unit
+
+pub fn raster_fill_rect(Raster, Float, Float, Float, Float, FixedArray[Float]) -> Unit
+
+pub fn raster_frame_rect(Raster, Float, Float, Float, Float, Float, FixedArray[Float]) -> Unit
+
+pub fn raster_free(Raster) -> Unit
+
+pub fn raster_gpu_api(Raster) -> Int32
+
+pub fn raster_gpu_attach(Raster, UInt64, Int32) -> Int32
+
+pub fn raster_gpu_pending(Raster) -> Int32
+
+pub fn raster_gpu_poll(Raster) -> Int32
+
+pub fn raster_gpu_release(Raster) -> Unit
+
+pub fn raster_gradient(Raster, Float, Float, Float, Float, FixedArray[Float], FixedArray[Float], FixedArray[Float], FixedArray[Float]) -> Unit
+
+pub fn raster_height(Raster) -> Int32
+
+pub fn raster_hsv_circle(Raster, Float, Float, Float, Float) -> Unit
+
+pub fn raster_image(Raster, Float, Float, Float, Float, Pixmap, FixedArray[Float], Float, Int32) -> Unit
+
+pub fn raster_image_pixels(Raster, Float, Float, Float, Float, Bytes, Int32, Int32, FixedArray[Float]?, UInt64, Int32, UInt64, Float, Int32) -> Unit
+
+pub fn raster_invalidate(Raster) -> Unit
+
+pub fn raster_is_gpu(Raster) -> Int32
+
+pub fn raster_line(Raster, Float, Float, Float, Float, Float, FixedArray[Float]) -> Unit
+
+pub fn raster_mesh(Raster, MeshVertex, Int32, Bytes, Int32, Int32, Int32, FixedArray[Float], Float, Float) -> Unit
+
+pub fn raster_mesh_arrays(Raster, FixedArray[Float], Int32, FixedArray[Int32], FixedArray[Int32], Int32, Int32, Int32, FixedArray[Float]?, Float, Float) -> Unit
+
+pub fn raster_pixels(Raster) -> Bytes?
+
+pub fn raster_points(Raster, FixedArray[Float], FixedArray[Float], Int32, Float) -> Unit
+
+pub fn raster_polygon(Raster, FixedArray[Float], Int32, FixedArray[Float]) -> Unit
+
+pub fn raster_present_native(Raster, UInt64, Int32) -> Int32
+
+pub fn raster_round_rect(Raster, Float, Float, Float, Float, Float, FixedArray[Float]) -> Unit
+
+pub fn raster_set_alpha(Raster, Int32) -> Unit
+
+pub fn raster_set_clip(Raster, Int32, Int32, Int32, Int32) -> Unit
+
+pub fn raster_set_font(Raster, String, Int32) -> Unit
+
+pub fn raster_shadow(Raster, Float, Float, Float, Float, Float, Float, Float) -> Unit
+
+pub fn raster_sink(Raster) -> GpuSink?
+
+pub fn raster_sphere(Raster, Float, Float, Float, FixedArray[Float], FixedArray[Float]) -> Unit
+
+pub fn raster_target_clear(Raster, Int32, FixedArray[Float]) -> Int32
+
+pub fn raster_text(Raster, Float, Float, String, Int32, Float, FixedArray[Float]) -> Int32
+
+pub fn raster_text_run(Raster, Float, Float, TextRun, FixedArray[Float]) -> Unit
+
+pub fn raster_triangles(Raster, FixedArray[Float], FixedArray[Float], Int32) -> Unit
+
+pub fn raster_view(Raster, Raster, Int32, Int32, Int32, Int32) -> Unit
+
+pub fn raster_view_size() -> UInt64
+
+pub fn raster_widget(Raster, Float, Float, Float, Float, Float, Int32, FixedArray[Float], FixedArray[Float], FixedArray[Float], Float, FixedArray[Float]) -> Unit
+
+pub fn raster_widget_base(Raster, WidgetBase) -> Unit
+
+pub fn raster_widget_opts(Raster, Float, Float, Float, Float, Float, Int32, Int32, FixedArray[Float], FixedArray[Float], FixedArray[Float], Float, FixedArray[Float]) -> Unit
+
+pub fn raster_width(Raster) -> Int32
+
+pub fn recent_searches_clear() -> Unit
+
+pub fn recent_searches_enable(Int32) -> Unit
+
+pub fn recent_searches_load(String) -> Unit
+
+pub fn recent_searches_save(String) -> Unit
+
+pub fn redo(Context) -> Int32
+
+pub fn release(Context, Int32, Int32, Int32) -> Int32
+
+pub fn render(Context, Raster, Int32, Int32, Int32) -> Int32
+
+pub fn rotate(Context, Int32, Int32, Float, Int32) -> Int32
+
+pub fn row_icon_item(RowIcon) -> TreeItem?
+
+pub fn scale() -> Float
+
+pub fn scroll(Context, Int32, Int32, Float, Float, Int32) -> Int32
+
+pub fn scroll_phase(Context, Int32) -> Unit
+
+pub fn scroll_px(Context, Int32, Int32, Float, Float, Int32) -> Int32
+
+pub fn set_animations(Int32) -> Unit
+
+pub fn set_color(Node, String, FixedArray[Float]) -> Int32
+
+pub fn set_font(String) -> Unit
+
+pub fn set_font_size(Float) -> Unit
+
+pub fn set_num(Node, String, Double) -> Int32
+
+pub fn set_pointer(Context, Int32, Int32) -> Unit
+
+pub fn set_scale(Float) -> Unit
+
+pub fn set_str(Node, String, String) -> Int32
+
+pub fn set_strs(Node, String, FixedArray[String], Int32) -> Int32
+
+pub fn set_text_shadow(Int32) -> Unit
+
+pub fn set_theme(String) -> Int32
+
+pub fn shell_add_recent(String) -> Int32
+
+pub fn shell_features() -> Int32
+
+pub fn shell_set_app_id(String) -> Unit
+
+pub fn shell_set_callbacks(ShellCallbacksOps?) -> Unit
+
+pub fn sound_duration(Sound) -> Double
+
+pub fn sound_free(Sound) -> Unit
+
+pub fn sound_new(String) -> Sound?
+
+pub fn sound_pause(Sound) -> Unit
+
+pub fn sound_play(Sound) -> Unit
+
+pub fn sound_seek(Sound, Double) -> Unit
+
+pub fn sound_set_volume(Sound, Double) -> Unit
+
+pub fn sound_state(Sound) -> Int32
+
+pub fn sound_time(Sound) -> Double
+
+pub fn sound_volume(Sound) -> Double
+
+pub fn spring_bounce(Float, Float) -> Spring
+
+pub fn spring_default() -> Spring
+
+pub fn spring_duration(Float, Float, Float, Float) -> Spring
+
+pub fn spring_eval(Spring, Float, Float, Double, FixedArray[Float], FixedArray[Float]) -> Unit
+
+pub fn spring_settle(Spring, Float, Float) -> Double
+
+pub fn stagger(Stagger, Int32, FixedArray[Double]) -> Unit
+
+pub fn strs_count(Node, String) -> Int32
+
+pub fn strs_get(Node, String, Int32) -> String?
+
+pub fn target_create(Int32, Int32, Int32) -> Int32
+
+pub fn text_add_font(String, Int32, Bytes, Int32) -> Int32
+
+pub fn text_default_font() -> Bytes?
+
+pub fn text_font_dir(Int32) -> String?
+
+pub fn text_generation() -> Int32
+
+pub fn text_measure(String, Int32, Float, String, Int32, FixedArray[Float]) -> Int32
+
+pub fn text_native() -> Int32
+
+pub fn text_prepare(String, Int32, Float, String, Int32, FixedArray[Float]) -> TextRun?
+
+pub fn text_rescan_fonts() -> Unit
+
+pub fn text_run_mask(TextRun) -> (Bytes, FixedArray[Int32])?
+
+pub fn text_shadow() -> Int32
+
+pub fn text_sync() -> Unit
+
+pub fn text_vmetrics(String, Int32, FixedArray[Float], FixedArray[Float], FixedArray[Float]) -> Int32
+
+pub fn text_width(String, Int32) -> Float
+
+pub fn textarea_caret(Node) -> Int32
+
+pub fn textarea_delete(Node, Int32, Int32) -> Unit
+
+pub fn textarea_index_at(Node, Int32, Int32) -> Int32
+
+pub fn textarea_insert(Node, Int32, String) -> Unit
+
+pub fn textarea_pos(Node, Int32, FixedArray[Float], FixedArray[Float], FixedArray[Float]) -> Unit
+
+pub fn textarea_see(Node, Int32) -> Unit
+
+pub fn textarea_selection(Node, FixedArray[Int32], FixedArray[Int32]) -> Int32
+
+pub fn textarea_set_caret(Node, Int32) -> Unit
+
+pub fn textarea_set_selection(Node, Int32, Int32) -> Unit
+
+pub fn textarea_set_spans(Node, TextSpan, Int32) -> Unit
+
+pub fn textarea_set_spans_array(Node, Array[TextSpan]) -> Unit
+
+pub fn texture_create(Int32, Int32, Bytes, Int32) -> Int32
+
+pub fn texture_create_nullable(Int32, Int32, Bytes?, Int32) -> Int32
+
+pub fn texture_free(Int32) -> Unit
+
+pub fn texture_size(Int32, FixedArray[Int32], FixedArray[Int32]) -> Int32
+
+pub fn texture_update(Int32, Int32, Int32, Int32, Int32, Bytes, Int32) -> Int32
+
+pub fn theme_at(Int32) -> String?
+
+pub fn theme_color(String, FixedArray[Float]) -> Int32
+
+pub fn theme_count() -> Int32
+
+pub fn theme_error() -> String?
+
+pub fn theme_generation() -> Int32
+
+pub fn theme_ignored() -> Int32
+
+pub fn theme_load_file(String) -> Int32
+
+pub fn theme_load_json(String) -> Int32
+
+pub fn theme_mode() -> String?
+
+pub fn theme_name() -> String?
+
+pub fn theme_num(String, FixedArray[Double]) -> Int32
+
+pub fn theme_set_color(String, FixedArray[Float]) -> Int32
+
+pub fn theme_set_num(String, Double) -> Int32
+
+pub fn timeline(MotionVars) -> Motion?
+
+pub fn timeline_add(Motion, Motion, String) -> Double
+
+pub fn timeline_call(Motion, ((Motion, Int32) -> Unit)?, String) -> Double
+
+pub fn timeline_label(Motion, String, String) -> Double
+
+pub fn timeline_label_time(Motion, String) -> Double
+
+pub fn timeline_with_events(MotionVars, ((Motion, Int32) -> Unit)?) -> Motion?
+
+pub fn timer(Context, Int32) -> Unit
+
+pub fn tooltip_visible(Context) -> Int32
+
+pub fn touch(Context, Int32, Int32, Float, Float, Double, Int32) -> Int32
+
+pub fn tray_free(Tray) -> Unit
+
+pub fn tray_new(String, String) -> Tray?
+
+pub fn tray_set_icon(Tray, String) -> Int32
+
+pub fn tray_set_menu(Tray, Array[MenuEntry], top_count? : Int32) -> Bool
+
+pub fn tray_set_tooltip(Tray, String) -> Int32
+
+pub fn tree_item_add(TreeItem, TreeItem) -> Unit
+
+pub fn tree_item_child(TreeItem, Int32) -> TreeItem?
+
+pub fn tree_item_child_count(TreeItem) -> Int32
+
+pub fn tree_item_clear(TreeItem) -> Unit
+
+pub fn tree_item_free(TreeItem) -> Unit
+
+pub fn tree_item_get(TreeItem, String) -> Double
+
+pub fn tree_item_label(TreeItem) -> String?
+
+pub fn tree_item_new(String, Int32) -> TreeItem?
+
+pub fn tree_item_parent(TreeItem) -> TreeItem?
+
+pub fn tree_item_ref(TreeItem) -> UInt64
+
+pub fn tree_item_set(TreeItem, String, Double) -> Unit
+
+pub fn tree_item_set_label(TreeItem, String) -> Unit
+
+pub fn tree_item_set_ref(TreeItem, UInt64) -> Unit
+
+pub fn tree_item_set_values(TreeItem, FixedArray[String], Int32) -> Unit
+
+pub fn tree_row(Node, Int32) -> TreeItem?
+
+pub fn tree_row_count(Node) -> Int32
+
+pub fn tree_row_rect(Node, Int32, FixedArray[Int32]) -> Unit
+
+pub fn tree_select(Node, TreeItem?) -> Unit
+
+pub fn tree_selected(Node) -> TreeItem?
+
+pub fn tree_set_roots(Node, FixedArray[TreeItem]) -> Unit
+
+pub fn tree_set_row_icon(Node, ((RowIcon) -> Unit)?) -> Unit
+
+pub fn tween_node(Node, FixedArray[Track], FixedArray[Float], FixedArray[Float], FixedArray[Ease], FixedArray[Int32], FixedArray[Int32], Int32, Int32, Int32, MotionVars, ((Motion, Int32) -> Unit)?) -> Motion?
+
+pub fn undo(Context) -> Int32
+
+pub fn undo_depth(Context, FixedArray[Int32]) -> Int32
+
+pub fn unit() -> Int32
+
+pub fn version() -> Int32
+
+pub fn version_string() -> String?
+
+pub fn video_audio_effects(Video) -> Int32
+
+pub fn video_backends() -> String?
+
+pub fn video_duration(Video) -> Double
+
+pub fn video_free(Video) -> Unit
+
+pub fn video_has_audio(Video) -> Int32
+
+pub fn video_muted(Video) -> Int32
+
+pub fn video_new(String) -> Video?
+
+pub fn video_pause(Video) -> Unit
+
+pub fn video_play(Video) -> Unit
+
+pub fn video_seek(Video, Double) -> Unit
+
+pub fn video_set_audio_effects(Video, Int32) -> Unit
+
+pub fn video_set_controls(Video, Int32) -> Unit
+
+pub fn video_set_listener(Video, ((Video, Int32) -> Unit)?) -> Unit
+
+pub fn video_set_loop(Video, Int32) -> Unit
+
+pub fn video_set_muted(Video, Int32) -> Unit
+
+pub fn video_set_poster(Video, String) -> Unit
+
+pub fn video_set_rate(Video, Double) -> Unit
+
+pub fn video_set_volume(Video, Double) -> Unit
+
+pub fn video_size(Video, FixedArray[Int32], FixedArray[Int32]) -> Int32
+
+pub fn video_state(Video) -> Int32
+
+pub fn video_texture(Video, Int32, Int32, Int32) -> Int32
+
+pub fn video_time(Video) -> Double
+
+pub fn video_volume(Video) -> Double
+
+pub fn wheel(Context, Int32, Int32, Int32, Int32) -> Int32
+
+pub fn window_cancel_timer(Window, Int32) -> Unit
+
+pub fn window_close(Window) -> Unit
+
+pub fn window_forget_callbacks(Window) -> Unit
+
+pub fn window_frames(Window) -> Int32
+
+pub fn window_free(Window) -> Unit
+
+pub fn window_get_size(Window, FixedArray[Int32], FixedArray[Int32]) -> Unit
+
+pub fn window_gpu(Window) -> Int32
+
+pub fn window_handle(Window) -> UInt64
+
+pub fn window_is_open(Window) -> Int32
+
+pub fn window_new(Context, String, Int32, Int32) -> Window?
+
+pub fn window_pump() -> Int32
+
+pub fn window_quit() -> Unit
+
+pub fn window_raster(Window) -> Raster?
+
+pub fn window_render_now(Window) -> Unit
+
+pub fn window_request_frame(Window, Int32) -> Unit
+
+pub fn window_run() -> Unit
+
+pub fn window_set_callbacks(Window, WindowCallbacksOps?) -> Unit
+
+pub fn window_set_gpu(Window, Int32) -> Unit
+
+pub fn window_set_keep_alive(Int32) -> Unit
+
+pub fn window_set_progress(Window, Int32, Float) -> Int32
+
+pub fn window_set_size(Window, Int32, Int32) -> Unit
+
+pub fn window_set_stop_check((() -> Bool)?) -> Unit
+
+pub fn window_set_title(Window, String) -> Unit
+
+pub fn window_show(Window) -> Unit
+
+pub fn window_supported() -> Int32
+
+pub fn window_timer(Window, Int32) -> Int32
+
+pub fn window_wake() -> Unit
+
+pub fn window_wake_init((() -> Int32)?) -> Int32
+
+pub fn window_wm(Window, String, Double, Double) -> Unit
+
+pub fn window_wm_get(Window, String, FixedArray[Double], FixedArray[Double]) -> Int32
+
+// Errors
+
+// Types and methods
+#external
+pub type A11yNode
+pub fn A11yNode::get_description(Self) -> String
+pub fn A11yNode::get_flags(Self) -> Int32
+pub fn A11yNode::get_h(Self) -> Float
+pub fn A11yNode::get_id(Self) -> UInt64
+pub fn A11yNode::get_level(Self) -> Int32
+pub fn A11yNode::get_max(Self) -> Double
+pub fn A11yNode::get_min(Self) -> Double
+pub fn A11yNode::get_name(Self) -> String
+pub fn A11yNode::get_num(Self) -> Double
+pub fn A11yNode::get_parent(Self) -> Int32
+pub fn A11yNode::get_role(Self) -> Int32
+pub fn A11yNode::get_step(Self) -> Double
+pub fn A11yNode::get_value(Self) -> String
+pub fn A11yNode::get_w(Self) -> Float
+pub fn A11yNode::get_widget(Self) -> Node?
+pub fn A11yNode::get_x(Self) -> Float
+pub fn A11yNode::get_y(Self) -> Float
+pub fn A11yNode::new() -> Self
+pub fn A11yNode::set_description(Self, String) -> Unit
+pub fn A11yNode::set_flags(Self, Int32) -> Unit
+pub fn A11yNode::set_h(Self, Float) -> Unit
+pub fn A11yNode::set_id(Self, UInt64) -> Unit
+pub fn A11yNode::set_level(Self, Int32) -> Unit
+pub fn A11yNode::set_max(Self, Double) -> Unit
+pub fn A11yNode::set_min(Self, Double) -> Unit
+pub fn A11yNode::set_name(Self, String) -> Unit
+pub fn A11yNode::set_num(Self, Double) -> Unit
+pub fn A11yNode::set_parent(Self, Int32) -> Unit
+pub fn A11yNode::set_role(Self, Int32) -> Unit
+pub fn A11yNode::set_step(Self, Double) -> Unit
+pub fn A11yNode::set_value(Self, String) -> Unit
+pub fn A11yNode::set_w(Self, Float) -> Unit
+pub fn A11yNode::set_widget(Self, Node) -> Unit
+pub fn A11yNode::set_x(Self, Float) -> Unit
+pub fn A11yNode::set_y(Self, Float) -> Unit
+
+#external
+pub type A11yRequest
+pub fn A11yRequest::get_action(Self) -> Int32
+pub fn A11yRequest::get_id(Self) -> UInt64
+pub fn A11yRequest::get_num(Self) -> Double
+pub fn A11yRequest::get_text(Self) -> String
+pub fn A11yRequest::new() -> Self
+pub fn A11yRequest::set_action(Self, Int32) -> Unit
+pub fn A11yRequest::set_id(Self, UInt64) -> Unit
+pub fn A11yRequest::set_num(Self, Double) -> Unit
+pub fn A11yRequest::set_text(Self, String) -> Unit
+
+#external
+pub type AnimClass
+pub fn AnimClass::new() -> Self
+
+#external
+pub type AnimFrames
+pub fn AnimFrames::is_owned(Self) -> Bool
+
+#external
+pub type CStr
+
+#external
+pub type CanvasItem
+pub fn CanvasItem::get_anchor(Self) -> Int32
+pub fn CanvasItem::get_clip(Self, Int32) -> Float
+pub fn CanvasItem::get_clip_on(Self) -> Int32
+pub fn CanvasItem::get_effect(Self) -> Int32
+pub fn CanvasItem::get_effect_target(Self) -> Int32
+pub fn CanvasItem::get_extent(Self) -> Float
+pub fn CanvasItem::get_fade(Self) -> Float
+pub fn CanvasItem::get_fill(Self, Int32) -> Float
+pub fn CanvasItem::get_fit(Self) -> Int32
+pub fn CanvasItem::get_frame(Self) -> Int32
+pub fn CanvasItem::get_hidden(Self) -> Int32
+pub fn CanvasItem::get_id(Self) -> Int32
+pub fn CanvasItem::get_ih(Self) -> Int32
+pub fn CanvasItem::get_iw(Self) -> Int32
+pub fn CanvasItem::get_n_effect_floats(Self) -> Int32
+pub fn CanvasItem::get_ncoords(Self) -> Int32
+pub fn CanvasItem::get_no_hit(Self) -> Int32
+pub fn CanvasItem::get_outline(Self, Int32) -> Float
+pub fn CanvasItem::get_radius(Self) -> Float
+pub fn CanvasItem::get_size(Self) -> Float
+pub fn CanvasItem::get_start(Self) -> Float
+pub fn CanvasItem::get_text_flags(Self) -> Int32
+pub fn CanvasItem::get_type(Self) -> Int32
+pub fn CanvasItem::get_width(Self) -> Float
+pub fn CanvasItem::new() -> Self
+pub fn CanvasItem::set_anchor(Self, Int32) -> Unit
+pub fn CanvasItem::set_clip(Self, Int32, Float) -> Unit
+pub fn CanvasItem::set_clip_on(Self, Int32) -> Unit
+pub fn CanvasItem::set_effect(Self, Int32) -> Unit
+pub fn CanvasItem::set_effect_target(Self, Int32) -> Unit
+pub fn CanvasItem::set_extent(Self, Float) -> Unit
+pub fn CanvasItem::set_fade(Self, Float) -> Unit
+pub fn CanvasItem::set_fill(Self, Int32, Float) -> Unit
+pub fn CanvasItem::set_fit(Self, Int32) -> Unit
+pub fn CanvasItem::set_frame(Self, Int32) -> Unit
+pub fn CanvasItem::set_hidden(Self, Int32) -> Unit
+pub fn CanvasItem::set_id(Self, Int32) -> Unit
+pub fn CanvasItem::set_ih(Self, Int32) -> Unit
+pub fn CanvasItem::set_iw(Self, Int32) -> Unit
+pub fn CanvasItem::set_n_effect_floats(Self, Int32) -> Unit
+pub fn CanvasItem::set_ncoords(Self, Int32) -> Unit
+pub fn CanvasItem::set_no_hit(Self, Int32) -> Unit
+pub fn CanvasItem::set_outline(Self, Int32, Float) -> Unit
+pub fn CanvasItem::set_radius(Self, Float) -> Unit
+pub fn CanvasItem::set_size(Self, Float) -> Unit
+pub fn CanvasItem::set_start(Self, Float) -> Unit
+pub fn CanvasItem::set_text_flags(Self, Int32) -> Unit
+pub fn CanvasItem::set_type(Self, Int32) -> Unit
+pub fn CanvasItem::set_width(Self, Float) -> Unit
+
+#external
+pub type Context
+pub fn Context::is_owned(Self) -> Bool
+
+#external
+pub type CustomClass
+pub fn CustomClass::get_natural_h(Self) -> Int32
+pub fn CustomClass::get_natural_w(Self) -> Int32
+pub fn CustomClass::new() -> Self
+pub fn CustomClass::set_natural_h(Self, Int32) -> Unit
+pub fn CustomClass::set_natural_w(Self, Int32) -> Unit
+
+pub(all) struct CustomClassOps {
+  event : ((Node, CustomEvent) -> Bool)?
+  frame : ((Node) -> Unit)?
+  draw : ((Node, Raster, Int32, Int32, Int32, Int32) -> Unit)?
+  free : ((Node) -> Unit)?
+  natural_w : Int32
+  natural_h : Int32
+}
+
+#external
+pub type CustomEvent
+pub fn CustomEvent::get_button(Self) -> Int32
+pub fn CustomEvent::get_clicks(Self) -> Int32
+pub fn CustomEvent::get_magnify(Self) -> Float
+pub fn CustomEvent::get_mods(Self) -> Int32
+pub fn CustomEvent::get_rotate(Self) -> Float
+pub fn CustomEvent::get_touch_id(Self) -> Int32
+pub fn CustomEvent::get_touch_phase(Self) -> Int32
+pub fn CustomEvent::get_type(Self) -> Int32
+pub fn CustomEvent::get_wheel_x(Self) -> Float
+pub fn CustomEvent::get_wheel_y(Self) -> Float
+pub fn CustomEvent::get_x(Self) -> Float
+pub fn CustomEvent::get_y(Self) -> Float
+pub fn CustomEvent::new() -> Self
+pub fn CustomEvent::set_button(Self, Int32) -> Unit
+pub fn CustomEvent::set_clicks(Self, Int32) -> Unit
+pub fn CustomEvent::set_magnify(Self, Float) -> Unit
+pub fn CustomEvent::set_mods(Self, Int32) -> Unit
+pub fn CustomEvent::set_rotate(Self, Float) -> Unit
+pub fn CustomEvent::set_touch_id(Self, Int32) -> Unit
+pub fn CustomEvent::set_touch_phase(Self, Int32) -> Unit
+pub fn CustomEvent::set_type(Self, Int32) -> Unit
+pub fn CustomEvent::set_wheel_x(Self, Float) -> Unit
+pub fn CustomEvent::set_wheel_y(Self, Float) -> Unit
+pub fn CustomEvent::set_x(Self, Float) -> Unit
+pub fn CustomEvent::set_y(Self, Float) -> Unit
+
+#external
+pub type Ease
+pub fn Ease::get_kind(Self) -> Int32
+pub fn Ease::get_mode(Self) -> Int32
+pub fn Ease::get_p(Self, Int32) -> Float
+pub fn Ease::get_table(Self) -> Int32
+pub fn Ease::new() -> Self
+pub fn Ease::set_kind(Self, Int32) -> Unit
+pub fn Ease::set_mode(Self, Int32) -> Unit
+pub fn Ease::set_p(Self, Int32, Float) -> Unit
+pub fn Ease::set_table(Self, Int32) -> Unit
+
+#external
+pub type GpuSink
+pub fn GpuSink::is_owned(Self) -> Bool
+
+#external
+pub type GpuX11Window
+pub fn GpuX11Window::get_visual(Self) -> Int32
+pub fn GpuX11Window::get_window(Self) -> Int32
+pub fn GpuX11Window::new() -> Self
+pub fn GpuX11Window::set_visual(Self, Int32) -> Unit
+pub fn GpuX11Window::set_window(Self, Int32) -> Unit
+
+#external
+pub type Host
+pub fn Host::new() -> Self
+
+pub(all) struct HostOps {
+  request : (() -> Unit)?
+  set_cursor : ((Int32) -> Unit)?
+  warp : ((Int32, Int32) -> Unit)?
+  clipboard_get : (() -> String?)?
+  clipboard_set : ((String) -> Unit)?
+  schedule : ((Int32, Int32) -> Unit)?
+  emit : ((Node, Int32, UInt64, Double, Double) -> Unit)?
+}
+pub fn HostOps::new(request? : () -> Unit, set_cursor? : (Int32) -> Unit, warp? : (Int32, Int32) -> Unit, clipboard_get? : () -> String?, clipboard_set? : (String) -> Unit, schedule? : (Int32, Int32) -> Unit, emit? : (Node, Int32, UInt64, Double, Double) -> Unit) -> Self
+
+#external
+pub type ImBuf
+pub fn ImBuf::is_owned(Self) -> Bool
+
+#external
+pub type ImageInfo
+pub fn ImageInfo::get_flags(Self) -> Int32
+pub fn ImageInfo::get_format(Self) -> Int32
+pub fn ImageInfo::get_frames(Self) -> Int32
+pub fn ImageInfo::get_height(Self) -> Int32
+pub fn ImageInfo::get_width(Self) -> Int32
+pub fn ImageInfo::new() -> Self
+pub fn ImageInfo::set_flags(Self, Int32) -> Unit
+pub fn ImageInfo::set_format(Self, Int32) -> Unit
+pub fn ImageInfo::set_frames(Self, Int32) -> Unit
+pub fn ImageInfo::set_height(Self, Int32) -> Unit
+pub fn ImageInfo::set_width(Self, Int32) -> Unit
+
+#external
+pub type ImageStats
+pub fn ImageStats::get_budget(Self) -> UInt64
+pub fn ImageStats::get_bytes(Self) -> UInt64
+pub fn ImageStats::get_cancelled(Self) -> Int32
+pub fn ImageStats::get_decode_ms(Self) -> Double
+pub fn ImageStats::get_decoded(Self) -> Int32
+pub fn ImageStats::get_entries(Self) -> Int32
+pub fn ImageStats::get_evicted(Self) -> Int32
+pub fn ImageStats::get_failed(Self) -> Int32
+pub fn ImageStats::get_pending(Self) -> Int32
+pub fn ImageStats::new() -> Self
+pub fn ImageStats::set_budget(Self, UInt64) -> Unit
+pub fn ImageStats::set_bytes(Self, UInt64) -> Unit
+pub fn ImageStats::set_cancelled(Self, Int32) -> Unit
+pub fn ImageStats::set_decode_ms(Self, Double) -> Unit
+pub fn ImageStats::set_decoded(Self, Int32) -> Unit
+pub fn ImageStats::set_entries(Self, Int32) -> Unit
+pub fn ImageStats::set_evicted(Self, Int32) -> Unit
+pub fn ImageStats::set_failed(Self, Int32) -> Unit
+pub fn ImageStats::set_pending(Self, Int32) -> Unit
+
+#external
+pub type ImeEvent
+pub fn ImeEvent::get_composite(Self) -> String
+pub fn ImeEvent::get_cursor_pos(Self) -> Int32
+pub fn ImeEvent::get_result(Self) -> String
+pub fn ImeEvent::get_sel_end(Self) -> Int32
+pub fn ImeEvent::get_sel_start(Self) -> Int32
+pub fn ImeEvent::new() -> Self
+pub fn ImeEvent::set_composite(Self, String) -> Unit
+pub fn ImeEvent::set_cursor_pos(Self, Int32) -> Unit
+pub fn ImeEvent::set_result(Self, String) -> Unit
+pub fn ImeEvent::set_sel_end(Self, Int32) -> Unit
+pub fn ImeEvent::set_sel_start(Self, Int32) -> Unit
+
+#external
+pub type ImeState
+pub fn ImeState::get_enabled(Self) -> Int32
+pub fn ImeState::get_restart(Self) -> Int32
+pub fn ImeState::get_x(Self) -> Int32
+pub fn ImeState::get_y(Self) -> Int32
+pub fn ImeState::new() -> Self
+pub fn ImeState::set_enabled(Self, Int32) -> Unit
+pub fn ImeState::set_restart(Self, Int32) -> Unit
+pub fn ImeState::set_x(Self, Int32) -> Unit
+pub fn ImeState::set_y(Self, Int32) -> Unit
+
+#external
+pub type Inertia
+pub fn Inertia::get_bounce_damping(Self) -> Float
+pub fn Inertia::get_bounce_stiffness(Self) -> Float
+pub fn Inertia::get_max(Self) -> Float
+pub fn Inertia::get_min(Self) -> Float
+pub fn Inertia::get_power(Self) -> Float
+pub fn Inertia::get_rest_delta(Self) -> Float
+pub fn Inertia::get_time_constant(Self) -> Float
+pub fn Inertia::get_velocity(Self) -> Float
+pub fn Inertia::new() -> Self
+pub fn Inertia::set_bounce_damping(Self, Float) -> Unit
+pub fn Inertia::set_bounce_stiffness(Self, Float) -> Unit
+pub fn Inertia::set_max(Self, Float) -> Unit
+pub fn Inertia::set_min(Self, Float) -> Unit
+pub fn Inertia::set_power(Self, Float) -> Unit
+pub fn Inertia::set_rest_delta(Self, Float) -> Unit
+pub fn Inertia::set_time_constant(Self, Float) -> Unit
+pub fn Inertia::set_velocity(Self, Float) -> Unit
+
+pub(all) struct MenuEntry {
+  text : String
+  icon : Int32
+  shortcut : String
+  checked : Int32
+  enabled : Bool
+  token : UInt64
+  sub_start : Int32
+  sub_count : Int32
+}
+pub fn MenuEntry::new(text? : String, icon? : Int32, shortcut? : String, checked? : Int32, enabled? : Bool, token? : UInt64, sub_start? : Int32, sub_count? : Int32) -> Self
+
+#external
+pub type MenuSpec
+pub fn MenuSpec::get_checked(Self) -> Int32
+pub fn MenuSpec::get_enabled(Self) -> Int32
+pub fn MenuSpec::get_icon(Self) -> Int32
+pub fn MenuSpec::get_nsub(Self) -> Int32
+pub fn MenuSpec::new() -> Self
+pub fn MenuSpec::set_checked(Self, Int32) -> Unit
+pub fn MenuSpec::set_enabled(Self, Int32) -> Unit
+pub fn MenuSpec::set_icon(Self, Int32) -> Unit
+pub fn MenuSpec::set_nsub(Self, Int32) -> Unit
+
+#external
+pub type MeshVertex
+pub fn MeshVertex::get_col(Self) -> Int32
+pub fn MeshVertex::get_u(Self) -> Float
+pub fn MeshVertex::get_v(Self) -> Float
+pub fn MeshVertex::get_x(Self) -> Float
+pub fn MeshVertex::get_y(Self) -> Float
+pub fn MeshVertex::new() -> Self
+pub fn MeshVertex::set_col(Self, Int32) -> Unit
+pub fn MeshVertex::set_u(Self, Float) -> Unit
+pub fn MeshVertex::set_v(Self, Float) -> Unit
+pub fn MeshVertex::set_x(Self, Float) -> Unit
+pub fn MeshVertex::set_y(Self, Float) -> Unit
+
+#external
+pub type Motion
+pub fn Motion::is_owned(Self) -> Bool
+
+#external
+pub type MotionVars
+pub fn MotionVars::get_delay(Self) -> Double
+pub fn MotionVars::get_duration(Self) -> Double
+pub fn MotionVars::get_ease(Self) -> Ease
+pub fn MotionVars::get_events(Self) -> Int32
+pub fn MotionVars::get_immediate(Self) -> Int32
+pub fn MotionVars::get_inertia(Self) -> Inertia
+pub fn MotionVars::get_kind(Self) -> Int32
+pub fn MotionVars::get_overwrite(Self) -> Int32
+pub fn MotionVars::get_paused(Self) -> Int32
+pub fn MotionVars::get_repeat(Self) -> Int32
+pub fn MotionVars::get_repeat_delay(Self) -> Double
+pub fn MotionVars::get_reversed(Self) -> Int32
+pub fn MotionVars::get_spring(Self) -> Spring
+pub fn MotionVars::get_time_scale(Self) -> Double
+pub fn MotionVars::get_yoyo(Self) -> Int32
+pub fn MotionVars::new() -> Self
+pub fn MotionVars::set_delay(Self, Double) -> Unit
+pub fn MotionVars::set_duration(Self, Double) -> Unit
+pub fn MotionVars::set_ease(Self, Ease) -> Unit
+pub fn MotionVars::set_events(Self, Int32) -> Unit
+pub fn MotionVars::set_immediate(Self, Int32) -> Unit
+pub fn MotionVars::set_inertia(Self, Inertia) -> Unit
+pub fn MotionVars::set_kind(Self, Int32) -> Unit
+pub fn MotionVars::set_overwrite(Self, Int32) -> Unit
+pub fn MotionVars::set_paused(Self, Int32) -> Unit
+pub fn MotionVars::set_repeat(Self, Int32) -> Unit
+pub fn MotionVars::set_repeat_delay(Self, Double) -> Unit
+pub fn MotionVars::set_reversed(Self, Int32) -> Unit
+pub fn MotionVars::set_spring(Self, Spring) -> Unit
+pub fn MotionVars::set_time_scale(Self, Double) -> Unit
+pub fn MotionVars::set_yoyo(Self, Int32) -> Unit
+
+#external
+pub type Node
+pub fn Node::is_owned(Self) -> Bool
+
+#external
+pub type Pixmap
+pub fn Pixmap::get_format(Self) -> Int32
+pub fn Pixmap::get_h(Self) -> Int32
+pub fn Pixmap::get_key(Self) -> UInt64
+pub fn Pixmap::get_stream(Self) -> UInt64
+pub fn Pixmap::get_w(Self) -> Int32
+pub fn Pixmap::new() -> Self
+pub fn Pixmap::set_format(Self, Int32) -> Unit
+pub fn Pixmap::set_h(Self, Int32) -> Unit
+pub fn Pixmap::set_key(Self, UInt64) -> Unit
+pub fn Pixmap::set_stream(Self, UInt64) -> Unit
+pub fn Pixmap::set_w(Self, Int32) -> Unit
+
+#external
+pub type Raster
+pub fn Raster::is_owned(Self) -> Bool
+
+#external
+pub type RowIcon
+pub fn RowIcon::color(Self) -> FixedArray[Float]
+pub fn RowIcon::get_cx(Self) -> Float
+pub fn RowIcon::get_cy(Self) -> Float
+pub fn RowIcon::get_icon(Self) -> Int32
+pub fn RowIcon::get_part(Self) -> Int32
+pub fn RowIcon::get_selected(Self) -> Int32
+pub fn RowIcon::get_size(Self) -> Float
+pub fn RowIcon::new() -> Self
+pub fn RowIcon::set_cx(Self, Float) -> Unit
+pub fn RowIcon::set_cy(Self, Float) -> Unit
+pub fn RowIcon::set_icon(Self, Int32) -> Unit
+pub fn RowIcon::set_part(Self, Int32) -> Unit
+pub fn RowIcon::set_selected(Self, Int32) -> Unit
+pub fn RowIcon::set_size(Self, Float) -> Unit
+
+#external
+pub type ShellCallbacks
+pub fn ShellCallbacks::new() -> Self
+
+pub(all) struct ShellCallbacksOps {
+  emit : ((Tray?, Int32, UInt64, Double, Double) -> Unit)?
+}
+
+#external
+pub type Sound
+pub fn Sound::is_owned(Self) -> Bool
+
+#external
+pub type Spring
+pub fn Spring::get_damping(Self) -> Float
+pub fn Spring::get_mass(Self) -> Float
+pub fn Spring::get_rest_delta(Self) -> Float
+pub fn Spring::get_rest_speed(Self) -> Float
+pub fn Spring::get_stiffness(Self) -> Float
+pub fn Spring::get_velocity(Self) -> Float
+pub fn Spring::new() -> Self
+pub fn Spring::set_damping(Self, Float) -> Unit
+pub fn Spring::set_mass(Self, Float) -> Unit
+pub fn Spring::set_rest_delta(Self, Float) -> Unit
+pub fn Spring::set_rest_speed(Self, Float) -> Unit
+pub fn Spring::set_stiffness(Self, Float) -> Unit
+pub fn Spring::set_velocity(Self, Float) -> Unit
+
+#external
+pub type Stagger
+pub fn Stagger::axis_str(Self) -> String
+pub fn Stagger::from_str(Self) -> String
+pub fn Stagger::get_amount(Self) -> Double
+pub fn Stagger::get_each(Self) -> Double
+pub fn Stagger::get_ease(Self) -> Ease
+pub fn Stagger::get_from_index(Self) -> Int32
+pub fn Stagger::get_grid_cols(Self) -> Int32
+pub fn Stagger::get_grid_rows(Self) -> Int32
+pub fn Stagger::new() -> Self
+pub fn Stagger::set_amount(Self, Double) -> Unit
+pub fn Stagger::set_axis_str(Self, String) -> Unit
+pub fn Stagger::set_each(Self, Double) -> Unit
+pub fn Stagger::set_ease(Self, Ease) -> Unit
+pub fn Stagger::set_from_index(Self, Int32) -> Unit
+pub fn Stagger::set_from_str(Self, String) -> Unit
+pub fn Stagger::set_grid_cols(Self, Int32) -> Unit
+pub fn Stagger::set_grid_rows(Self, Int32) -> Unit
+
+#external
+pub type TextRun
+pub fn TextRun::is_owned(Self) -> Bool
+
+#external
+pub type TextSpan
+pub fn TextSpan::get_bg(Self, Int32) -> Float
+pub fn TextSpan::get_end(Self) -> Int32
+pub fn TextSpan::get_fg(Self, Int32) -> Float
+pub fn TextSpan::get_has_bg(Self) -> Int32
+pub fn TextSpan::get_has_fg(Self) -> Int32
+pub fn TextSpan::get_start(Self) -> Int32
+pub fn TextSpan::new() -> Self
+pub fn TextSpan::set_bg(Self, Int32, Float) -> Unit
+pub fn TextSpan::set_end(Self, Int32) -> Unit
+pub fn TextSpan::set_fg(Self, Int32, Float) -> Unit
+pub fn TextSpan::set_has_bg(Self, Int32) -> Unit
+pub fn TextSpan::set_has_fg(Self, Int32) -> Unit
+pub fn TextSpan::set_start(Self, Int32) -> Unit
+
+#external
+pub type Track
+pub fn Track::get_from(Self) -> Int32
+pub fn Track::get_n(Self) -> Int32
+pub fn Track::get_nkeys(Self) -> Int32
+pub fn Track::get_prop(Self) -> Int32
+pub fn Track::get_unit(Self) -> Int32
+pub fn Track::new() -> Self
+pub fn Track::set_from(Self, Int32) -> Unit
+pub fn Track::set_n(Self, Int32) -> Unit
+pub fn Track::set_nkeys(Self, Int32) -> Unit
+pub fn Track::set_prop(Self, Int32) -> Unit
+pub fn Track::set_unit(Self, Int32) -> Unit
+
+#external
+pub type Tray
+pub fn Tray::is_owned(Self) -> Bool
+
+#external
+pub type TreeItem
+pub fn TreeItem::is_owned(Self) -> Bool
+
+#external
+pub type Video
+pub fn Video::is_owned(Self) -> Bool
+
+#external
+pub type WidgetBase
+pub fn WidgetBase::get_alpha_checker(Self) -> Int32
+pub fn WidgetBase::get_corners(Self) -> Int32
+pub fn WidgetBase::get_emboss(Self, Int32) -> Float
+pub fn WidgetBase::get_inner1(Self, Int32) -> Float
+pub fn WidgetBase::get_inner2(Self, Int32) -> Float
+pub fn WidgetBase::get_outline(Self, Int32) -> Float
+pub fn WidgetBase::get_pixelsize(Self) -> Float
+pub fn WidgetBase::get_rad(Self) -> Float
+pub fn WidgetBase::get_radi(Self) -> Float
+pub fn WidgetBase::get_rect(Self, Int32) -> Float
+pub fn WidgetBase::get_shade_horizontal(Self) -> Int32
+pub fn WidgetBase::new() -> Self
+pub fn WidgetBase::set_alpha_checker(Self, Int32) -> Unit
+pub fn WidgetBase::set_corners(Self, Int32) -> Unit
+pub fn WidgetBase::set_emboss(Self, Int32, Float) -> Unit
+pub fn WidgetBase::set_inner1(Self, Int32, Float) -> Unit
+pub fn WidgetBase::set_inner2(Self, Int32, Float) -> Unit
+pub fn WidgetBase::set_outline(Self, Int32, Float) -> Unit
+pub fn WidgetBase::set_pixelsize(Self, Float) -> Unit
+pub fn WidgetBase::set_rad(Self, Float) -> Unit
+pub fn WidgetBase::set_radi(Self, Float) -> Unit
+pub fn WidgetBase::set_rect(Self, Int32, Float) -> Unit
+pub fn WidgetBase::set_shade_horizontal(Self, Int32) -> Unit
+
+#external
+pub type WidgetDraw
+pub fn WidgetDraw::get_align(Self) -> Int32
+pub fn WidgetDraw::get_aux(Self, Int32) -> Float
+pub fn WidgetDraw::get_clip(Self, Int32) -> Float
+pub fn WidgetDraw::get_color(Self, Int32) -> Float
+pub fn WidgetDraw::get_corners(Self) -> Int32
+pub fn WidgetDraw::get_kind(Self) -> Int32
+pub fn WidgetDraw::get_rect(Self, Int32) -> Float
+pub fn WidgetDraw::get_state(Self) -> Int32
+pub fn WidgetDraw::get_text(Self) -> String
+pub fn WidgetDraw::get_text2(Self) -> String
+pub fn WidgetDraw::get_text_rect(Self, Int32) -> Float
+pub fn WidgetDraw::get_value(Self) -> Float
+pub fn WidgetDraw::new() -> Self
+pub fn WidgetDraw::set_align(Self, Int32) -> Unit
+pub fn WidgetDraw::set_aux(Self, Int32, Float) -> Unit
+pub fn WidgetDraw::set_clip(Self, Int32, Float) -> Unit
+pub fn WidgetDraw::set_color(Self, Int32, Float) -> Unit
+pub fn WidgetDraw::set_corners(Self, Int32) -> Unit
+pub fn WidgetDraw::set_kind(Self, Int32) -> Unit
+pub fn WidgetDraw::set_rect(Self, Int32, Float) -> Unit
+pub fn WidgetDraw::set_state(Self, Int32) -> Unit
+pub fn WidgetDraw::set_text(Self, String) -> Unit
+pub fn WidgetDraw::set_text2(Self, String) -> Unit
+pub fn WidgetDraw::set_text_rect(Self, Int32, Float) -> Unit
+pub fn WidgetDraw::set_value(Self, Float) -> Unit
+
+#external
+pub type Window
+pub fn Window::is_owned(Self) -> Bool
+
+#external
+pub type WindowCallbacks
+pub fn WindowCallbacks::new() -> Self
+
+pub(all) struct WindowCallbacksOps {
+  on_timer : ((Window, Int32) -> Unit)?
+  on_close : ((Window) -> Bool)?
+  on_frame : ((Window) -> Unit)?
+  on_focus : ((Window, Bool) -> Unit)?
+  hit_test : ((Window, Int32, Int32) -> Int32)?
+}
+
+// Type aliases
+
+// Traits

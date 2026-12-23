@@ -1,0 +1,219 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/ui"
+
+import {
+  "justjavac/bui/kit",
+  "justjavac/bui/ui/cmd",
+  "justjavac/bui/ui/html",
+  "justjavac/bui/ui/style",
+  "justjavac/bui/ui/sub",
+  "moonbit-community/rabbita/common",
+  "moonbitlang/core/immut/vector",
+}
+
+// Values
+pub fn active_subscriptions() -> Int32
+
+pub fn[A, E : Error] attempt((Result[A, E]) -> @cmd.Cmd, async () -> A raise E) -> @cmd.Cmd
+
+pub fn batch(Array[@cmd.Cmd]) -> @cmd.Cmd
+
+pub fn canvas(String, (@kit.Raster, Double, Double, Double, Double) -> Unit, style? : @style.Style, class? : String, title? : String, attrs? : @html.Attrs) -> @html.Html
+
+pub fn clear_text_metrics_cache() -> Unit
+
+pub fn[Model : Eq, Msg] create_pure_state(Model, update~ : (Model, Msg) -> Model) -> (Val[Model], @cmd.Emit[Msg])
+
+pub fn[T] create_resource((@cmd.Emit[Result[T, Error]]) -> @cmd.Cmd) -> Val[Status[T]]
+
+pub fn[Model : Eq, Msg] create_state(Model, update~ : (Model, Msg, @cmd.Emit[Msg]) -> (Model, @cmd.Cmd), subscriptions? : (Model, @cmd.Emit[Msg]) -> @sub.Sub) -> (Val[Model], @cmd.Emit[Msg])
+
+pub fn[Model : Eq, Msg] create_state_with_init(init~ : (@cmd.Emit[Msg]) -> (Model, @cmd.Cmd), update~ : (Model, Msg, @cmd.Emit[Msg]) -> (Model, @cmd.Cmd), subscriptions? : (Model, @cmd.Emit[Msg]) -> @sub.Sub) -> (Val[Model], @cmd.Emit[Msg])
+
+pub fn[Model : Eq, Msg, Input : Eq] create_state_with_input(init~ : (@cmd.Emit[Msg], Input) -> (Model, @cmd.Cmd), update~ : (Model, Input, Msg, @cmd.Emit[Msg]) -> (Model, @cmd.Cmd), subscriptions? : (Model, Input, @cmd.Emit[Msg]) -> @sub.Sub, input~ : Val[Input]) -> (Val[Model], @cmd.Emit[Msg])
+
+pub fn[Model : Eq] create_variable(Model) -> (Val[Model], @cmd.Emit[(Model) -> Model])
+
+pub fn delay(@cmd.Cmd, Int32) -> @cmd.Cmd
+
+pub fn drain() -> Int32
+
+pub fn effect(async () -> Unit noraise) -> @cmd.Cmd
+
+pub fn[Model : Eq, Msg] elmish(model~ : Model, view~ : (Model, @cmd.Emit[Msg]) -> @html.Html, update~ : (Model, Msg, @cmd.Emit[Msg]) -> (Model, @cmd.Cmd), subscriptions? : (Model, @cmd.Emit[Msg]) -> @sub.Sub) -> App
+
+pub fn emit_animation_frame(Double) -> Bool
+
+pub fn emit_key_down(@common.Keyboard) -> Bool
+
+pub fn emit_key_up(@common.Keyboard) -> Bool
+
+pub fn emit_mouse_move(@common.Mouse) -> Bool
+
+pub fn emit_resize(Double, Double) -> Bool
+
+pub fn emit_scroll(@common.Scroll) -> Bool
+
+pub fn emit_visibility_change(Bool) -> Bool
+
+pub fn install_sub_driver() -> Unit
+
+pub fn layout_text(String, @style.ComputedStyle, max_width? : Double, max_height? : Double) -> LaidOutText
+
+pub fn measure_line_width(String, @style.ComputedStyle) -> Double
+
+pub fn new(() -> Val[@html.Html]) -> App
+
+pub let none : @cmd.Cmd
+
+pub fn now_ms() -> Int32
+
+pub fn pending_timers() -> Int32
+
+pub fn[A] perform((A) -> @cmd.Cmd, async () -> A noraise) -> @cmd.Cmd
+
+pub fn reset_runtime() -> Unit
+
+pub fn tick(Int32) -> Int32
+
+pub fn[A] val_new(() -> A) -> Val[A]
+
+// Errors
+
+// Types and methods
+pub struct App {
+  // private fields
+}
+pub fn App::hydrate(Self) -> Unit
+pub fn App::mount(Self, String) -> Unit
+pub fn App::mount_headless(Self, width? : Int32, height? : Int32, theme? : @style.Theme) -> Session
+pub fn App::mount_window(Self, title? : String, width? : Int32, height? : Int32, gpu? : Bool, resizable? : Bool, theme? : @style.Theme, scale? : Double) -> WindowHost?
+pub fn App::new(() -> Val[@html.Html]) -> Self
+pub fn App::run(Self, title? : String, width? : Int32, height? : Int32, gpu? : Bool, resizable? : Bool, theme? : @style.Theme, scale? : Double) -> Unit
+
+pub(all) struct LaidOutText {
+  lines : Array[TextLine]
+  width : Double
+  height : Double
+  ellipsized : Bool
+}
+
+pub struct Session {
+  // private fields
+}
+pub fn Session::active(Self) -> String?
+pub fn Session::bounds(Self, String) -> (Double, Double, Double, Double)?
+pub fn Session::bounds_by_text(Self, String) -> (Double, Double, Double, Double)?
+pub fn Session::click(Self, Double, Double) -> Bool
+pub fn Session::context_menu(Self, Double, Double) -> Bool
+pub fn Session::flush(Self) -> Unit
+pub fn Session::focus_id(Self, String) -> Bool
+pub fn Session::focused(Self) -> String?
+pub fn Session::free(Self) -> Unit
+pub fn Session::has_active_animations(Self) -> Bool
+pub fn Session::has_text(Self, String) -> Bool
+pub fn Session::height(Self) -> Int32
+pub fn Session::hovered(Self) -> String?
+pub fn Session::html(Self) -> @html.Html
+pub fn Session::key(Self, String, String, Int32) -> Bool
+pub fn Session::key_up(Self, String, String, Int32) -> Bool
+pub fn Session::magnify(Self, Double, Double, Double) -> Bool
+pub fn Session::markup(Self) -> String
+pub fn Session::mouse_move(Self, Double, Double) -> Bool
+pub fn Session::native_input_checked(Self, String) -> Bool?
+pub fn Session::native_input_count(Self) -> Int32
+pub fn Session::native_input_text(Self, String) -> String?
+pub fn Session::native_select_index(Self, String) -> Int32?
+pub fn Session::node_count(Self) -> Int32
+pub fn Session::pixels(Self) -> Bytes?
+pub fn Session::press(Self, Double, Double) -> Bool
+pub fn Session::release(Self, Double, Double) -> Bool
+pub fn Session::resize(Self, Int32, Int32) -> Unit
+pub fn Session::scroll_bounds(Self, String) -> (Double, Double, Double, Double)?
+pub fn Session::scroll_of(Self, String) -> (Double, Double)?
+pub fn Session::scroll_offset(Self, String, Double, Double) -> Bool
+pub fn Session::scroll_to(Self, String, Double, Double) -> Bool
+pub fn Session::set_hidden(Self, Bool) -> Unit
+pub fn Session::state_flags(Self, String) -> @style.StateFlags?
+pub fn Session::style_of(Self, String) -> @style.ComputedStyle?
+pub fn Session::texts(Self) -> Array[String]
+pub fn Session::tick(Self, Int32) -> Unit
+pub fn Session::wheel(Self, Double, Double, Double, Double) -> Bool
+pub fn Session::width(Self) -> Int32
+
+pub(all) enum Status[T] {
+  Pending
+  Loaded(T)
+  Failed(Error)
+}
+pub fn[T : Eq] Status::equal(Self[T], Self[T]) -> Bool
+pub fn[T : Eq] Status::not_equal(Self[T], Self[T]) -> Bool
+pub fn[T] Status::tag(Self[T]) -> String
+pub impl[T] @common.Enumerate for Status[T]
+pub impl[T : Eq] Eq for Status[T]
+
+pub(all) struct TextLine {
+  text : String
+  width : Double
+}
+
+pub(all) struct Val[A] {
+  eval : () -> A
+}
+pub fn[K : Hash + Eq, V : Eq, C : Eq] Val::assoc(Self[@vector.Vector[(K, V)]], (K, Self[V]) -> Self[C]) -> Self[@vector.Vector[C]]
+pub fn[K : Hash + Eq, V : Eq, C : Eq] Val::assoc_by(Self[@vector.Vector[V]], (K, Self[V]) -> Self[C], by~ : (V) -> K) -> Self[@vector.Vector[C]]
+pub fn[A] Val::constant(A) -> Self[A]
+pub fn[E : @common.Enumerate + Eq, C : Eq] Val::enumerate(Self[E], (E) -> Self[C]) -> Self[C]
+pub fn[E : Eq, C : Eq] Val::enumerate_by(Self[E], (E) -> Self[C], by~ : (E) -> String) -> Self[C]
+pub fn[A] Val::evaluate(Self[A]) -> A
+pub fn[A : Eq, B] Val::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A : Eq, B : Eq, C] Val::map2(Self[A], Self[B], (A, B) -> C) -> Self[C]
+pub fn[A : Eq, B : Eq, C : Eq, D] Val::map3(Self[A], Self[B], Self[C], (A, B, C) -> D) -> Self[D]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E] Val::map4(Self[A], Self[B], Self[C], Self[D], (A, B, C, D) -> E) -> Self[E]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F] Val::map5(Self[A], Self[B], Self[C], Self[D], Self[E], (A, B, C, D, E) -> F) -> Self[F]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G] Val::map6(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], (A, B, C, D, E, F) -> G) -> Self[G]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G : Eq, H] Val::map7(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], Self[G], (A, B, C, D, E, F, G) -> H) -> Self[H]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G : Eq, H : Eq, I] Val::map8(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], Self[G], Self[H], (A, B, C, D, E, F, G, H) -> I) -> Self[I]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G : Eq, H : Eq, I : Eq, J] Val::map9(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], Self[G], Self[H], Self[I], (A, B, C, D, E, F, G, H, I) -> J) -> Self[J]
+pub fn[E : @common.Enumerate + Eq, C : Eq] Val::switch(Self[E], (E) -> Self[C]) -> Self[C]
+pub fn[E : Eq, C : Eq] Val::switch_by(Self[E], (E) -> Self[C], by~ : (E) -> String) -> Self[C]
+pub fn[A : Eq] Val::view(Self[A], (A) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq] Val::view2(Self[A], Self[B], (A, B) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq] Val::view3(Self[A], Self[B], Self[C], (A, B, C) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq] Val::view4(Self[A], Self[B], Self[C], Self[D], (A, B, C, D) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq] Val::view5(Self[A], Self[B], Self[C], Self[D], Self[E], (A, B, C, D, E) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq] Val::view6(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], (A, B, C, D, E, F) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G : Eq] Val::view7(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], Self[G], (A, B, C, D, E, F, G) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G : Eq, H : Eq] Val::view8(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], Self[G], Self[H], (A, B, C, D, E, F, G, H) -> @html.Html) -> Self[@html.Html]
+pub fn[A : Eq, B : Eq, C : Eq, D : Eq, E : Eq, F : Eq, G : Eq, H : Eq, I : Eq] Val::view9(Self[A], Self[B], Self[C], Self[D], Self[E], Self[F], Self[G], Self[H], Self[I], (A, B, C, D, E, F, G, H, I) -> @html.Html) -> Self[@html.Html]
+
+pub struct WindowHost {
+  // private fields
+}
+pub fn WindowHost::close(Self) -> Unit
+pub fn WindowHost::free(Self) -> Unit
+pub fn WindowHost::is_open(Self) -> Bool
+pub fn WindowHost::pump(Self) -> Unit
+pub fn WindowHost::request_repaint(Self) -> Unit
+pub fn WindowHost::wake_delay(Self) -> Int32?
+
+// Type aliases
+pub using @html {type Attrs}
+
+pub using @cmd {type Cmd}
+
+pub using @style {type ComputedStyle}
+
+pub using @cmd {type Emit}
+
+pub using @html {type EventData}
+
+pub using @html {type Html}
+
+pub type Resource[T] = Val[Status[T]]
+
+pub using @style {type Style}
+
+pub using @common {trait Enumerate}
+
+// Traits

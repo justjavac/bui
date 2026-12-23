@@ -1,0 +1,238 @@
+name: CI
+
+'on':
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-oracle:
+    name: Build, MoonBit tests and C oracle (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Zero Rust check
+        run: python scripts/check_no_rust.py
+
+      - name: Install native C build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential \
+            libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+
+      - name: Install MoonBit (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Install MoonBit (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $moonHome = "$env:USERPROFILE\.moon"
+          New-Item -ItemType Directory -Force -Path "$moonHome\lib" | Out-Null
+          $binZip = "$env:RUNNER_TEMP\moonbit-windows-x86_64.zip"
+          $coreZip = "$env:RUNNER_TEMP\moonbit-core.zip"
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip" -OutFile $binZip
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/cores/core-latest.zip" -OutFile $coreZip
+          Expand-Archive -Path $binZip -DestinationPath $moonHome -Force
+          Expand-Archive -Path $coreZip -DestinationPath "$moonHome\lib" -Force
+          & "$moonHome\bin\moon.exe" -C "$moonHome\lib\core" bundle --warn-list -a --target native
+          echo "$moonHome\bin" >> $env:GITHUB_PATH
+
+      - name: Fetch MoonBit package dependencies
+        run: |
+          moon version
+          moon update
+
+      - name: Build BUI C kit static libraries (CMake)
+        run: python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+
+      - name: Generate native link configuration
+        run: python scripts/gen_link_config.py --write
+
+      - name: C API coverage (448/448)
+        run: python scripts/check_coverage.py
+
+      - name: '@kit coverage and doc drift'
+        run: python scripts/check_kit_coverage.py --check
+
+      - name: Generated HTML/Attrs drift check
+        run: python scripts/gen_html.py --check
+
+      - name: rabbita parity and doc drift check
+        run: python scripts/check_rabbita_parity.py --check
+
+      - name: Typed Style coverage check
+        run: python scripts/check_style_coverage.py --check
+
+      - name: MoonBit check
+        run: moon check --target native
+
+      - name: MoonBit native tests
+        run: moon test --target native
+
+      - name: C oracle byte parity (CMake oracle + MoonBit)
+        run: python scripts/check_oracle.py
+
+      - name: Golden framework self-test
+        run: python scripts/golden.py self-test
+
+      - name: Download tool network E2E (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        run: python scripts/run_download_tool_e2e.py
+
+      - name: Golden baseline strict comparison (Windows software raster)
+        if: runner.os == 'Windows'
+        timeout-minutes: 45
+        run: python scripts/golden.py compare --strict
+
+  asan:
+    name: AddressSanitizer tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Zero Rust check
+        run: python scripts/check_no_rust.py
+
+      - name: Install MoonBit (Windows)
+        shell: pwsh
+        run: |
+          $moonHome = "$env:USERPROFILE\.moon"
+          New-Item -ItemType Directory -Force -Path "$moonHome\lib" | Out-Null
+          $binZip = "$env:RUNNER_TEMP\moonbit-windows-x86_64.zip"
+          $coreZip = "$env:RUNNER_TEMP\moonbit-core.zip"
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip" -OutFile $binZip
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/cores/core-latest.zip" -OutFile $coreZip
+          Expand-Archive -Path $binZip -DestinationPath $moonHome -Force
+          Expand-Archive -Path $coreZip -DestinationPath "$moonHome\lib" -Force
+          & "$moonHome\bin\moon.exe" -C "$moonHome\lib\core" bundle --warn-list -a --target native
+          echo "$moonHome\bin" >> $env:GITHUB_PATH
+
+      - name: Fetch MoonBit package dependencies
+        run: moon update
+
+      - name: Build ASan BUI C libraries
+        run: python scripts/run_asan.py --build-libs-only
+
+      - name: Run tests and headless examples under ASan
+        timeout-minutes: 150
+        run: python scripts/run_asan.py --no-build --with-examples -- -j 2
+
+  release:
+    name: Build release artifacts for tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-test-oracle
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Zero Rust check
+        run: python scripts/check_no_rust.py
+
+      - name: Install MoonBit (Windows)
+        shell: pwsh
+        run: |
+          $moonHome = "$env:USERPROFILE\.moon"
+          New-Item -ItemType Directory -Force -Path "$moonHome\lib" | Out-Null
+          $binZip = "$env:RUNNER_TEMP\moonbit-windows-x86_64.zip"
+          $coreZip = "$env:RUNNER_TEMP\moonbit-core.zip"
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/binaries/latest/moonbit-windows-x86_64.zip" -OutFile $binZip
+          Invoke-WebRequest -Uri "https://cli.moonbitlang.com/cores/core-latest.zip" -OutFile $coreZip
+          Expand-Archive -Path $binZip -DestinationPath $moonHome -Force
+          Expand-Archive -Path $coreZip -DestinationPath "$moonHome\lib" -Force
+          & "$moonHome\bin\moon.exe" -C "$moonHome\lib\core" bundle --warn-list -a --target native
+          echo "$moonHome\bin" >> $env:GITHUB_PATH
+
+      - name: Fetch MoonBit package dependencies
+        run: moon update
+
+      - name: Build BUI C kit static libraries
+        run: python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+
+      - name: Generate native link configuration
+        run: python scripts/gen_link_config.py --write
+
+      - name: Verify tag matches moon.mod version
+        shell: pwsh
+        run: |
+          $mod = Get-Content -Raw moon.mod
+          if ($mod -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw "version not found in moon.mod" }
+          $expected = "v" + $Matches[1]
+          if ($env:GITHUB_REF_NAME -ne $expected) {
+            throw "Tag $env:GITHUB_REF_NAME does not match moon.mod version $expected"
+          }
+
+      - name: Build download_tool release binary and smoke test
+        shell: pwsh
+        run: |
+          moon build src/examples/download_tool --target native --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = "_build/native/release/build/examples/download_tool/download_tool.exe"
+          & $exe --screenshot "$env:RUNNER_TEMP/dl_smoke.png" --size 1040x780
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$env:RUNNER_TEMP/dl_smoke.png")) { throw "smoke screenshot missing" }
+
+      - name: Package release zip
+        shell: pwsh
+        run: |
+          $stage = "dist/package"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "_build/native/release/build/examples/download_tool/download_tool.exe" $stage
+          Copy-Item "src/examples/download_tool/README.mbt.md" "$stage/README.md"
+          Copy-Item "README.md", "LICENSE" $stage
+          New-Item -ItemType Directory -Force -Path "dist/release" | Out-Null
+          $zip = "dist/release/download_tool-$env:GITHUB_REF_NAME-windows-x86_64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+
+      - name: Create GitHub Release with asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $zip = "dist/release/download_tool-$env:GITHUB_REF_NAME-windows-x86_64.zip"
+          gh release create $env:GITHUB_REF_NAME $zip --repo $env:GITHUB_REPOSITORY --title "bui $env:GITHUB_REF_NAME" --generate-notes --notes "Prebuilt Windows x64 download_tool binary (static CRT, pure MoonBit coroutine engine) plus full source archives. See src/examples/download_tool/README.mbt.md for flags."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,295 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/ext"
+
+import {
+  "justjavac/bui/kit",
+}
+
+// Values
+pub fn area_close(@kit.Node) -> Bool
+
+pub fn area_dock(@kit.Node, @kit.Node, @kit.Dock, factor? : Double) -> Bool
+
+pub fn area_info(@kit.Event) -> @kit.AreaInfo?
+
+pub fn area_join(@kit.Node, @kit.Node) -> Bool
+
+pub fn area_split(@kit.Node, @kit.ScreenAxis, factor? : Double) -> @kit.Node?
+
+pub fn area_swap(@kit.Node, @kit.Node) -> Bool
+
+pub fn choose_directory(title? : String, dir? : String) -> String?
+
+pub fn clipboard_get(@kit.Context) -> String?
+
+pub fn clipboard_set(@kit.Context, String) -> Unit
+
+pub fn file_dialog(String, @kit.FileDialogMode, dir? : String, file? : String, filters? : Array[String], multiple? : Bool) -> Array[String]
+
+pub fn new_area_node(String) -> @kit.Node?
+
+pub fn open_file(title? : String, dir? : String, filters? : Array[String], multiple? : Bool) -> Array[String]
+
+pub fn save_file(title? : String, dir? : String, file? : String, filters? : Array[String]) -> String?
+
+pub fn screen_layout(@kit.Node) -> String?
+
+pub fn set_screen_layout(@kit.Node, String) -> Bool
+
+// Errors
+
+// Types and methods
+pub struct Canvas {
+  // private fields
+}
+pub fn Canvas::add_item(Self, @kit.CanvasItem) -> Unit
+pub fn Canvas::arc(Self, Int32, Double, Double, Double, Double, Double, Double, fill? : @kit.Rgba, outline? : @kit.Rgba, width? : Double) -> Unit
+pub fn Canvas::count(Self) -> Int32
+pub fn Canvas::delete(Self, Int32) -> Unit
+pub fn Canvas::effect(Self, Int32, Double, Double, Double, Double, Int32, inputs? : Array[Int32], floats? : Array[Double], fallback? : Bytes, fallback_w? : Int32, fallback_h? : Int32, fade? : Double, no_hit? : Bool) -> Unit
+pub fn Canvas::free(Self) -> Bool
+pub fn Canvas::image_buf(Self, Int32, Double, Double, Double, Double, @kit.ImBuf, fit? : @kit.Fit, frame? : Int32, fade? : Double, no_hit? : Bool) -> Unit
+pub fn Canvas::image_pixels(Self, Int32, Double, Double, Double, Double, Bytes, Int32, Int32, fit? : @kit.Fit, frame? : Int32, fade? : Double, no_hit? : Bool) -> Unit
+pub fn Canvas::image_source(Self, Int32, Double, Double, Double, Double, String, fit? : @kit.Fit, frame? : Int32, fade? : Double, no_hit? : Bool) -> Unit
+pub fn Canvas::line(Self, Int32, Array[(Double, Double)], color? : @kit.Rgba, width? : Double) -> Unit
+pub fn Canvas::new(width? : Double, height? : Double) -> Self
+pub fn Canvas::node(Self) -> @kit.Node
+pub fn Canvas::oval(Self, Int32, Double, Double, Double, Double, fill? : @kit.Rgba, outline? : @kit.Rgba, width? : Double) -> Unit
+pub fn Canvas::pass(Self, Int32, Double, Double, Double, Double, Int32, effect? : Int32, inputs? : Array[Int32], floats? : Array[Double], fill? : @kit.Rgba) -> Unit
+pub fn Canvas::polygon(Self, Int32, Array[(Double, Double)], fill? : @kit.Rgba, outline? : @kit.Rgba, width? : Double) -> Unit
+pub fn Canvas::put_item(Self, Int32, @kit.CanvasItem) -> Unit
+pub fn Canvas::raise_item(Self, Int32, Bool) -> Unit
+pub fn Canvas::rect(Self, Int32, Double, Double, Double, Double, fill? : @kit.Rgba, outline? : @kit.Rgba, width? : Double, radius? : Double) -> Unit
+pub fn Canvas::round_rect(Self, Int32, Double, Double, Double, Double, Double, fill? : @kit.Rgba, outline? : @kit.Rgba, width? : Double) -> Unit
+pub fn Canvas::set_item(Self, @kit.CanvasItem) -> Unit
+pub fn Canvas::shadow(Self, Int32, @kit.Rect, @kit.Rect, Double, Double, Double, @kit.Rgba) -> Unit
+pub fn Canvas::text(Self, Int32, String, Double, Double, color? : @kit.Rgba, anchor? : Int32, size? : Double, flags? : Int32, family? : String) -> Unit
+pub fn Canvas::truncate(Self, Int32) -> Unit
+
+pub(all) enum ControlKind {
+  Text
+  Search
+  Number
+  Textarea
+  Slider
+  Checkbox
+  Radio
+  Toggle
+  Dropdown
+  Button
+}
+
+pub struct Fx {
+}
+pub fn Fx::compile(String, String, inputs? : Int32, floats? : Int32) -> Result[ShaderEffect, String]
+pub fn Fx::draw_with_fallback(@kit.Raster, ShaderEffect, Double, Double, Double, Double, fallback? : @kit.Rgba, inputs? : Array[@kit.Texture], floats? : Array[Double]) -> Bool
+pub fn Fx::gradient_source(Double, Double, Double, Double, Double, Double) -> String
+pub fn Fx::render(@kit.Raster, String, String, Double, Double, Double, Double, fallback? : @kit.Rgba, inputs? : Array[@kit.Texture], floats? : Array[Double]) -> Bool
+pub fn Fx::solid_source(Double, Double, Double, Double) -> String
+
+pub struct GpuTarget {
+  // private fields
+}
+pub fn GpuTarget::as_texture(Self) -> @kit.Texture
+pub fn GpuTarget::clear(Self, @kit.Raster, @kit.Rgba) -> Bool
+pub fn GpuTarget::free(Self) -> Unit
+pub fn GpuTarget::id(Self) -> Int32
+pub fn GpuTarget::new(Int32, Int32, format? : @kit.TargetFormat) -> Self?
+
+pub struct IslandHost {
+  // private fields
+}
+pub fn IslandHost::add_control(Self, String, NativeControl, Double, Double, Double, Double) -> Bool
+pub fn IslandHost::background_node(Self) -> @kit.Node
+pub fn IslandHost::clipboard_get(Self) -> String?
+pub fn IslandHost::clipboard_set(Self, String) -> Unit
+pub fn IslandHost::control_count(Self) -> Int32
+pub fn IslandHost::focus(Self, String?) -> Bool
+pub fn IslandHost::focused(Self) -> String?
+pub fn IslandHost::free(Self) -> Unit
+pub fn IslandHost::has_control(Self, String) -> Bool
+pub fn IslandHost::has_popup(Self) -> Bool
+pub fn IslandHost::height(Self) -> Int32
+pub fn IslandHost::hit_kind(Self, Int32, Int32) -> String?
+pub fn IslandHost::key(Self, String, String, mods? : Int32) -> Bool
+pub fn IslandHost::key_release(Self, String, mods? : Int32) -> Bool
+pub fn IslandHost::motion(Self, Int32, Int32, mods? : Int32) -> Bool
+pub fn IslandHost::new(width? : Int32, height? : Int32, draw? : (Painter) -> Unit) -> Self
+pub fn IslandHost::pixels(Self) -> Bytes?
+pub fn IslandHost::place(Self, String, Double, Double, Double, Double) -> Bool
+pub fn IslandHost::popup_rects(Self) -> Array[@kit.Rect]
+pub fn IslandHost::press(Self, Int32, Int32, mods? : Int32) -> Bool
+pub fn IslandHost::redo(Self) -> Bool
+pub fn IslandHost::release(Self, Int32, Int32, mods? : Int32) -> Bool
+pub fn IslandHost::remove_control(Self, String) -> Bool
+pub fn IslandHost::render(Self) -> Bytes?
+pub fn IslandHost::render_to(Self, @kit.Raster, Int32, Int32) -> Int32
+pub fn IslandHost::render_transparent(Self) -> Bytes?
+pub fn IslandHost::root(Self) -> @kit.Node
+pub fn IslandHost::set_event_callback(Self, (@kit.Event) -> Unit) -> Unit
+pub fn IslandHost::set_text(Self, String, String) -> Bool
+pub fn IslandHost::set_value(Self, String, Double) -> Bool
+pub fn IslandHost::text(Self, String) -> String?
+pub fn IslandHost::undo(Self) -> Bool
+pub fn IslandHost::value(Self, String) -> Double?
+pub fn IslandHost::wheel(Self, Int32, Int32, Int32, mods? : Int32) -> Bool
+pub fn IslandHost::width(Self) -> Int32
+
+pub struct NativeControl {
+  // private fields
+}
+pub fn NativeControl::button(String) -> Self
+pub fn NativeControl::caret(Self) -> Int32
+pub fn NativeControl::checkbox(text? : String) -> Self
+pub fn NativeControl::checked(Self) -> Bool
+pub fn NativeControl::delete_text(Self, Int32, Int32) -> Unit
+pub fn NativeControl::dropdown(Array[String], selected? : Int32) -> Self
+pub fn NativeControl::free(Self) -> Bool
+pub fn NativeControl::get_num(Self, String) -> Double
+pub fn NativeControl::input(placeholder? : String) -> Self
+pub fn NativeControl::insert_text(Self, Int32, String) -> Unit
+pub fn NativeControl::items(Self) -> Array[String]
+pub fn NativeControl::kind(Self) -> ControlKind
+pub fn NativeControl::new(ControlKind) -> Self
+pub fn NativeControl::node(Self) -> @kit.Node
+pub fn NativeControl::number(min? : Double, max? : Double) -> Self
+pub fn NativeControl::place(Self, Double, Double, Double, Double) -> Unit
+pub fn NativeControl::radio(text? : String) -> Self
+pub fn NativeControl::search(placeholder? : String) -> Self
+pub fn NativeControl::see(Self, Int32) -> Unit
+pub fn NativeControl::selected(Self) -> Int32
+pub fn NativeControl::selection(Self) -> (Int32, Int32)?
+pub fn NativeControl::set_caret(Self, Int32) -> Unit
+pub fn NativeControl::set_checked(Self, Bool) -> Bool
+pub fn NativeControl::set_enabled(Self, Bool) -> Bool
+pub fn NativeControl::set_items(Self, Array[String]) -> Bool
+pub fn NativeControl::set_num(Self, String, Double) -> Bool
+pub fn NativeControl::set_placeholder(Self, String) -> Bool
+pub fn NativeControl::set_selected(Self, Int32) -> Bool
+pub fn NativeControl::set_selection(Self, Int32, Int32) -> Unit
+pub fn NativeControl::set_spans(Self, Array[@kit.TextSpan]) -> Unit
+pub fn NativeControl::set_text(Self, String) -> Bool
+pub fn NativeControl::set_value(Self, Double) -> Bool
+pub fn NativeControl::set_visible(Self, Bool) -> Bool
+pub fn NativeControl::slider(min? : Double, max? : Double, value? : Double) -> Self
+pub fn NativeControl::text(Self) -> String
+pub fn NativeControl::textarea(placeholder? : String) -> Self
+pub fn NativeControl::toggle(text? : String) -> Self
+pub fn NativeControl::value(Self) -> Double
+
+pub struct Painter {
+  // private fields
+}
+pub fn Painter::circle(Self, Double, Double, Double, @kit.Rgba, line_width? : Double) -> Unit
+pub fn Painter::clear(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn Painter::clip(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn Painter::clip_none(Self) -> Unit
+pub fn Painter::fill_rect(Self, Double, Double, Double, Double, @kit.Rgba) -> Unit
+pub fn Painter::frame_rect(Self, Double, Double, Double, Double, Double, @kit.Rgba) -> Unit
+pub fn Painter::gradient(Self, Double, Double, Double, Double, @kit.Rgba, @kit.Rgba, @kit.Rgba, @kit.Rgba) -> Unit
+pub fn Painter::image(Self, Bytes, Int32, Int32, Double, Double, Double, Double, src? : @kit.Rect, alpha? : Double, nearest? : Bool) -> Unit
+pub fn Painter::line(Self, Double, Double, Double, Double, @kit.Rgba, width? : Double) -> Unit
+pub fn Painter::new(@kit.Raster) -> Self
+pub fn Painter::polygon(Self, Array[(Double, Double)], @kit.Rgba) -> Unit
+pub fn Painter::raster(Self) -> @kit.Raster
+pub fn Painter::round_rect(Self, Double, Double, Double, Double, Double, @kit.Rgba) -> Unit
+pub fn Painter::text(Self, String, Double, Double, Double, @kit.Rgba, family? : String, flags? : Int32) -> Int32
+
+pub struct RenderTarget {
+  // private fields
+}
+pub fn RenderTarget::as_texture(Self) -> @kit.Texture
+pub fn RenderTarget::clear(Self, @kit.Raster, @kit.Rgba) -> Bool
+pub fn RenderTarget::free(Self) -> Unit
+pub fn RenderTarget::id(Self) -> Int32
+pub fn RenderTarget::new(Int32, Int32, format? : @kit.TargetFormat) -> Self?
+pub fn RenderTarget::raw(Self) -> @kit.Target
+
+pub struct Screen {
+  // private fields
+}
+pub fn Screen::free(Self) -> Bool
+pub fn Screen::layout(Self) -> String?
+pub fn Screen::new() -> Self
+pub fn Screen::node(Self) -> @kit.Node
+pub fn Screen::set_layout(Self, String) -> Bool
+pub fn Screen::split(Self, @kit.Node, @kit.ScreenAxis, factor? : Double) -> @kit.Node?
+
+pub struct ShaderEffect {
+  // private fields
+}
+pub fn ShaderEffect::draw(Self, @kit.Raster, Double, Double, Double, Double, inputs? : Array[@kit.Texture], floats? : Array[Double]) -> Bool
+pub fn ShaderEffect::draw_to(Self, @kit.Raster, RenderTarget, inputs? : Array[@kit.Texture], floats? : Array[Double]) -> Bool
+pub fn ShaderEffect::error(Self) -> String?
+pub fn ShaderEffect::free(Self) -> Unit
+pub fn ShaderEffect::id(Self) -> Int32
+pub fn ShaderEffect::new(String, String, inputs? : Int32, floats? : Int32) -> Result[Self, String]
+
+pub struct Shell {
+}
+pub fn Shell::add_recent(String) -> Bool
+pub fn Shell::features() -> @kit.ShellFeatures
+pub fn Shell::notify(String, String, icon? : String) -> Int32
+pub fn Shell::recent_searches_clear() -> Unit
+pub fn Shell::recent_searches_enable(Bool) -> Unit
+pub fn Shell::recent_searches_load(String) -> Unit
+pub fn Shell::recent_searches_save(String) -> Unit
+pub fn Shell::set_app_id(String) -> Unit
+pub fn Shell::set_callbacks(@kit.ShellCallbacks?) -> Unit
+pub fn Shell::set_progress(@kit.Window, @kit.ProgressState, Double) -> Bool
+pub fn Shell::tray(icon? : String, tooltip? : String) -> @kit.Tray?
+
+// Type aliases
+pub using @kit {type AreaEvent}
+
+pub using @kit {type AreaInfo}
+
+pub using @kit {type Context}
+
+pub using @kit {type Dock}
+
+pub using @kit {type Event}
+
+pub using @kit {type FileDialogMode}
+
+pub using @kit {type Fit}
+
+pub using @kit {type GpuApi}
+
+pub using @kit {type Host}
+
+pub using @kit {type ImBuf}
+
+pub using @kit {type Node}
+
+pub using @kit {type ProgressState}
+
+pub using @kit {type Raster}
+
+pub using @kit {type Rect}
+
+pub using @kit {type Rgba}
+
+pub using @kit {type ScreenAxis}
+
+pub using @kit {type ShellCallbacks}
+
+pub using @kit {type ShellEvent}
+
+pub using @kit {type ShellFeatures}
+
+pub using @kit {type Size}
+
+pub using @kit {type Target}
+
+pub using @kit {type TargetFormat}
+
+pub using @kit {type Texture}
+
+pub using @kit {type Tray}
+
+pub using @kit {type Video}
+
+pub using @kit {type Window}
+
+// Traits

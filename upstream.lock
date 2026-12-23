@@ -1,0 +1,12 @@
+{
+  "upstream": "https://github.com/ppmpreetham/BUI",
+  "commit": "67f0d7ac4efb2657244091be0c267116e8f75b05",
+  "version": "0.6.0",
+  "license": "GPL-3.0-or-later",
+  "headers_sha256": {
+    "kit/include/BUI_kit.h": "d3b66708b8c980da00d977e240dc19c4bb1c6260684cf1ea54e053379c57c9b0",
+    "kit/include/BUI_anim.h": "35840dd584a8b19b1541b98ebd2582c51fcba46cc1d51b480d02937fb866404f",
+    "gpu/include/GPU_raster.h": "8dbb3a0206c84697a58d3fa3b37281541c41922ad93c43c41c19b20b761c0224",
+    "api/bui_c_api.h": "2e99e08372dfead4508f8358e03d52274b697c6fd3fa269f844be62d1a3f0a54"
+  }
+}

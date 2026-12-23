@@ -1,0 +1,10 @@
+# Normalize text files to LF on checkout so generators and --check drift gates
+# compare identical bytes on Windows, Linux and macOS.
+* text=auto eol=lf
+
+# Binary baseline images
+*.png binary
+
+# Upstream C snapshot and golden PNG baselines are vendored data (exclude from language stats)
+third_party/** linguist-vendored
+goldens/** linguist-vendored

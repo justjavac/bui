@@ -1,0 +1,608 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/ui/html"
+
+import {
+  "justjavac/bui/ui/cmd",
+  "justjavac/bui/ui/style",
+  "moonbit-community/rabbita/common",
+}
+
+// Values
+pub fn[C : IsChildren] a(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, href~ : String, target? : Target, rel? : String, download? : String, attrs? : Attrs, C, escape? : Bool) -> Html
+
+pub fn[C : IsChildren] abbr(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] address(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn area(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, alt? : String, coords? : String, shape? : String, href? : String, target? : String, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] article(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] aside(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] audio(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, src? : String, controls? : Bool, autoplay? : Bool, loop_? : Bool, muted? : Bool, preload? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] b(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn base(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, href? : String, target? : String, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] bdi(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] bdo(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] blockquote(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] body(style? : @style.Style, id? : String, class? : String, title? : String, lang? : String, dir? : String, hidden? : Bool, on_scroll? : @cmd.Emit[@common.Scroll], on_keydown? : @cmd.Emit[@common.Keyboard], on_keyup? : @cmd.Emit[@common.Keyboard], attrs? : Attrs, C) -> Html
+
+pub fn br(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] button(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, type_? : String, disabled? : Bool, name? : String, value? : String, autofocus? : Bool, on_click? : @cmd.Cmd, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] canvas(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, on_mousedown? : @cmd.Emit[@common.Mouse], on_mouseup? : @cmd.Emit[@common.Mouse], on_scroll? : @cmd.Emit[@common.Scroll], on_keydown? : @cmd.Emit[@common.Keyboard], on_keyup? : @cmd.Emit[@common.Keyboard], attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] caption(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] cite(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] code(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn col(style? : @style.Style, id? : String, span? : Int32, class? : String, title? : String, hidden? : Bool, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] colgroup(style? : @style.Style, id? : String, span? : Int32, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] data(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] datalist(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] dd(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] del(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] details(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, open? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] dfn(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] dialog(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, open? : Bool, closedby? : String, on_close? : @cmd.Emit[String], on_cancel? : @cmd.Cmd, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] div(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, on_click? : @cmd.Cmd, on_mousedown? : @cmd.Emit[@common.Mouse], on_mouseup? : @cmd.Emit[@common.Mouse], on_scroll? : @cmd.Emit[@common.Scroll], on_keydown? : @cmd.Emit[@common.Keyboard], on_keyup? : @cmd.Emit[@common.Keyboard], attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] dl(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] dt(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn element(String, Attrs, Array[Html]) -> Html
+
+pub fn[C : IsChildren] em(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn embed(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs) -> Html
+
+pub fn fencedframe(style? : @style.Style, id? : String, class? : String, hidden? : Bool, src? : String, title? : String, width? : Int32, height? : Int32, loading? : String, allow? : String, sandbox? : String, allowfullscreen? : Bool, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] fieldset(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, disabled? : Bool, name? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] figcaption(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] figure(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] footer(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] form(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, action? : String, method_? : String, name? : String, on_submit? : @cmd.Cmd, attrs? : Attrs, C) -> Html
+
+pub fn fragment(Array[Html]) -> Html
+
+pub fn[C : IsChildren] geolocation(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] h1(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, cite? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] h2(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] h3(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] h4(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] h5(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] h6(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] head(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] header(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] hgroup(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn hr(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs) -> Html
+
+pub fn html(style? : @style.Style, id? : String, class? : String, title? : String, lang? : String, dir? : String, hidden? : Bool, attrs? : Attrs, Array[Html]) -> Html
+
+pub fn[C : IsChildren] i(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn iframe(style? : @style.Style, id? : String, class? : String, hidden? : Bool, src? : String, title? : String, width? : Int32, height? : Int32, loading? : String, allow? : String, sandbox? : String, allowfullscreen? : Bool, attrs? : Attrs) -> Html
+
+pub fn img(style? : @style.Style, id? : String, class? : String, hidden? : Bool, src? : String, alt? : String, title? : String, width? : Int32, height? : Int32, srcset? : String, sizes? : String, loading? : String, decoding? : String, attrs? : Attrs) -> Html
+
+pub fn input(input_type? : InputType, name? : String, value? : String, checked? : Bool, read_only? : Bool, multiple? : Bool, accept? : String, placeholder? : String, auto_complete? : String, style? : @style.Style, max? : Int32, min? : Int32, step? : Int32, maxlength? : Int32, minlength? : Int32, pattern? : String, size? : Int32, width? : Int32, height? : Int32, id? : String, class? : String, title? : String, hidden? : Bool, required? : Bool, autofocus? : Bool, list? : String, inputmode? : String, on_change? : @cmd.Emit[String], on_input? : @cmd.Emit[String], attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] ins(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] kbd(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] label(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, for_? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] legend(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] li(style? : @style.Style, value? : Int32, id? : String, class? : String, title? : String, hidden? : Bool, on_click? : @cmd.Cmd, attrs? : Attrs, C) -> Html
+
+pub fn link(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, href? : String, rel? : String, type_? : String, media? : String, sizes? : String, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] main_(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] map(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, name? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] mark(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] math(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[T : Hash] memo(T, (T) -> Html) -> Html
+
+pub fn[T] memo_by(T, (T) -> Html, by~ : (T) -> Int32) -> Html
+
+pub fn[C : IsChildren] menu(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn meta(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, charset? : String, name? : String, content? : String, http_equiv? : String, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] meter(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, value? : Int32, min? : Int32, max? : Int32, low? : Int32, high? : Int32, optimum? : Int32, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] nav(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] node(String, Attrs, C) -> Html
+
+pub fn[C : IsChildren] noscript(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub let nothing : Html
+
+pub fn[C : IsChildren] object(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] ol(style? : @style.Style, reversed? : Bool, start? : Int32, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] optgroup(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, label? : String, disabled? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] option(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, label? : String, disabled? : Bool, value? : String, selected? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] output(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, name? : String, for_? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] p(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] picture(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] pre(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] progress(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, value? : Int32, max? : Int32, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] q(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] rp(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] rt(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] ruby(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] s(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] samp(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] script(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, src? : String, type_? : String, async_? : Bool, defer_? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] search(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] section(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] select(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, disabled? : Bool, name? : String, multiple? : Bool, size? : Int32, required? : Bool, autofocus? : Bool, on_change? : @cmd.Emit[String], attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] selectedcontent(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] slot(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] small(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn source(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, src? : String, srcset? : String, media? : String, type_? : String, sizes? : String, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] span(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] strong(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] sub(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] summary(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] sup(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] svg(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] table(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] tbody(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] td(style? : @style.Style, id? : String, colspan? : Int32, rowspan? : Int32, headers? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] template(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn text(String) -> Html
+
+pub fn[C : IsChildren] textarea(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, name? : String, value? : String, rows? : Int32, cols? : Int32, placeholder? : String, read_only? : Bool, disabled? : Bool, maxlength? : Int32, minlength? : Int32, required? : Bool, autofocus? : Bool, wrap? : String, on_change? : @cmd.Emit[String], on_input? : @cmd.Emit[String], attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] tfoot(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] th(style? : @style.Style, id? : String, abbr? : String, colspan? : Int32, rowspan? : Int32, headers? : String, scope? : Scope, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] thead(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] time(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, datetime? : String, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] title(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] tr(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn track(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, kind? : String, srclang? : String, label? : String, default? : Bool, src? : String, attrs? : Attrs) -> Html
+
+pub fn[C : IsChildren] u(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] ul(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, on_click? : @cmd.Cmd, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] var_(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
+
+pub fn[C : IsChildren] video(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, src? : String, controls? : Bool, autoplay? : Bool, loop_? : Bool, muted? : Bool, preload? : String, poster? : String, attrs? : Attrs, C) -> Html
+
+pub fn wbr(style? : @style.Style, id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs) -> Html
+
+// Errors
+
+// Types and methods
+pub(all) struct Attrs {
+  style : @style.Style?
+  id : String?
+  class_name : String?
+  title : String?
+  hidden : Bool
+  inner_html : String?
+  values : Array[(String, String)]
+  handlers : Array[(String, (EventData) -> @cmd.Cmd)]
+}
+pub fn Attrs::abbr(Self, String) -> Self
+pub fn Attrs::accept(Self, String) -> Self
+pub fn Attrs::accept_charset(Self, String) -> Self
+pub fn Attrs::accesskey(Self, String) -> Self
+pub fn Attrs::action(Self, String) -> Self
+pub fn Attrs::align(Self, String) -> Self
+pub fn Attrs::allow(Self, String) -> Self
+pub fn Attrs::allowfullscreen(Self, Bool) -> Self
+pub fn Attrs::alpha(Self, String) -> Self
+pub fn Attrs::alt(Self, String) -> Self
+pub fn Attrs::anchor(Self, String) -> Self
+pub fn Attrs::aria_activedescendant(Self, String) -> Self
+pub fn Attrs::aria_atomic(Self, String) -> Self
+pub fn Attrs::aria_autocomplete(Self, String) -> Self
+pub fn Attrs::aria_braillelabel(Self, String) -> Self
+pub fn Attrs::aria_brailleroledescription(Self, String) -> Self
+pub fn Attrs::aria_busy(Self, String) -> Self
+pub fn Attrs::aria_checked(Self, String) -> Self
+pub fn Attrs::aria_colcount(Self, String) -> Self
+pub fn Attrs::aria_colindex(Self, String) -> Self
+pub fn Attrs::aria_colindextext(Self, String) -> Self
+pub fn Attrs::aria_colspan(Self, String) -> Self
+pub fn Attrs::aria_controls(Self, String) -> Self
+pub fn Attrs::aria_current(Self, String) -> Self
+pub fn Attrs::aria_describedby(Self, String) -> Self
+pub fn Attrs::aria_description(Self, String) -> Self
+pub fn Attrs::aria_details(Self, String) -> Self
+pub fn Attrs::aria_disabled(Self, String) -> Self
+pub fn Attrs::aria_dropeffect(Self, String) -> Self
+pub fn Attrs::aria_errormessage(Self, String) -> Self
+pub fn Attrs::aria_expanded(Self, String) -> Self
+pub fn Attrs::aria_flowto(Self, String) -> Self
+pub fn Attrs::aria_grabbed(Self, String) -> Self
+pub fn Attrs::aria_haspopup(Self, String) -> Self
+pub fn Attrs::aria_hidden(Self, String) -> Self
+pub fn Attrs::aria_invalid(Self, String) -> Self
+pub fn Attrs::aria_keyshortcuts(Self, String) -> Self
+pub fn Attrs::aria_label(Self, String) -> Self
+pub fn Attrs::aria_labelledby(Self, String) -> Self
+pub fn Attrs::aria_level(Self, String) -> Self
+pub fn Attrs::aria_live(Self, String) -> Self
+pub fn Attrs::aria_modal(Self, String) -> Self
+pub fn Attrs::aria_multiline(Self, String) -> Self
+pub fn Attrs::aria_multiselectable(Self, String) -> Self
+pub fn Attrs::aria_orientation(Self, String) -> Self
+pub fn Attrs::aria_owns(Self, String) -> Self
+pub fn Attrs::aria_placeholder(Self, String) -> Self
+pub fn Attrs::aria_posinset(Self, String) -> Self
+pub fn Attrs::aria_pressed(Self, String) -> Self
+pub fn Attrs::aria_readonly(Self, String) -> Self
+pub fn Attrs::aria_relevant(Self, String) -> Self
+pub fn Attrs::aria_required(Self, String) -> Self
+pub fn Attrs::aria_roledescription(Self, String) -> Self
+pub fn Attrs::aria_rowcount(Self, String) -> Self
+pub fn Attrs::aria_rowindex(Self, String) -> Self
+pub fn Attrs::aria_rowindextext(Self, String) -> Self
+pub fn Attrs::aria_rowspan(Self, String) -> Self
+pub fn Attrs::aria_selected(Self, String) -> Self
+pub fn Attrs::aria_setsize(Self, String) -> Self
+pub fn Attrs::aria_sort(Self, String) -> Self
+pub fn Attrs::aria_valuemax(Self, String) -> Self
+pub fn Attrs::aria_valuemin(Self, String) -> Self
+pub fn Attrs::aria_valuenow(Self, String) -> Self
+pub fn Attrs::aria_valuetext(Self, String) -> Self
+pub fn Attrs::as_(Self, String) -> Self
+pub fn Attrs::async_(Self, Bool) -> Self
+pub fn Attrs::attribute(Self, String, String) -> Self
+pub fn Attrs::autocapitalize(Self, String) -> Self
+pub fn Attrs::autocomplete(Self, String) -> Self
+pub fn Attrs::autocorrect(Self, String) -> Self
+pub fn Attrs::autofocus(Self, Bool) -> Self
+pub fn Attrs::autoplay(Self, Bool) -> Self
+pub fn Attrs::background(Self, String) -> Self
+pub fn Attrs::bgcolor(Self, String) -> Self
+pub fn Attrs::border(Self, Int32) -> Self
+pub fn Attrs::build() -> Self
+pub fn Attrs::capture(Self, String) -> Self
+pub fn Attrs::charset(Self, String) -> Self
+pub fn Attrs::checked(Self, Bool) -> Self
+pub fn Attrs::cite(Self, String) -> Self
+pub fn Attrs::class(Self, String) -> Self
+pub fn Attrs::closedby(Self, String) -> Self
+pub fn Attrs::color(Self, String) -> Self
+pub fn Attrs::colorspace(Self, String) -> Self
+pub fn Attrs::cols(Self, Int32) -> Self
+pub fn Attrs::colspan(Self, Int32) -> Self
+pub fn Attrs::content(Self, String) -> Self
+pub fn Attrs::contenteditable(Self, String) -> Self
+pub fn Attrs::controls(Self, Bool) -> Self
+pub fn Attrs::coords(Self, String) -> Self
+pub fn Attrs::copy(Self) -> Self
+pub fn Attrs::crossorigin(Self, String) -> Self
+pub fn Attrs::csp(Self, String) -> Self
+pub fn Attrs::data(Self, String) -> Self
+pub fn Attrs::data_set(Self, String, String) -> Self
+pub fn Attrs::datetime(Self, String) -> Self
+pub fn Attrs::decoding(Self, String) -> Self
+pub fn Attrs::default(Self, Bool) -> Self
+pub fn Attrs::defer_(Self, Bool) -> Self
+pub fn Attrs::dir(Self, String) -> Self
+pub fn Attrs::dirname(Self, String) -> Self
+pub fn Attrs::disabled(Self, Bool) -> Self
+pub fn Attrs::dispatch(Self, String, EventData) -> Array[@cmd.Cmd]
+pub fn Attrs::download(Self, String) -> Self
+pub fn Attrs::draggable(Self, String) -> Self
+pub fn Attrs::elementtiming(Self, String) -> Self
+pub fn Attrs::empty() -> Self
+pub fn Attrs::enctype(Self, String) -> Self
+pub fn Attrs::enterkeyhint(Self, String) -> Self
+pub fn Attrs::exportparts(Self, String) -> Self
+pub fn Attrs::fetchpriority(Self, String) -> Self
+pub fn Attrs::for_(Self, String) -> Self
+pub fn Attrs::form(Self, String) -> Self
+pub fn Attrs::formaction(Self, String) -> Self
+pub fn Attrs::formenctype(Self, String) -> Self
+pub fn Attrs::formmethod(Self, String) -> Self
+pub fn Attrs::formnovalidate(Self, Bool) -> Self
+pub fn Attrs::formtarget(Self, String) -> Self
+pub fn Attrs::get(Self, String) -> String?
+pub fn Attrs::has(Self, String) -> Bool
+pub fn Attrs::has_handler(Self, String) -> Bool
+pub fn Attrs::headers(Self, String) -> Self
+pub fn Attrs::height(Self, Int32) -> Self
+pub fn Attrs::hidden(Self, Bool) -> Self
+pub fn Attrs::high(Self, Int32) -> Self
+pub fn Attrs::href(Self, String) -> Self
+pub fn Attrs::hreflang(Self, String) -> Self
+pub fn Attrs::http_equiv(Self, String) -> Self
+pub fn Attrs::id(Self, String) -> Self
+pub fn Attrs::inert(Self, Bool) -> Self
+pub fn Attrs::inner_html(Self, String) -> Self
+pub fn Attrs::inputmode(Self, String) -> Self
+pub fn Attrs::integrity(Self, String) -> Self
+pub fn Attrs::is_(Self, String) -> Self
+pub fn Attrs::ismap(Self, Bool) -> Self
+pub fn Attrs::itemid(Self, String) -> Self
+pub fn Attrs::itemprop(Self, String) -> Self
+pub fn Attrs::itemref(Self, String) -> Self
+pub fn Attrs::itemscope(Self, Bool) -> Self
+pub fn Attrs::itemtype(Self, String) -> Self
+pub fn Attrs::kind(Self, String) -> Self
+pub fn Attrs::label(Self, String) -> Self
+pub fn Attrs::lang(Self, String) -> Self
+pub fn Attrs::language(Self, String) -> Self
+pub fn Attrs::list(Self, String) -> Self
+pub fn Attrs::loading(Self, String) -> Self
+pub fn Attrs::loop_(Self, Bool) -> Self
+pub fn Attrs::low(Self, Int32) -> Self
+pub fn Attrs::max(Self, Int32) -> Self
+pub fn Attrs::maxlength(Self, Int32) -> Self
+pub fn Attrs::media(Self, String) -> Self
+pub fn Attrs::merge(Self, Self) -> Self
+pub fn Attrs::method_(Self, String) -> Self
+pub fn Attrs::min(Self, Int32) -> Self
+pub fn Attrs::minlength(Self, Int32) -> Self
+pub fn Attrs::multiple(Self, Bool) -> Self
+pub fn Attrs::muted(Self, Bool) -> Self
+pub fn Attrs::name(Self, String) -> Self
+pub fn Attrs::nonce(Self, String) -> Self
+pub fn Attrs::novalidate(Self, Bool) -> Self
+pub fn Attrs::on_beforeinput(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_blur(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_bool(Self, String, @cmd.Emit[Bool]) -> Self
+pub fn Attrs::on_change(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_click(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_cmd(Self, String, @cmd.Cmd) -> Self
+pub fn Attrs::on_compositionend(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_compositionstart(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_compositionupdate(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_contextmenu(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_copy(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_cut(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_dbclick(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_dblclick(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_double(Self, String, @cmd.Emit[Double]) -> Self
+pub fn Attrs::on_dragend(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_dragenter(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_dragleave(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_dragover(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_dragstart(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_drop(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_focus(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_input(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_key(Self, String, @cmd.Emit[@common.Keyboard]) -> Self
+pub fn Attrs::on_keydown(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_keyup(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mouse(Self, String, @cmd.Emit[@common.Mouse]) -> Self
+pub fn Attrs::on_mousedown(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mouseenter(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mouseleave(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mousemove(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mouseout(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mouseover(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_mouseup(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_paste(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_pointercancel(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_pointerdown(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_pointermove(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_pointerup(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_reset(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_scroll(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_scroll_emit(Self, String, @cmd.Emit[@common.Scroll]) -> Self
+pub fn Attrs::on_submit(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_text(Self, String, @cmd.Emit[String]) -> Self
+pub fn Attrs::on_wheel(Self, (EventData) -> @cmd.Cmd) -> Self
+pub fn Attrs::open(Self, Bool) -> Self
+pub fn Attrs::optimum(Self, Int32) -> Self
+pub fn Attrs::part(Self, String) -> Self
+pub fn Attrs::pattern(Self, String) -> Self
+pub fn Attrs::ping(Self, String) -> Self
+pub fn Attrs::placeholder(Self, String) -> Self
+pub fn Attrs::playsinline(Self, Bool) -> Self
+pub fn Attrs::popover(Self, String) -> Self
+pub fn Attrs::poster(Self, String) -> Self
+pub fn Attrs::preload(Self, String) -> Self
+pub fn Attrs::readonly_(Self, Bool) -> Self
+pub fn Attrs::referrerpolicy(Self, String) -> Self
+pub fn Attrs::rel(Self, String) -> Self
+pub fn Attrs::required(Self, Bool) -> Self
+pub fn Attrs::reversed(Self, Bool) -> Self
+pub fn Attrs::role(Self, String) -> Self
+pub fn Attrs::rows(Self, Int32) -> Self
+pub fn Attrs::rowspan(Self, Int32) -> Self
+pub fn Attrs::sandbox(Self, String) -> Self
+pub fn Attrs::scope(Self, Scope) -> Self
+pub fn Attrs::selected(Self, Bool) -> Self
+pub fn Attrs::set_bool(Self, String, Bool) -> Self
+pub fn Attrs::set_int(Self, String, Int32) -> Self
+pub fn Attrs::set_str(Self, String, String) -> Self
+pub fn Attrs::shape(Self, String) -> Self
+pub fn Attrs::size(Self, Int32) -> Self
+pub fn Attrs::sizes(Self, String) -> Self
+pub fn Attrs::slot(Self, String) -> Self
+pub fn Attrs::span(Self, Int32) -> Self
+pub fn Attrs::spellcheck(Self, Bool) -> Self
+pub fn Attrs::src(Self, String) -> Self
+pub fn Attrs::srcdoc(Self, String) -> Self
+pub fn Attrs::srclang(Self, String) -> Self
+pub fn Attrs::srcset(Self, String) -> Self
+pub fn Attrs::start(Self, Int32) -> Self
+pub fn Attrs::step(Self, Int32) -> Self
+pub fn Attrs::stop_propagation(Self, stop? : Bool) -> Self
+pub fn Attrs::style(Self, String, String) -> Self
+pub fn Attrs::style_attr(Self, String) -> Self
+pub fn Attrs::summary(Self, String) -> Self
+pub fn Attrs::tabindex(Self, Int32) -> Self
+pub fn Attrs::target(Self, Target) -> Self
+pub fn Attrs::title(Self, String) -> Self
+pub fn Attrs::translate(Self, String) -> Self
+pub fn Attrs::type_(Self, String) -> Self
+pub fn Attrs::usemap(Self, String) -> Self
+pub fn Attrs::value(Self, String) -> Self
+pub fn Attrs::value_int(Self, Int32) -> Self
+pub fn Attrs::value_prop(Self, String) -> Self
+pub fn Attrs::width(Self, Int32) -> Self
+pub fn Attrs::with_class(Self, String) -> Self
+pub fn Attrs::with_hidden(Self, Bool) -> Self
+pub fn Attrs::with_id(Self, String) -> Self
+pub fn Attrs::with_style(Self, @style.Style) -> Self
+pub fn Attrs::with_title(Self, String) -> Self
+pub fn Attrs::wrap(Self, String) -> Self
+
+pub(all) enum EventData {
+  NoData
+  MouseData(@common.Mouse)
+  KeyData(@common.Keyboard)
+  ScrollData(@common.Scroll)
+  TextData(String)
+  BoolData(Bool)
+  DoubleData(Double)
+  ViewportData(@common.Viewport)
+}
+
+pub(all) enum Html {
+  HText(String)
+  HElement(String, Attrs, Array[Html])
+  HFragment(Array[Html])
+  HNothing
+}
+pub fn Html::children_of(Self) -> Array[Self]
+pub fn Html::equal(Self, Self) -> Bool
+pub fn Html::not_equal(Self, Self) -> Bool
+pub fn Html::nothing() -> Self
+pub fn Html::render_to_string(Self) -> String
+pub fn Html::to_children(Self) -> Array[Self]
+pub impl IsChildren for Html
+
+#derive(Eq)
+pub(all) enum InputType {
+  Button
+  Checkbox
+  Color
+  Date
+  DateTimeLocal
+  Email
+  File
+  Hidden
+  Image
+  Month
+  Number
+  Password
+  Radio
+  Range
+  Reset
+  Search
+  Submit
+  Tel
+  Text
+  Time
+  Url
+  Week
+}
+pub fn InputType::to_attr(Self) -> String
+
+#derive(Eq)
+pub(all) enum Scope {
+  Row
+  Col
+  RowGroup
+  ColGroup
+}
+pub fn Scope::to_attr(Self) -> String
+
+#derive(Eq)
+pub(all) enum Target {
+  Self
+  Blank
+}
+pub fn Target::to_attr(Self) -> String
+
+// Type aliases
+
+// Traits
+pub trait IsChildren {
+  fn to_children(Self) -> Array[Html]
+}
+pub impl IsChildren for Unit
+pub impl IsChildren for String
+pub impl IsChildren for Array[Html]

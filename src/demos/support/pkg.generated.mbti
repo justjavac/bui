@@ -1,0 +1,292 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/demos/support"
+
+import {
+  "justjavac/bui/ext",
+  "justjavac/bui/kit",
+  "justjavac/bui/ui",
+  "justjavac/bui/ui/cmd",
+  "justjavac/bui/ui/html",
+  "justjavac/bui/ui/style",
+  "moonbit-community/rabbita/common",
+}
+
+// Values
+pub fn advance(@ui.Session, Int32) -> Unit
+
+pub fn approach(Double, Double, Double, Double) -> Double
+
+pub fn arc_points(Double, Double, Double, Double, Double) -> Array[(Double, Double)]
+
+pub fn arg(String) -> String?
+
+pub fn checkbox_input(Bool, (Bool) -> @cmd.Cmd, id? : String, style? : @style.Style, attrs? : @html.Attrs) -> @html.Html
+
+pub fn clamp01(Double) -> Double
+
+pub fn commas(Int32) -> String
+
+pub fn dark() -> @style.Theme
+
+pub fn dial_attrs(Dial, DialAxis, Double, (Dial) -> @cmd.Cmd) -> @html.Attrs
+
+pub fn draw_fx_or_fallback(Fx, @kit.Raster, RectF, Array[Double]) -> Unit
+
+pub fn ease_in(Double) -> Double
+
+pub fn ease_in_out(Double) -> Double
+
+pub fn ease_out(Double) -> Double
+
+pub fn edit_draft(String, @common.Keyboard, Int32) -> String
+
+pub fn edit_text(String, @common.Keyboard, Int32) -> (String, Edit)
+
+pub fn encode_png_rgb(Bytes, Int32, Int32) -> Bytes
+
+pub fn expo_out(Double) -> Double
+
+pub fn fade(@kit.Rgba, Double) -> @kit.Rgba
+
+pub fn file_exists(String) -> Bool
+
+pub fn fmt_fixed(Double, Int32) -> String
+
+pub fn fmt_int_pad(Int32, Int32) -> String
+
+pub fn fmt_trim(Double, Int32, min_decimals? : Int32) -> String
+
+pub fn fract(Double) -> Double
+
+pub fn fx_stills(String, Int32, Int32, Array[(String, Array[Double])], Fx) -> Unit
+
+pub fn glow_arc(Painter, Double, Double, Double, Double, Double, @kit.Rgba, Double, Int32) -> Unit
+
+pub fn has_flag(String) -> Bool
+
+pub fn hex_str(UInt32) -> String
+
+pub fn kit_canvas(String, (RectF, Painter) -> Unit, style? : @style.Style, class? : String, title? : String, attrs? : @html.Attrs) -> @html.Html
+
+pub fn lerp(Double, Double, Double) -> Double
+
+pub fn light() -> @style.Theme
+
+pub fn menu_entries() -> Array[MenuEntry]
+
+pub fn mix_rgba(@kit.Rgba, @kit.Rgba, Double) -> @kit.Rgba
+
+pub fn mkdir_all(String) -> Bool
+
+pub fn now() -> Double
+
+pub fn pad_left(String, Int32, ch? : Char) -> String
+
+pub fn parse_double(String) -> Double?
+
+pub fn parse_hex(String) -> UInt32?
+
+pub fn parse_size(String, (Int32, Int32)) -> (Int32, Int32)
+
+pub fn progress(Double, Double, Double) -> Double
+
+pub fn range_input(Double, Double, Double, Double, (Double) -> @cmd.Cmd, id? : String, style? : @style.Style, attrs? : @html.Attrs) -> @html.Html
+
+pub fn rgb(Int32) -> @kit.Rgba
+
+pub fn rgba(UInt32) -> @kit.Rgba
+
+pub fn round_int(Double) -> Int32
+
+pub fn run_app(@ui.App, title? : String, width? : Int32, height? : Int32, theme? : @style.Theme, story? : (Story) -> Unit, frames? : (String) -> Unit) -> Unit
+
+pub fn run_app_with_args(@ui.App, Array[String], title? : String, width? : Int32, height? : Int32, theme? : @style.Theme, story? : (Story) -> Unit, frames? : (String) -> Unit) -> Unit
+
+pub fn save_png(String, Int32, Int32, Bytes) -> Bool
+
+pub fn size_arg(Int32, Int32) -> (Int32, Int32)
+
+pub fn smoothstep(Double, Double, Double) -> Double
+
+pub fn str_cmp(String, String) -> Int32
+
+pub fn str_less(String, String) -> Bool
+
+pub fn style_rgb(Int32) -> @style.Color
+
+pub fn style_rgba(UInt32) -> @style.Color
+
+pub fn transparent() -> @kit.Rgba
+
+pub fn uv_in((Double, Double, Double, Double), Double, Double) -> (Double, Double)
+
+pub fn wall_ms() -> Int32
+
+pub fn with_alpha(@kit.Rgba, Double) -> @kit.Rgba
+
+pub fn write_file(String, Bytes) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Dial {
+  value : Double
+  grab : (Double, Double)?
+}
+pub fn Dial::drag_to(Self, Double, Double, DialAxis, Double) -> Self
+pub fn Dial::dragging(Self) -> Bool
+pub fn Dial::new(Double) -> Self
+pub fn Dial::press_at(Self, Double, Double, DialAxis) -> Self
+pub fn Dial::release_drag(Self) -> Self
+pub fn Dial::wheel_step(Self, Double) -> Self
+pub fn Dial::with_value(Self, Double) -> Self
+
+#derive(Eq)
+pub(all) enum DialAxis {
+  Up
+  Right
+}
+
+#derive(Eq)
+pub(all) enum Edit {
+  Typed
+  Submit
+  Leave
+  Ignored
+}
+
+pub struct Fx {
+  // private fields
+}
+pub fn Fx::canvas(Self, String, (RectF) -> Array[Double], style? : @style.Style, attrs? : @html.Attrs) -> @html.Html
+pub fn Fx::draw(Self, @kit.Raster, Double, Double, Double, Double, Array[Double]) -> Bool
+pub fn Fx::effect(Self) -> @ext.ShaderEffect
+pub fn Fx::error(Self) -> String
+pub fn Fx::fallback(Self) -> @style.Color
+pub fn Fx::floats(Self) -> Int32
+pub fn Fx::free(Self) -> Unit
+pub fn Fx::id(Self) -> Int32
+pub fn Fx::inputs(Self) -> Int32
+pub fn Fx::new(String, String, Int32, (Int32, Int32, Int32)) -> Self
+pub fn Fx::sampling(String, String, Int32, Int32, (Int32, Int32, Int32)) -> Self
+
+pub(all) struct MenuEntry {
+  name : String
+  hint : String
+  rows : Array[(String, String)]
+}
+
+#derive(Eq)
+pub(all) struct MenuState {
+  sel : Int32
+  picks : Int32
+  open : Int32?
+  closing : Int32?
+  confirms : Int32
+  confirmed : Double?
+}
+pub fn MenuState::close_menu(Self) -> (Self, Bool)
+pub fn MenuState::confirm_at(Self, Double) -> Self
+pub fn MenuState::hint(Self) -> String
+pub fn MenuState::key_at(Self, String, Double) -> (Self, Bool)
+pub fn MenuState::new() -> Self
+pub fn MenuState::select(Self, Int32) -> (Self, Bool)
+
+pub struct Painter {
+  // private fields
+}
+pub fn Painter::arc(Self, RectF, Double, Double, @kit.Rgba) -> Unit
+pub fn Painter::clear(Self) -> Unit
+pub fn Painter::clear_target(Self, RectF, Int32, @kit.Rgba) -> Unit
+pub fn Painter::count(Self) -> Int32
+pub fn Painter::effect(Self, RectF, Int32, Array[Int32], Array[Double], fallback? : @kit.ImageSource) -> Unit
+pub fn Painter::effect_to(Self, RectF, Int32, Int32, Array[Int32], Array[Double]) -> Unit
+pub fn Painter::fill(Self, RectF, @kit.Rgba) -> Unit
+pub fn Painter::image(Self, RectF, @kit.ImBuf, alpha? : Double) -> Unit
+pub fn Painter::image_file(Self, RectF, String) -> Unit
+pub fn Painter::image_file_cover(Self, RectF, String) -> Unit
+pub fn Painter::image_file_frame(Self, RectF, String, Int32?) -> Unit
+pub fn Painter::image_rgba(Self, RectF, Bytes, Int32, Int32, alpha? : Double) -> Unit
+pub fn Painter::line(Self, Array[(Double, Double)], @kit.Rgba, Double) -> Unit
+pub fn Painter::new(ox? : Double, oy? : Double) -> Self
+pub fn Painter::oval(Self, RectF, @kit.Rgba, @kit.Rgba, Double) -> Unit
+pub fn Painter::polygon(Self, Array[(Double, Double)], @kit.Rgba) -> Unit
+pub fn Painter::quad(Self, RectF, Double, @kit.Rgba, @kit.Rgba, Double) -> Unit
+pub fn Painter::set_opacity(Self, Double) -> Unit
+pub fn Painter::text(Self, Double, Double, String, Double, @kit.Rgba) -> Unit
+pub fn Painter::text_full(Self, Double, Double, String, Double, @kit.Rgba, flags? : Int32, family? : String, anchor? : Int32) -> Unit
+pub fn Painter::with_clip(Self, RectF, (Self) -> Unit) -> Unit
+
+pub(all) struct Pen {
+  p : Painter
+  ox : Double
+  oy : Double
+  k : Double
+}
+pub fn Pen::arc(Self, Double, Double, Double, Double, Double, @kit.Rgba, Double) -> Unit
+pub fn Pen::disc(Self, Double, Double, Double, @kit.Rgba, @kit.Rgba, Double) -> Unit
+pub fn Pen::glow_arc(Self, Double, Double, Double, Double, Double, @kit.Rgba, Double, Int32) -> Unit
+pub fn Pen::line(Self, Array[(Double, Double)], @kit.Rgba, Double) -> Unit
+pub fn Pen::new(RectF, Painter, Double) -> Self
+pub fn Pen::pt(Self, Double, Double) -> (Double, Double)
+pub fn Pen::quad(Self, Double, Double, Double, Double, Double, @kit.Rgba) -> Unit
+pub fn Pen::ray(Self, Double, Double, Double, Double, Double, @kit.Rgba, Double) -> Unit
+
+#derive(Eq)
+pub(all) struct RectF {
+  x : Double
+  y : Double
+  w : Double
+  h : Double
+}
+pub fn RectF::center(Self) -> (Double, Double)
+pub fn RectF::contains(Self, Double, Double) -> Bool
+pub fn RectF::new(Double, Double, Double, Double) -> Self
+
+pub struct Story {
+  // private fields
+}
+pub fn Story::bounds(Self, String) -> (Double, Double, Double, Double)
+pub fn Story::bounds_by_text(Self, String) -> (Double, Double, Double, Double)
+pub fn Story::centre(Self, String) -> (Double, Double)
+pub fn Story::centre_by_text(Self, String) -> (Double, Double)
+pub fn Story::click(Self, String) -> Bool
+pub fn Story::click_at(Self, Double, Double) -> Bool
+pub fn Story::click_by_text(Self, String) -> Bool
+pub fn Story::context_click(Self, String) -> Bool
+pub fn Story::context_click_at(Self, Double, Double) -> Bool
+pub fn Story::ctrl(Self, String, Bool) -> Bool
+pub fn Story::dblclick(Self, String) -> Bool
+pub fn Story::dir(Self) -> String
+pub fn Story::drag(Self, Double, Double, Double, Double, steps? : Int32) -> Unit
+pub fn Story::drag_id(Self, String, Double, Double, steps? : Int32) -> Unit
+pub fn Story::focus(Self, String) -> Bool
+pub fn Story::focused(Self) -> String?
+pub fn Story::has_text(Self, String) -> Bool
+pub fn Story::height(Self) -> Int32
+pub fn Story::hover(Self, String) -> Bool
+pub fn Story::hover_at(Self, Double, Double) -> Bool
+pub fn Story::hovered(Self) -> String?
+pub fn Story::key(Self, String) -> Bool
+pub fn Story::magnify(Self, Double, Double, Double) -> Bool
+pub fn Story::magnify_on(Self, String, Double) -> Bool
+pub fn Story::markup(Self) -> String
+pub fn Story::new(@ui.Session, String, Int32, Int32) -> Self
+pub fn Story::play(Self, String, Array[Int32]) -> Unit
+pub fn Story::press(Self, Double, Double) -> Bool
+pub fn Story::release(Self, Double, Double) -> Bool
+pub fn Story::scroll_to(Self, String, Double, Double) -> Bool
+pub fn Story::session(Self) -> @ui.Session
+pub fn Story::shot(Self, String) -> Bool
+pub fn Story::shots(Self) -> Int32
+pub fn Story::texts(Self) -> Array[String]
+pub fn Story::tick(Self, Int32) -> Unit
+pub fn Story::type_into(Self, String, String) -> Unit
+pub fn Story::type_text(Self, String) -> Unit
+pub fn Story::wheel(Self, Double, Double, Double, Double) -> Bool
+pub fn Story::width(Self) -> Int32
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,33 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/examples/download_tool"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+type BtnKind
+
+#derive(Eq, @debug.Debug)
+type Model
+
+type Msg
+
+type RawTask
+
+#derive(Eq, @debug.Debug)
+type RowStatus
+
+#derive(Eq, @debug.Debug)
+type TaskItem
+
+type WinLoop
+
+// Type aliases
+
+// Traits

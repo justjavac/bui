@@ -1,0 +1,79 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/demos/bui_notes"
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+type AreaEd
+
+#derive(Eq)
+type AreaRects
+
+#derive(Eq)
+type At
+
+#derive(Eq)
+type Block
+
+#derive(Eq)
+type Body
+
+#derive(Eq)
+type Db
+
+#derive(Eq)
+type DbSort
+
+#derive(Eq)
+type DbView
+
+#derive(Eq)
+type DivRect
+
+#derive(Eq)
+type Drag
+
+#derive(Eq)
+type Drop
+
+#derive(Eq)
+type Kind
+
+#derive(Eq)
+type LeafInfo
+
+#derive(Eq)
+type LeafRect
+
+#derive(Eq)
+type Model
+
+#derive(Eq)
+type Page
+
+type PopupRow
+
+#derive(Eq)
+type Sel
+
+#derive(Eq)
+type Space
+
+#derive(Eq)
+type Split
+
+#derive(Eq)
+type Status
+
+#derive(Eq)
+type Tag
+
+#derive(Eq)
+type Task
+
+// Type aliases
+
+// Traits

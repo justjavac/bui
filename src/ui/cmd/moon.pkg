@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/debug" @debug,
+  "moonbitlang/core/json" @json,
+  "moonbitlang/core/async" @core_async,
+}
+
+pkgtype(kind: "library")

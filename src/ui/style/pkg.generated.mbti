@@ -1,0 +1,786 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/ui/style"
+
+// Values
+pub fn apply_patch(ComputedStyle, Style) -> ComputedStyle
+
+pub fn compute_layout(LayoutSpec, Double, Double) -> LayoutBox
+
+pub fn interpolate_computed(ComputedStyle, ComputedStyle, Double) -> ComputedStyle
+
+pub fn resolve(Style, parent? : ComputedStyle, theme? : Theme, flags? : StateFlags, anim? : Style) -> ComputedStyle
+
+pub fn resolve_root(Style, theme? : Theme, flags? : StateFlags, anim? : Style) -> ComputedStyle
+
+pub fn to_crater_style(ComputedStyle) -> @mizchi/css/style.Style
+
+pub let transition_all : String
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Align {
+  Start
+  End
+  Center
+  Stretch
+  Baseline
+}
+
+#derive(Eq)
+pub(all) enum AlignContent {
+  Start
+  End
+  Center
+  Stretch
+  SpaceBetween
+  SpaceAround
+  SpaceEvenly
+}
+
+#derive(Eq)
+pub(all) enum AlignSelf {
+  Auto
+  Start
+  End
+  Center
+  Stretch
+  Baseline
+}
+
+#derive(Eq)
+pub(all) enum AnimDirection {
+  Normal
+  Reverse
+  Alternate
+  AlternateReverse
+}
+
+#derive(Eq)
+pub(all) struct Animation {
+  keyframes : Keyframes
+  duration_ms : Int32
+  easing : Easing
+  delay_ms : Int32
+  iterations : Double
+  direction : AnimDirection
+  fill_mode : FillMode
+}
+pub fn Animation::is_active(Self, Double) -> Bool
+pub fn Animation::new(Keyframes, Int32, easing? : Easing, delay_ms? : Int32, iterations? : Double, direction? : AnimDirection, fill_mode? : FillMode) -> Self
+pub fn Animation::progress_at(Self, Double) -> Double?
+pub fn Animation::sample_style(Self, Double, ComputedStyle) -> ComputedStyle?
+pub fn Animation::with_delay(Self, Int32) -> Self
+pub fn Animation::with_direction(Self, AnimDirection) -> Self
+pub fn Animation::with_easing(Self, Easing) -> Self
+pub fn Animation::with_fill(Self, FillMode) -> Self
+pub fn Animation::with_iterations(Self, Double) -> Self
+
+#derive(Eq)
+pub(all) struct Border {
+  width : Edge
+  color : Color
+  radius : Double
+}
+pub fn Border::new(Double, Color) -> Self
+pub fn Border::radius(Self, Double) -> Self
+
+#derive(Eq)
+pub(all) enum BoxSizing {
+  ContentBox
+  BorderBox
+}
+
+#derive(Eq)
+pub(all) enum ClipPath {
+  Inset(Double, Double, Double, Double, Double)
+  Circle(Double, Double, Double)
+  Ellipse(Double, Double, Double, Double)
+  Polygon(Array[(Double, Double)])
+}
+pub fn ClipPath::circle(Double, cx_pct? : Double, cy_pct? : Double) -> Self
+pub fn ClipPath::ellipse(Double, Double, cx_pct? : Double, cy_pct? : Double) -> Self
+pub fn ClipPath::inset(Double, Double, Double, Double, round? : Double) -> Self
+pub fn ClipPath::inset_all(Double, round? : Double) -> Self
+pub fn ClipPath::polygon(Array[(Double, Double)]) -> Self
+
+#derive(Eq)
+pub(all) struct Color {
+  r : Int32
+  g : Int32
+  b : Int32
+  a : Double
+}
+pub fn Color::black() -> Self
+pub fn Color::hex(String) -> Self?
+pub fn Color::rgb(Int32, Int32, Int32) -> Self
+pub fn Color::rgba(Int32, Int32, Int32, Double) -> Self
+pub fn Color::to_css(Self) -> String
+pub fn Color::transparent() -> Self
+pub fn Color::white() -> Self
+pub fn Color::with_alpha(Self, Double) -> Self
+
+#derive(Eq)
+pub(all) struct ComputedStyle {
+  display : Display
+  position : Position
+  z_index : Int32
+  overflow_x : Overflow
+  overflow_y : Overflow
+  visible : Bool
+  pointer_events : Bool
+  width : Dim
+  height : Dim
+  min_width : Dim
+  min_height : Dim
+  max_width : Dim
+  max_height : Dim
+  padding : Edge
+  margin : Edge
+  box_sizing : BoxSizing
+  aspect_ratio : Double?
+  direction : Direction
+  wrap : Wrap
+  justify : Justify
+  align : Align
+  align_content : AlignContent
+  align_self : AlignSelf
+  row_gap : Double
+  column_gap : Double
+  grow : Double
+  shrink : Double
+  basis : Dim
+  order : Int32
+  grid_template_columns : Array[GridTrack]
+  grid_template_rows : Array[GridTrack]
+  grid_auto_rows : Array[GridTrack]
+  grid_auto_columns : Array[GridTrack]
+  grid_column : GridPlacement
+  grid_row : GridPlacement
+  top : Dim
+  right : Dim
+  bottom : Dim
+  left : Dim
+  bg_paint : Paint
+  opacity : Double
+  border : Border
+  shadow : Array[Shadow]
+  color : Color
+  font_size : Double
+  font_weight : Double
+  font_family : String
+  italic : Bool
+  underline : Bool
+  line_height : Double
+  letter_spacing : Double
+  text_align : TextAlign
+  white_space : WhiteSpace
+  text_overflow : TextOverflow
+  text_transform : TextTransform
+  transition : Array[Transition]
+  animation : Array[Animation]
+  transform : Transform
+  filter : Array[Filter]
+  corners : Corners?
+  transform_origin : Origin
+  perspective : Double?
+  clip_path : ClipPath?
+  mix_blend_mode : MixBlendMode
+  backdrop : Array[Filter]
+}
+pub fn ComputedStyle::corners4(Self) -> Corners
+pub fn ComputedStyle::initial(theme? : Theme) -> Self
+
+#derive(Eq)
+pub(all) struct Corners {
+  top_left : Double
+  top_right : Double
+  bottom_right : Double
+  bottom_left : Double
+}
+pub fn Corners::all(Double) -> Self
+pub fn Corners::any(Self) -> Bool
+pub fn Corners::bottom_left(Self, Double) -> Self
+pub fn Corners::bottom_right(Self, Double) -> Self
+pub fn Corners::is_uniform(Self) -> Bool
+pub fn Corners::max(Self) -> Double
+pub fn Corners::new(Double, Double, Double, Double) -> Self
+pub fn Corners::top_left(Self, Double) -> Self
+pub fn Corners::top_right(Self, Double) -> Self
+pub fn Corners::zero() -> Self
+
+#derive(Eq)
+pub(all) enum Dim {
+  Auto
+  Px(Double)
+  Percent(Double)
+}
+pub fn Dim::auto_() -> Self
+pub fn Dim::pct(Double) -> Self
+pub fn Dim::px(Double) -> Self
+
+#derive(Eq)
+pub(all) enum Direction {
+  Row
+  Column
+  RowReverse
+  ColumnReverse
+}
+
+#derive(Eq)
+pub(all) enum Display {
+  Block
+  Inline
+  InlineBlock
+  Flex
+  InlineFlex
+  Grid
+  InlineGrid
+  None
+}
+
+#derive(Eq)
+pub(all) enum Easing {
+  Linear
+  Ease
+  EaseIn
+  EaseOut
+  EaseInOut
+  CubicBezier(Double, Double, Double, Double)
+  Steps(Int32)
+}
+pub fn Easing::sample(Self, Double) -> Double
+
+#derive(Eq)
+pub(all) struct Edge {
+  top : Dim
+  right : Dim
+  bottom : Dim
+  left : Dim
+}
+pub fn Edge::all(Double) -> Self
+pub fn Edge::trbl(Double, Double, Double, Double) -> Self
+pub fn Edge::xy(Double, Double) -> Self
+pub fn Edge::zero() -> Self
+
+#derive(Eq)
+pub(all) enum FillMode {
+  None
+  Forwards
+  Backwards
+  Both
+}
+
+#derive(Eq)
+pub(all) enum Filter {
+  Blur(Double)
+  Brightness(Double)
+  Contrast(Double)
+  Grayscale(Double)
+  Sepia(Double)
+  Invert(Double)
+  Saturate(Double)
+  HueRotate(Double)
+  Opacity(Double)
+  DropShadow(Shadow)
+}
+
+#derive(Eq)
+pub(all) struct GradientStop {
+  offset : Double
+  color : Color
+}
+
+#derive(Eq)
+pub(all) enum GridPlacement {
+  Auto
+  Start(Int32)
+  Span(Int32)
+  StartSpan(Int32, Int32)
+}
+
+#derive(Eq)
+pub(all) enum GridTrack {
+  Px(Double)
+  Percent(Double)
+  Fr(Double)
+  Auto
+  MinContent
+  MaxContent
+}
+pub fn GridTrack::fr(Double) -> Self
+
+#derive(Eq)
+pub(all) struct Homography {
+  a : Double
+  b : Double
+  c : Double
+  d : Double
+  e : Double
+  f : Double
+  g : Double
+  h : Double
+  i : Double
+}
+pub fn Homography::apply(Self, Double, Double) -> (Double, Double)?
+pub fn Homography::from_affine(Matrix2D) -> Self
+pub fn Homography::identity() -> Self
+pub fn Homography::invert(Self) -> Self?
+pub fn Homography::mul(Self, Self) -> Self
+pub fn Homography::translate(Double, Double) -> Self
+
+#derive(Eq)
+pub(all) enum Justify {
+  Start
+  End
+  Center
+  SpaceBetween
+  SpaceAround
+  SpaceEvenly
+}
+
+#derive(Eq)
+pub(all) struct Keyframes {
+  name : String
+  frames : Array[(Double, Style)]
+}
+pub fn Keyframes::new(String, Array[(Double, Style)]) -> Self
+pub fn Keyframes::sample(Self, Double, ComputedStyle) -> ComputedStyle
+
+pub(all) struct LayoutBox {
+  id : String
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+  children : Array[LayoutBox]
+}
+pub fn LayoutBox::find(Self, String) -> Self?
+pub fn LayoutBox::flatten(Self) -> Array[Self]
+
+pub(all) struct LayoutSpec {
+  id : String
+  style : ComputedStyle
+  children : Array[LayoutSpec]
+}
+pub fn LayoutSpec::new(String, ComputedStyle, children? : Array[Self]) -> Self
+
+#derive(Eq)
+pub(all) struct Matrix2D {
+  a : Double
+  b : Double
+  c : Double
+  d : Double
+  e : Double
+  f : Double
+}
+pub fn Matrix2D::apply(Self, Double, Double) -> (Double, Double)
+pub fn Matrix2D::identity() -> Self
+pub fn Matrix2D::invert(Self) -> Self?
+pub fn Matrix2D::mul(Self, Self) -> Self
+pub fn Matrix2D::translate(Double, Double) -> Self
+
+#derive(Eq)
+pub(all) enum MixBlendMode {
+  Normal
+  Multiply
+  Screen
+  Overlay
+  Darken
+  Lighten
+  ColorDodge
+  ColorBurn
+  HardLight
+  SoftLight
+  Difference
+  Exclusion
+  Hue
+  Saturation
+  Color
+  Luminosity
+}
+
+#derive(Eq)
+pub(all) struct Origin {
+  x : Dim
+  y : Dim
+}
+pub fn Origin::bottom_left() -> Self
+pub fn Origin::bottom_right() -> Self
+pub fn Origin::center() -> Self
+pub fn Origin::new(Dim, Dim) -> Self
+pub fn Origin::percent(Double, Double) -> Self
+pub fn Origin::px(Double, Double) -> Self
+pub fn Origin::top_left() -> Self
+pub fn Origin::top_right() -> Self
+
+#derive(Eq)
+pub(all) enum Overflow {
+  Visible
+  Hidden
+  Clip
+  Scroll
+  Auto
+}
+
+#derive(Eq)
+pub(all) enum Paint {
+  Solid(Color)
+  LinearGradient(Double, Array[GradientStop])
+  RadialGradient(Double, Double, Double, Array[GradientStop])
+}
+pub fn Paint::radial(Double, Double, Double, Array[GradientStop]) -> Self
+pub fn Paint::sample(Self, Double) -> Color
+
+#derive(Eq)
+pub(all) enum Position {
+  Static
+  Relative
+  Absolute
+  Fixed
+}
+
+#derive(Eq)
+pub(all) struct Shadow {
+  x : Double
+  y : Double
+  blur : Double
+  spread : Double
+  color : Color
+  inset : Bool
+}
+pub fn Shadow::color(Self, Color) -> Self
+pub fn Shadow::new(x? : Double, y? : Double, blur? : Double, spread? : Double, color? : Color, inset? : Bool) -> Self
+pub fn Shadow::offset(Self, Double, Double) -> Self
+
+#derive(Eq)
+pub(all) struct StateFlags {
+  hover : Bool
+  active : Bool
+  focus : Bool
+  disabled : Bool
+}
+pub fn StateFlags::none() -> Self
+
+#derive(Eq)
+pub(all) struct Style {
+  display : Display?
+  position : Position?
+  z_index : Int32?
+  overflow_x : Overflow?
+  overflow_y : Overflow?
+  visible : Bool?
+  pointer_events : Bool?
+  width : Dim?
+  height : Dim?
+  min_width : Dim?
+  min_height : Dim?
+  max_width : Dim?
+  max_height : Dim?
+  padding : Edge?
+  margin : Edge?
+  box_sizing : BoxSizing?
+  aspect_ratio : Double?
+  direction : Direction?
+  wrap : Wrap?
+  justify : Justify?
+  align : Align?
+  align_content : AlignContent?
+  align_self : AlignSelf?
+  row_gap : Double?
+  column_gap : Double?
+  grow : Double?
+  shrink : Double?
+  basis : Dim?
+  order : Int32?
+  grid_template_columns : Array[GridTrack]?
+  grid_template_rows : Array[GridTrack]?
+  grid_auto_rows : Array[GridTrack]?
+  grid_auto_columns : Array[GridTrack]?
+  grid_column : GridPlacement?
+  grid_row : GridPlacement?
+  top : Dim?
+  right : Dim?
+  bottom : Dim?
+  left : Dim?
+  bg : Paint?
+  opacity : Double?
+  border : Border?
+  radius : Double?
+  shadow : Array[Shadow]?
+  color : Color?
+  font_size : Double?
+  font_weight : Double?
+  font_family : String?
+  italic : Bool?
+  underline : Bool?
+  line_height : Double?
+  letter_spacing : Double?
+  text_align : TextAlign?
+  white_space : WhiteSpace?
+  text_overflow : TextOverflow?
+  text_transform : TextTransform?
+  hover : Style?
+  active : Style?
+  focus : Style?
+  disabled : Style?
+  transition : Array[Transition]?
+  animation : Array[Animation]?
+  transform : Transform?
+  filter : Array[Filter]?
+  corners : Corners?
+  transform_origin : Origin?
+  perspective : Double?
+  clip_path : ClipPath?
+  mix_blend_mode : MixBlendMode?
+  backdrop : Array[Filter]?
+}
+pub fn Style::absolute(Self) -> Self
+pub fn Style::active(Self, Self) -> Self
+pub fn Style::align(Self, Align) -> Self
+pub fn Style::align_content(Self, AlignContent) -> Self
+pub fn Style::align_self(Self, AlignSelf) -> Self
+pub fn Style::animation(Self, Animation) -> Self
+pub fn Style::aspect_ratio(Self, Double) -> Self
+pub fn Style::backdrop_blur(Self, Double) -> Self
+pub fn Style::backdrop_filter(Self, Filter) -> Self
+pub fn Style::backdrop_filters(Self, Array[Filter]) -> Self
+pub fn Style::backdrop_saturate(Self, Double) -> Self
+pub fn Style::basis(Self, Dim) -> Self
+pub fn Style::bg(Self, Color) -> Self
+pub fn Style::bg_paint(Self, Paint) -> Self
+pub fn Style::block(Self) -> Self
+pub fn Style::blur(Self, Double) -> Self
+pub fn Style::bold(Self) -> Self
+pub fn Style::border(Self, Border) -> Self
+pub fn Style::border_box(Self) -> Self
+pub fn Style::bottom(Self, Double) -> Self
+pub fn Style::box_sizing(Self, BoxSizing) -> Self
+pub fn Style::brightness(Self, Double) -> Self
+pub fn Style::capitalize(Self) -> Self
+pub fn Style::clip_path(Self, ClipPath) -> Self
+pub fn Style::color(Self, Color) -> Self
+pub fn Style::column_gap(Self, Double) -> Self
+pub fn Style::contrast(Self, Double) -> Self
+pub fn Style::corner_radius(Self, Double, Double, Double, Double) -> Self
+pub fn Style::corners(Self, Corners) -> Self
+pub fn Style::default() -> Self
+pub fn Style::direction(Self, Direction) -> Self
+pub fn Style::disabled(Self, Self) -> Self
+pub fn Style::display(Self, Display) -> Self
+pub fn Style::display_none(Self) -> Self
+pub fn Style::drop_shadow(Self, Shadow) -> Self
+pub fn Style::fg(Self, Color) -> Self
+pub fn Style::filter(Self, Filter) -> Self
+pub fn Style::filters(Self, Array[Filter]) -> Self
+pub fn Style::fixed(Self) -> Self
+pub fn Style::flex(Self) -> Self
+pub fn Style::flex_col(Self) -> Self
+pub fn Style::flex_col_reverse(Self) -> Self
+pub fn Style::flex_row(Self) -> Self
+pub fn Style::flex_row_reverse(Self) -> Self
+pub fn Style::flex_wrap(Self, Wrap) -> Self
+pub fn Style::focus(Self, Self) -> Self
+pub fn Style::font_family(Self, String) -> Self
+pub fn Style::font_size(Self, Double) -> Self
+pub fn Style::font_weight(Self, Double) -> Self
+pub fn Style::gap(Self, Double) -> Self
+pub fn Style::gap_xy(Self, Double, Double) -> Self
+pub fn Style::grayscale(Self, Double) -> Self
+pub fn Style::grid(Self) -> Self
+pub fn Style::grid_auto_columns(Self, Array[GridTrack]) -> Self
+pub fn Style::grid_auto_rows(Self, Array[GridTrack]) -> Self
+pub fn Style::grid_column(Self, GridPlacement) -> Self
+pub fn Style::grid_row(Self, GridPlacement) -> Self
+pub fn Style::grid_template_columns(Self, Array[GridTrack]) -> Self
+pub fn Style::grid_template_rows(Self, Array[GridTrack]) -> Self
+pub fn Style::grow(Self, Double) -> Self
+pub fn Style::height(Self, Double) -> Self
+pub fn Style::height_dim(Self, Dim) -> Self
+pub fn Style::hover(Self, Self) -> Self
+pub fn Style::hue_rotate(Self, Double) -> Self
+pub fn Style::inline_block(Self) -> Self
+pub fn Style::inline_flex(Self) -> Self
+pub fn Style::inline_grid(Self) -> Self
+pub fn Style::inset(Self, Double) -> Self
+pub fn Style::invert(Self, Double) -> Self
+pub fn Style::italic(Self) -> Self
+pub fn Style::justify(Self, Justify) -> Self
+pub fn Style::keyframes(Self, Keyframes, Int32) -> Self
+pub fn Style::left(Self, Double) -> Self
+pub fn Style::letter_spacing(Self, Double) -> Self
+pub fn Style::line_height(Self, Double) -> Self
+pub fn Style::lowercase(Self) -> Self
+pub fn Style::margin(Self, Edge) -> Self
+pub fn Style::margin_all(Self, Double) -> Self
+pub fn Style::max_height(Self, Double) -> Self
+pub fn Style::max_width(Self, Double) -> Self
+pub fn Style::merge(Self, Self) -> Self
+pub fn Style::min_height(Self, Double) -> Self
+pub fn Style::min_width(Self, Double) -> Self
+pub fn Style::mix_blend_mode(Self, MixBlendMode) -> Self
+pub fn Style::new() -> Self
+pub fn Style::opacity(Self, Double) -> Self
+pub fn Style::order(Self, Int32) -> Self
+pub fn Style::overflow(Self, Overflow) -> Self
+pub fn Style::overflow_xy(Self, Overflow, Overflow) -> Self
+pub fn Style::padding(Self, Edge) -> Self
+pub fn Style::padding_all(Self, Double) -> Self
+pub fn Style::perspective(Self, Double) -> Self
+pub fn Style::pointer_events(Self, Bool) -> Self
+pub fn Style::position(Self, Position) -> Self
+pub fn Style::radius(Self, Double) -> Self
+pub fn Style::relative(Self) -> Self
+pub fn Style::right(Self, Double) -> Self
+pub fn Style::rotate(Self, Double) -> Self
+pub fn Style::rotate_x(Self, Double) -> Self
+pub fn Style::rotate_y(Self, Double) -> Self
+pub fn Style::row_gap(Self, Double) -> Self
+pub fn Style::saturate(Self, Double) -> Self
+pub fn Style::scale(Self, Double) -> Self
+pub fn Style::scale_3d(Self, Double, Double, Double) -> Self
+pub fn Style::scale_xy(Self, Double, Double) -> Self
+pub fn Style::sepia(Self, Double) -> Self
+pub fn Style::shadow(Self, Shadow) -> Self
+pub fn Style::shadows(Self, Array[Shadow]) -> Self
+pub fn Style::shrink(Self, Double) -> Self
+pub fn Style::size(Self, width? : Double, height? : Double) -> Self
+pub fn Style::skew(Self, Double, Double) -> Self
+pub fn Style::static_(Self) -> Self
+pub fn Style::text_align(Self, TextAlign) -> Self
+pub fn Style::text_overflow(Self, TextOverflow) -> Self
+pub fn Style::text_transform(Self, TextTransform) -> Self
+pub fn Style::top(Self, Double) -> Self
+pub fn Style::transform(Self, Transform) -> Self
+pub fn Style::transform_origin(Self, Origin) -> Self
+pub fn Style::transition(Self, Array[Transition]) -> Self
+pub fn Style::translate(Self, Double, Double) -> Self
+pub fn Style::translate_3d(Self, Double, Double, Double) -> Self
+pub fn Style::translate_z(Self, Double) -> Self
+pub fn Style::underline(Self) -> Self
+pub fn Style::uppercase(Self) -> Self
+pub fn Style::visible(Self, Bool) -> Self
+pub fn Style::when(Self, Bool, Self) -> Self
+pub fn Style::white_space(Self, WhiteSpace) -> Self
+pub fn Style::width(Self, Double) -> Self
+pub fn Style::width_dim(Self, Dim) -> Self
+pub fn Style::wrap(Self) -> Self
+pub fn Style::z_index(Self, Int32) -> Self
+
+#derive(Eq)
+pub(all) enum TextAlign {
+  Left
+  Center
+  Right
+  Justify
+}
+
+#derive(Eq)
+pub(all) enum TextOverflow {
+  Clip
+  Ellipsis
+}
+
+#derive(Eq)
+pub(all) enum TextTransform {
+  None
+  Uppercase
+  Lowercase
+  Capitalize
+}
+
+#derive(Eq)
+pub(all) struct Theme {
+  bg : Color
+  surface : Color
+  fg : Color
+  muted : Color
+  border : Color
+  accent : Color
+  accent_fg : Color
+  font_size : Double
+  font_family : String
+  font_weight : Double
+  line_height : Double
+  radius : Double
+}
+pub fn Theme::dark() -> Self
+pub fn Theme::default() -> Self
+pub fn Theme::light() -> Self
+
+#derive(Eq)
+pub(all) struct Transform {
+  funcs : Array[TransformFunc]
+}
+pub fn Transform::from_funcs(Array[TransformFunc]) -> Self
+pub fn Transform::is_empty(Self) -> Bool
+pub fn Transform::matrix(Double, Double, Double, Double, Double, Double) -> Self
+pub fn Transform::new() -> Self
+pub fn Transform::perspective(Double) -> Self
+pub fn Transform::rotate(Double) -> Self
+pub fn Transform::rotate_x(Double) -> Self
+pub fn Transform::rotate_y(Double) -> Self
+pub fn Transform::scale(Double) -> Self
+pub fn Transform::scale_3d(Double, Double, Double) -> Self
+pub fn Transform::scale_xy(Double, Double) -> Self
+pub fn Transform::skew(Double, Double) -> Self
+pub fn Transform::then(Self, Self) -> Self
+pub fn Transform::to_homography(Self, Double, Double) -> Homography
+pub fn Transform::to_homography_origin(Self, Double, Double, Origin) -> Homography
+pub fn Transform::to_matrix(Self, Double, Double) -> Matrix2D
+pub fn Transform::translate(Double, Double) -> Self
+pub fn Transform::translate_3d(Double, Double, Double) -> Self
+pub fn Transform::translate_x(Double) -> Self
+pub fn Transform::translate_y(Double) -> Self
+pub fn Transform::translate_z(Double) -> Self
+
+#derive(Eq)
+pub(all) enum TransformFunc {
+  Translate(Dim, Dim)
+  TranslateX(Dim)
+  TranslateY(Dim)
+  Translate3d(Double, Double, Double)
+  TranslateZ(Double)
+  Rotate(Double)
+  RotateX(Double)
+  RotateY(Double)
+  Scale(Double, Double)
+  ScaleX(Double)
+  ScaleY(Double)
+  Scale3d(Double, Double, Double)
+  Skew(Double, Double)
+  Perspective(Double)
+  Matrix(Double, Double, Double, Double, Double, Double)
+}
+
+#derive(Eq)
+pub(all) struct Transition {
+  property : String
+  duration_ms : Int32
+  easing : Easing
+  delay_ms : Int32
+}
+pub fn Transition::every(Int32, easing? : Easing, delay_ms? : Int32) -> Self
+pub fn Transition::new(String, Int32, easing? : Easing, delay_ms? : Int32) -> Self
+pub fn Transition::with_delay(Self, Int32) -> Self
+pub fn Transition::with_easing(Self, Easing) -> Self
+
+#derive(Eq)
+pub(all) enum WhiteSpace {
+  Normal
+  NoWrap
+  Pre
+  PreWrap
+}
+
+#derive(Eq)
+pub(all) enum Wrap {
+  NoWrap
+  Wrap
+  WrapReverse
+}
+
+// Type aliases
+
+// Traits

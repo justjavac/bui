@@ -1,0 +1,66 @@
+# `@ext` Reference (`justjavac/bui/ext`)
+
+`@ext` provides desktop extension capabilities on top of `@kit`: Canvas display lists and immediate-mode drawing, GPU effects/render targets,
+Screen/Areas, Shell/clipboard/file dialogs, and native control islands (real kit controls overlaid on self-drawn pages at their layout rectangles).
+
+```moonbit
+import {
+  "justjavac/bui/ext" @ext,
+}
+```
+
+## Canvas and Painter
+
+- `Canvas::new(width?, height?) -> Canvas`: wraps a kit `canvas` node; `node()` gets the `@kit.Node`, and `free()` releases it.
+  Builders: `rect / round_rect / oval / line / polygon / arc / text / image_pixels / image_buf /
+  image_source / effect / pass / shadow / add_item / set_item / put_item / delete / truncate / raise_item / count`.
+- `Painter::new(raster : @kit.Raster)`: immediate-mode drawing helper (for custom draw callbacks and island backgrounds):
+  `fill_rect / round_rect / frame_rect / circle / line / polygon / gradient / text / image /
+  clip / clip_none / clear / raster`.
+
+## Effects and Render Targets
+
+- `ShaderEffect::new(name, source, inputs?, floats?) -> Result[ShaderEffect, String]`;
+  `id/error/draw/draw_to/free`. `draw` returns `false` on the software rasterizer, so the caller should draw a fallback.
+- `Fx`: `solid_source / gradient_source` source helpers, `compile`, `draw_with_fallback`,
+  `render` (compiles, draws, and frees in a single step).
+- `RenderTarget` / `GpuTarget`: `new(w, h, format?)`, `id`, `as_texture`, `clear(raster, color)`, `free`.
+
+## Screen / Shell / Clipboard / Dialogs
+
+- `pub using @kit {type ScreenAxis, type Dock, type AreaEvent, type AreaInfo}`;
+  `Screen::new/node/layout/set_layout/split/free`; free functions `area_split / area_join / area_dock /
+  area_swap / area_close / area_info / new_area_node / screen_layout / set_screen_layout`.
+- `Shell`: `features / set_callbacks / notify / set_app_id / add_recent / recent_searches_* / tray / set_progress`.
+- `clipboard_get(ctx) / clipboard_set(ctx, text)`; `file_dialog / open_file / save_file / choose_directory`
+  (blocking; require a display environment).
+
+## Native Control Islands
+
+- `NativeControl` (`ControlKind::{Text,Search,Number,Textarea,Slider,Checkbox,Radio,Toggle,Dropdown,Button}`):
+  constructors `input / search / number / textarea / slider / checkbox(text=?) / radio(text=?) / toggle(text=?) / dropdown(items, selected?) / button(text)`;
+  properties `set_text/text/set_value/value/set_num/get_num/set_placeholder/set_checked/checked/set_items/items/
+  set_selected/selected/place/set_visible/set_enabled/node/kind/free`; textarea editing:
+  `insert_text/delete_text/caret/set_caret/selection/set_selection/set_spans/see`.
+- `IslandHost::new(width?, height?, draw?)`: owns a kit `Frame` + a full-screen self-drawn `Custom` background node + a set of
+  `NativeControl`s positioned with `Place`, sharing a single kit `Context` (rendering/hit-testing/focus/keyboard/wheel/undo/clipboard/IME).
+  Methods: `add_control(id, ctrl, x,y,w,h) / remove_control / place / has_control / control_count /
+  set_text / text / set_value / value / focus(Some(id)|None) / focused / render / render_to /
+  render_transparent / pixels / has_popup / popup_rects / press / release / motion / key / key_release /
+  wheel / undo / redo / clipboard_get / clipboard_set / hit_kind / set_event_callback / root /
+  background_node / free`. The internal raster carries alpha (premultiplied `0xAARRGGBB`); `render_transparent` clears and renders transparently for pixel-level compositing by higher layers.
+
+Example (headless rendering):
+
+```moonbit
+let host = @ext.IslandHost::new(width=200, height=120, draw=fn(p) {
+  p.fill_rect(0.0, 0.0, 200.0, 120.0, @ext.Rgba::rgb(0.1, 0.1, 0.15))
+})
+let input = @ext.NativeControl::input()
+let _ = input.set_text("Ada")
+let _ = host.add_control("name", input, 20.0, 40.0, 120.0, 24.0)
+let px = host.render()
+host.free()
+```
+
+> Note: the `@ui` runtime already maps HTML `<input>` (text/search/number/password/checkbox/radio/range), `<textarea>`, and `<select>` automatically to `IslandHost`: before drawing each frame, `Session` synchronizes the native controls (position/size/value/placeholder/color/visibility/clipping/removal), composites the native pixels clipped to the control bounds during the element paint phase (so they inherit ancestor `transform`/`filter`/`clip-path`/clipping/border-radius and the element's `opacity`; the select popup is drawn as a top-level layer in screen space), and converts editing and selection events into `input`/`change`; `read_only` can still be focused and allows navigation/selection/copying, but filters out editing keys. See `src/ui/input_island.mbt` for the implementation and `docs/rabbita-parity.md` for the semantic comparison.

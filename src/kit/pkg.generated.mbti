@@ -1,0 +1,1564 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/kit"
+
+import {
+  "justjavac/bui",
+}
+
+// Values
+pub const ANCHOR_E : Int32 = 8
+
+pub const ANCHOR_N : Int32 = 1
+
+pub const ANCHOR_S : Int32 = 2
+
+pub const ANCHOR_W : Int32 = 4
+
+pub const FONT_BOLD : Int32 = 1
+
+pub const FONT_HAN_JA : Int32 = 16
+
+pub const FONT_HAN_KO : Int32 = 32
+
+pub const FONT_ITALIC : Int32 = 2
+
+pub const FONT_UNDERLINE : Int32 = 4
+
+pub const MOD_ALT : Int32 = 4
+
+pub const MOD_BUTTON1 : Int32 = 8
+
+pub const MOD_BUTTON2 : Int32 = 16
+
+pub const MOD_BUTTON3 : Int32 = 32
+
+pub const MOD_CTRL : Int32 = 2
+
+pub const MOD_FROM_TOUCH : Int32 = 64
+
+pub const MOD_SHIFT : Int32 = 1
+
+pub const WIDGET_ARROW : Int32 = 21
+
+pub const WIDGET_BOX : Int32 = 22
+
+pub const WIDGET_BUTTON : Int32 = 1
+
+pub const WIDGET_CHECKBOX : Int32 = 3
+
+pub const WIDGET_DISCLOSURE : Int32 = 16
+
+pub const WIDGET_LABEL : Int32 = 20
+
+pub const WIDGET_LIST_ITEM : Int32 = 11
+
+pub const WIDGET_MENU : Int32 = 8
+
+pub const WIDGET_MENU_BACK : Int32 = 17
+
+pub const WIDGET_MENU_ITEM : Int32 = 10
+
+pub const WIDGET_NUMBER : Int32 = 5
+
+pub const WIDGET_PANEL_HEADER : Int32 = 15
+
+pub const WIDGET_PROGRESS : Int32 = 13
+
+pub const WIDGET_PULLDOWN : Int32 = 9
+
+pub const WIDGET_RADIO : Int32 = 4
+
+pub const WIDGET_SEPARATOR : Int32 = 19
+
+pub const WIDGET_SLIDER : Int32 = 6
+
+pub const WIDGET_SWATCH : Int32 = 12
+
+pub const WIDGET_TAB : Int32 = 14
+
+pub const WIDGET_TEXT : Int32 = 7
+
+pub const WIDGET_TOGGLE : Int32 = 2
+
+pub const WIDGET_TOOLTIP_BACK : Int32 = 18
+
+pub const WS_DISABLED : Int32 = 8
+
+pub const WS_EDITING : Int32 = 16
+
+pub const WS_HOVER : Int32 = 1
+
+pub const WS_HOVER_LEFT : Int32 = 32
+
+pub const WS_HOVER_RIGHT : Int32 = 64
+
+pub const WS_MIXED : Int32 = 128
+
+pub const WS_PRESSED : Int32 = 2
+
+pub const WS_SELECTED : Int32 = 4
+
+pub fn a11y_action(Context, A11yRequest) -> Bool
+
+pub fn a11y_set_subtree(Node, Array[A11yNode]) -> Bool
+
+pub fn a11y_supported() -> Bool
+
+pub fn a11y_tree(Context, String) -> (Array[A11yNode], UInt64)?
+
+pub fn a11y_wanted(Node) -> Bool
+
+pub fn anim_active() -> Bool
+
+pub fn anim_available() -> Bool
+
+pub fn anim_exit() -> Unit
+
+pub fn anim_host_clock() -> Bool
+
+pub fn anim_kill_target(Node, prop? : Int32) -> Unit
+
+pub fn anim_node_has(Node, Int32, n? : Int32) -> Bool
+
+pub fn anim_parse_value(String) -> ParsedValue?
+
+pub fn anim_prop(String) -> Int32
+
+pub fn anim_prop_name(Int32) -> String?
+
+pub fn anim_reduced_motion() -> Bool
+
+pub fn anim_set_clock((() -> Double)?) -> Unit
+
+pub fn anim_set_host_clock(Bool) -> Unit
+
+pub fn anim_set_lag_smoothing(Double, Double) -> Unit
+
+pub fn anim_set_reduced_motion(Bool) -> Unit
+
+pub fn anim_set_time_scale(Double) -> Unit
+
+pub fn anim_set_wake((() -> Unit)?) -> Unit
+
+pub fn anim_tick(Double) -> Bool
+
+pub fn area_close(Node) -> Bool
+
+pub fn area_dock(Node, Node, Dock, factor? : Double) -> Bool
+
+pub fn area_info(Event) -> AreaInfo?
+
+pub fn area_join(Node, Node) -> Bool
+
+pub fn area_split(Node, ScreenAxis, factor? : Double) -> Node?
+
+pub fn area_swap(Node, Node) -> Bool
+
+pub fn canvas_add_item(Node, CanvasItem) -> Unit
+
+pub fn canvas_count(Node) -> Int32
+
+pub fn canvas_delete(Node, Int32) -> Unit
+
+pub fn canvas_put_item(Node, Int32, CanvasItem) -> Unit
+
+pub fn canvas_raise(Node, Int32, Bool) -> Unit
+
+pub fn canvas_set_item(Node, CanvasItem) -> Unit
+
+pub fn canvas_truncate(Node, Int32) -> Unit
+
+pub fn close_popups(Context) -> Unit
+
+pub fn context_menu(Context, Int32, Int32, Int32) -> Bool
+
+pub fn curve_count(Node, Int32) -> Int32
+
+pub fn curve_evaluate(Node, Int32, Double) -> Double
+
+pub fn curve_get(Node, Int32, Int32) -> (Double, Double)?
+
+pub fn curve_set(Node, Int32, Array[(Double, Double)]) -> Unit
+
+pub fn custom_data(Node) -> UInt64
+
+pub fn custom_detach(Node) -> Unit
+
+pub fn custom_has_focus(Node) -> Bool
+
+pub fn custom_request_frame(Node, Int32) -> Unit
+
+pub fn custom_set_cursor(Node, Cursor) -> Unit
+
+pub fn custom_set_touch(Node, TouchMode) -> Unit
+
+pub fn eval_number(String) -> Double?
+
+pub fn file_dialog(String, FileDialogMode, dir? : String, file? : String, filters? : Array[String], multiple? : Bool) -> Array[String]
+
+pub fn font_size_points() -> Double
+
+pub fn frame_grid_weight(Node, Int32, Int32, Double, Bool) -> Unit
+
+pub fn gpu_adapter() -> GpuAdapter
+
+pub fn gpu_api() -> GpuApi
+
+pub fn gpu_default() -> Bool
+
+pub fn gpu_set_adapter(GpuAdapter) -> Unit
+
+pub fn gpu_set_api(GpuApi) -> Unit
+
+pub fn gpu_set_default(Bool) -> Unit
+
+pub fn gpu_set_slug(Bool) -> Unit
+
+pub fn gpu_slug() -> Bool
+
+pub fn gridview_set_colors(Node, Array[Rgba]) -> Unit
+
+pub fn histogram_set(Node, FixedArray[Float], Int32) -> Unit
+
+pub fn icon_count() -> Int32
+
+pub fn icon_id(String) -> Int32
+
+pub fn icon_list_count() -> Int32
+
+pub fn icon_list_name(Int32) -> String?
+
+pub fn icon_name(Int32) -> String?
+
+pub fn image_clear_cache() -> Unit
+
+pub fn image_exit() -> Unit
+
+pub fn image_forget(UInt64) -> Unit
+
+pub fn image_format_name(Int32) -> String?
+
+pub fn image_info(String) -> ImageInfo?
+
+pub fn image_poll() -> Int32
+
+pub fn image_prefetch(String, Int32, Int32, fit? : Fit) -> Unit
+
+pub fn image_probe(Bytes) -> ImageInfo?
+
+pub fn image_probe_file(String) -> ImageInfo?
+
+pub fn image_set_budget(UInt64) -> Unit
+
+pub fn image_set_notify((() -> Unit)?) -> Unit
+
+pub fn image_set_threads(Int32) -> Unit
+
+pub fn image_stats() -> ImageStats
+
+pub fn inertia_default(Double) -> Inertia
+
+pub fn link_fields(Array[Node]) -> Unit
+
+pub fn menu_row_count(Node) -> Int32
+
+pub fn menu_row_rect(Node, Int32) -> Rect?
+
+pub fn menu_row_text(Node, Int32) -> String?
+
+pub fn menubutton_set_items(Node, Array[MenuItem]) -> Unit
+
+pub fn motion_clamp_repeat(Double) -> Int32
+
+pub fn motion_vars_default() -> MotionVars
+
+pub fn motion_vars_motion_defaults(Int32, Bool) -> (Double, Ease)
+
+pub fn new_area_node(String) -> Node?
+
+pub fn notify(String, String, icon? : String) -> Int32
+
+pub fn open_menu(Context, Node?, Array[MenuItem], title? : String, at_x? : Int32, at_y? : Int32) -> Unit
+
+pub fn open_pie(Context, Array[MenuItem], title? : String, at_x? : Int32, at_y? : Int32) -> Unit
+
+pub fn picker_part(Node, String) -> Node?
+
+pub fn pixmap_read(Bytes, Int32, Int32, Int32, Int32, Int32) -> Bytes?
+
+pub fn popup(Context, Int32) -> Node?
+
+pub fn popup_count(Context) -> Int32
+
+pub fn popup_owner(Context, Int32) -> Node?
+
+pub fn pump() -> Int32
+
+pub fn quit() -> Unit
+
+pub fn ramp_active(Node) -> Int32
+
+pub fn ramp_count(Node) -> Int32
+
+pub fn ramp_evaluate(Node, Double) -> Rgba
+
+pub fn ramp_get(Node, Int32) -> (Double, Rgba)?
+
+pub fn ramp_set(Node, Array[(Double, Rgba)]) -> Unit
+
+pub fn ramp_set_active_color(Node, Rgba) -> Unit
+
+pub fn raster_view_size() -> Int32
+
+pub fn recent_searches_clear() -> Unit
+
+pub fn recent_searches_enable(Bool) -> Unit
+
+pub fn recent_searches_load(String) -> Unit
+
+pub fn recent_searches_save(String) -> Unit
+
+pub fn require_version(Int32, Int32, Int32) -> Result[Unit, String]
+
+pub fn run_event_loop() -> Unit
+
+pub fn scale() -> Double
+
+pub fn screen_layout(Node) -> String?
+
+pub fn set_animations(Bool) -> Unit
+
+pub fn set_font(String) -> Unit
+
+pub fn set_font_size(Double) -> Unit
+
+pub fn set_keep_alive(Bool) -> Unit
+
+pub fn set_scale(Double) -> Unit
+
+pub fn set_screen_layout(Node, String) -> Bool
+
+pub fn set_stop_check((() -> Bool)?) -> Unit
+
+pub fn set_text_shadow(Bool) -> Unit
+
+pub fn set_theme(String) -> Bool
+
+pub fn shell_add_recent(String) -> Bool
+
+pub fn shell_features() -> ShellFeatures
+
+pub fn shell_set_app_id(String) -> Unit
+
+pub fn shell_set_callbacks(ShellCallbacks?) -> Unit
+
+pub fn spring_bounce(Double, Double) -> Spring
+
+pub fn spring_default() -> Spring
+
+pub fn spring_duration(Double, Double, velocity? : Double, mass? : Double) -> Spring
+
+pub fn spring_settle(Spring, Double, Double) -> Double
+
+pub fn stagger(Stagger, Int32) -> Array[Double]
+
+pub fn text_add_font(String, Int32, Bytes) -> Bool
+
+pub fn text_default_font() -> Bytes?
+
+pub fn text_font_dir(Int32) -> String?
+
+pub fn text_generation() -> Int32
+
+pub fn text_measure(String, family? : String, size? : Double, flags? : Int32) -> Double
+
+pub fn text_native() -> Bool
+
+pub fn text_prepare(String, family? : String, size? : Double, flags? : Int32) -> (TextRun, Double)?
+
+pub fn text_rescan_fonts() -> Unit
+
+pub fn text_run_mask(TextRun) -> (Bytes, Int32, Int32, Int32, Int32)?
+
+pub fn text_shadow() -> Bool
+
+pub fn text_sync() -> Unit
+
+pub fn text_vmetrics(family? : String, flags? : Int32) -> TextMetrics?
+
+pub fn text_width(String) -> Double
+
+pub fn textarea_caret(Node) -> Int32
+
+pub fn textarea_delete(Node, Int32, Int32) -> Unit
+
+pub fn textarea_index_at(Node, Int32, Int32) -> Int32
+
+pub fn textarea_insert(Node, Int32, String) -> Unit
+
+pub fn textarea_pos(Node, Int32) -> TextPos
+
+pub fn textarea_see(Node, Int32) -> Unit
+
+pub fn textarea_selection(Node) -> (Int32, Int32)?
+
+pub fn textarea_set_caret(Node, Int32) -> Unit
+
+pub fn textarea_set_selection(Node, Int32, Int32) -> Unit
+
+pub fn textarea_set_spans(Node, Array[TextSpan]) -> Unit
+
+pub fn theme_at(Int32) -> String?
+
+pub fn theme_color(String) -> Rgba?
+
+pub fn theme_count() -> Int32
+
+pub fn theme_error() -> String?
+
+pub fn theme_generation() -> Int32
+
+pub fn theme_ignored() -> Int32
+
+pub fn theme_load_file(String) -> Result[Int32, String]
+
+pub fn theme_load_json(String) -> Result[Int32, String]
+
+pub fn theme_mode() -> String?
+
+pub fn theme_name() -> String?
+
+pub fn theme_names() -> Array[String]
+
+pub fn theme_num(String) -> Double?
+
+pub fn theme_set_color(String, Rgba) -> Bool
+
+pub fn theme_set_num(String, Double) -> Bool
+
+pub fn timeline(vars? : MotionVars, on? : (Motion, Int32) -> Unit) -> Motion?
+
+pub fn timeline_add(Motion, Motion, position? : String) -> Double
+
+pub fn timeline_call(Motion, (Motion, Int32) -> Unit, String) -> Double
+
+pub fn timeline_label(Motion, String, position? : String) -> Double
+
+pub fn timeline_label_time(Motion, String) -> Double
+
+pub fn tree_row(Node, Int32) -> TreeItem?
+
+pub fn tree_row_count(Node) -> Int32
+
+pub fn tree_row_rect(Node, Int32) -> Rect?
+
+pub fn tree_select(Node, TreeItem?) -> Unit
+
+pub fn tree_selected(Node) -> TreeItem?
+
+pub fn tree_set_roots(Node, Array[TreeItem]) -> Unit
+
+pub fn tree_set_row_icon(Node, ((RowIcon) -> Unit)?) -> Unit
+
+pub fn tween(Node, Array[Track], vars? : MotionVars, on? : (Motion, Int32) -> Unit) -> Motion?
+
+pub fn unit() -> Int32
+
+pub fn utf8_byte_len(String) -> Int32
+
+pub fn version() -> Int32
+
+pub fn version_string() -> String
+
+pub fn video_backends() -> String?
+
+pub fn wake() -> Unit
+
+pub fn wake_init((() -> Int32)?) -> Int32
+
+pub fn window_supported() -> Bool
+
+// Errors
+
+// Types and methods
+pub(all) struct A11yNode {
+  id : UInt64
+  parent : Int32
+  role : Int32
+  level : Int32
+  flags : Int32
+  name : String
+  description : String
+  value : String
+  x : Double
+  y : Double
+  w : Double
+  h : Double
+  num : Double
+  min : Double
+  max : Double
+  step : Double
+  widget : Node?
+}
+pub fn A11yNode::new(id? : UInt64, parent? : Int32, role? : Int32, name? : String) -> Self
+pub fn A11yNode::with_description(Self, String) -> Self
+pub fn A11yNode::with_flags(Self, Int32) -> Self
+pub fn A11yNode::with_level(Self, Int32) -> Self
+pub fn A11yNode::with_numeric(Self, Double, Double, Double, Double) -> Self
+pub fn A11yNode::with_rect(Self, Double, Double, Double, Double) -> Self
+pub fn A11yNode::with_value(Self, String) -> Self
+pub fn A11yNode::with_widget(Self, Node) -> Self
+
+pub(all) struct A11yRequest {
+  id : UInt64
+  action : Int32
+  num : Double
+  text : String
+}
+pub fn A11yRequest::new(UInt64, Int32, num? : Double, text? : String) -> Self
+
+pub struct AnimFrames {
+  // private fields
+}
+pub fn AnimFrames::free(Self) -> Bool
+pub fn AnimFrames::info(Self) -> (Int32, Int32, Int32, Int32)
+pub fn AnimFrames::next(Self) -> (ImBuf, Int32)?
+pub fn AnimFrames::open(Bytes, max_w? : Int32, max_h? : Int32) -> Self?
+pub fn AnimFrames::raw(Self) -> @bui.AnimFrames
+
+pub(all) enum AreaEvent {
+  New
+  Close
+  Window
+  Other(Int32)
+}
+pub fn AreaEvent::from_int(Int32) -> Self
+pub fn AreaEvent::to_int(Self) -> Int32
+
+pub(all) struct AreaInfo {
+  index : Int32
+  event : AreaEvent
+}
+
+pub(all) struct CanvasItem {
+  mut kind : ItemKind
+  mut id : Int32
+  mut coords : Array[Double]
+  mut fill : Rgba
+  mut outline : Rgba
+  mut width : Double
+  mut radius : Double
+  mut size : Double
+  mut start : Double
+  mut extent : Double
+  mut text : String?
+  mut anchor : Int32
+  mut rgba : Bytes?
+  mut iw : Int32
+  mut ih : Int32
+  mut hidden : Bool
+  mut text_flags : Int32
+  mut clip : Rect?
+  mut family : String?
+  mut src : String?
+  mut fit : Fit
+  mut frame : Int32
+  mut no_hit : Bool
+  mut effect : Int32
+  mut effect_inputs : Array[Int32]
+  mut effect_floats : Array[Double]
+  mut fade : Double
+  mut effect_target : Int32
+  mut imbuf : ImBuf?
+  mut video : Video?
+}
+pub fn CanvasItem::arc(Int32, Double, Double, Double, Double, Double, Double, fill? : Rgba, outline? : Rgba, width? : Double) -> Self
+pub fn CanvasItem::effect(Int32, Double, Double, Double, Double, Int32, inputs? : Array[Int32], floats? : Array[Double], fallback? : ImageSource, fade? : Double, no_hit? : Bool) -> Self
+pub fn CanvasItem::image(Int32, Double, Double, Double, Double, ImageSource, fit? : Fit, frame? : Int32, fade? : Double, no_hit? : Bool) -> Self
+pub fn CanvasItem::line(Int32, Array[(Double, Double)], color? : Rgba, width? : Double) -> Self
+pub fn CanvasItem::oval(Int32, Double, Double, Double, Double, fill? : Rgba, outline? : Rgba, width? : Double) -> Self
+pub fn CanvasItem::pass(Int32, Double, Double, Double, Double, Int32, effect? : Int32, inputs? : Array[Int32], floats? : Array[Double], fill? : Rgba) -> Self
+pub fn CanvasItem::polygon(Int32, Array[(Double, Double)], fill? : Rgba, outline? : Rgba, width? : Double) -> Self
+pub fn CanvasItem::rect(Int32, Double, Double, Double, Double, fill? : Rgba, outline? : Rgba, width? : Double, radius? : Double) -> Self
+pub fn CanvasItem::round_rect(Int32, Double, Double, Double, Double, Double, fill? : Rgba, outline? : Rgba, width? : Double) -> Self
+pub fn CanvasItem::shadow(Int32, Rect, Rect, Double, Double, Double, Rgba) -> Self
+pub fn CanvasItem::text(Int32, String, Double, Double, color? : Rgba, anchor? : Int32, size? : Double, flags? : Int32, family? : String) -> Self
+
+pub(all) struct Clip {
+  x0 : Double
+  y0 : Double
+  x1 : Double
+  y1 : Double
+}
+pub fn Clip::new(Double, Double, Double, Double) -> Self
+
+pub struct Context {
+  // private fields
+}
+pub fn Context::animating(Self) -> Bool
+pub fn Context::bind(Self, String, Int32) -> Unit
+pub fn Context::button(Self, Int32, Int32, Int32, Bool, Int32) -> Bool
+pub fn Context::cancel(Self, Int32) -> Bool
+pub fn Context::clipboard_get(Self) -> String?
+pub fn Context::clipboard_set(Self, String) -> Unit
+pub fn Context::close_popups(Self) -> Unit
+pub fn Context::configure(Self, Int32, Int32) -> Bool
+pub fn Context::context_menu(Self, Int32, Int32, Int32) -> Bool
+pub fn Context::cursor(Self) -> Cursor
+pub fn Context::focus(Self) -> Node?
+pub fn Context::focus_node(Self, Node?) -> Unit
+pub fn Context::free(Self) -> Bool
+pub fn Context::hit_at(Self, Int32, Int32) -> Node?
+pub fn Context::host_data(Self) -> UInt64
+pub fn Context::hover(Self) -> Node?
+pub fn Context::ime_composing(Self) -> Bool
+pub fn Context::ime_event(Self, Int32, ImeEvent) -> Bool
+pub fn Context::ime_state(Self) -> (ImeState, Bool)
+pub fn Context::key(Self, String, String, Int32) -> Bool
+pub fn Context::key_release(Self, String, Int32) -> Bool
+pub fn Context::key_taken(Self) -> Unit
+pub fn Context::magnify(Self, Int32, Int32, Double, Int32) -> Bool
+pub fn Context::modal_active(Self) -> Bool
+pub fn Context::motion(Self, Int32, Int32, Int32) -> Bool
+pub fn Context::needs_render(Self) -> Bool
+pub fn Context::new(Node) -> Self
+pub fn Context::popup(Self, Int32) -> Node?
+pub fn Context::popup_count(Self) -> Int32
+pub fn Context::popup_owner(Self, Int32) -> Node?
+pub fn Context::press(Self, Int32, Int32, Int32) -> Bool
+pub fn Context::raw(Self) -> @bui.Context
+pub fn Context::redo(Self) -> Bool
+pub fn Context::release(Self, Int32, Int32, Int32) -> Bool
+pub fn Context::render(Self, Raster, Int32, Int32, full? : Bool) -> Int32
+pub fn Context::root(Self) -> Node?
+pub fn Context::rotate(Self, Int32, Int32, Double, Int32) -> Bool
+pub fn Context::scroll(Self, Int32, Int32, Double, Double, Int32) -> Bool
+pub fn Context::scroll_phase(Self, Int32) -> Unit
+pub fn Context::scroll_px(Self, Int32, Int32, Double, Double, Int32) -> Bool
+pub fn Context::set_header(Self, Node?) -> Unit
+pub fn Context::set_host(Self, Host?) -> Unit
+pub fn Context::set_pointer(Self, Int32, Int32) -> Unit
+pub fn Context::set_user(Self, Int32) -> Unit
+pub fn Context::timer(Self, Int32) -> Unit
+pub fn Context::tooltip_visible(Self) -> Bool
+pub fn Context::touch(Self, Int32, Int32, Double, Double, Double, Int32) -> Bool
+pub fn Context::undo(Self) -> Bool
+pub fn Context::undo_depth(Self) -> (Int32, Int32)
+pub fn Context::user(Self) -> Int32
+pub fn Context::wheel(Self, Int32, Int32, Int32, Int32) -> Bool
+
+pub(all) enum Cursor {
+  Arrow
+  HResize
+  VResize
+  IBeam
+  Crosshair
+  Hand
+  Move
+  Hidden
+  ResizeNESW
+  ResizeNWSE
+  NotAllowed
+  Wait
+  Progress
+}
+pub fn Cursor::from_int(Int32) -> Self
+pub fn Cursor::to_int(Self) -> Int32
+
+pub struct CustomClass {
+  // private fields
+}
+pub fn CustomClass::attach(Self, Node) -> Bool
+pub fn CustomClass::new(event? : (CustomEvent) -> Bool, frame? : () -> Unit, draw? : (Raster, Rect) -> Unit, free? : () -> Unit, natural? : Size) -> Self
+
+pub(all) struct CustomEvent {
+  kind : CustomEventKind
+  x : Double
+  y : Double
+  button : Int32
+  mods : Int32
+  clicks : Int32
+  wheel_x : Double
+  wheel_y : Double
+  text : String
+  keysym : String
+  touch_id : Int32
+  touch_phase : Int32
+  magnify : Double
+  rotate : Double
+}
+
+pub(all) enum CustomEventKind {
+  Press
+  Release
+  Motion
+  Leave
+  Wheel
+  Key
+  KeyUp
+  Focus
+  Blur
+  Touch
+  Magnify
+  Rotate
+  Unknown(Int32)
+}
+pub fn CustomEventKind::from_int(Int32) -> Self
+pub fn CustomEventKind::to_int(Self) -> Int32
+
+pub(all) enum Dock {
+  Left
+  Right
+  Top
+  Bottom
+  Center
+}
+pub fn Dock::from_int(Int32) -> Self
+pub fn Dock::to_int(Self) -> Int32
+
+pub(all) struct Ease {
+  kind : Int32
+  mode : Int32
+  table : Int32
+  p0 : Double
+  p1 : Double
+  p2 : Double
+  p3 : Double
+}
+pub fn Ease::bezier(Double, Double, Double, Double) -> Self
+pub fn Ease::eval(Self, Double) -> Double
+pub fn Ease::linear() -> Self
+pub fn Ease::new(kind? : Int32, mode? : Int32, table? : Int32, p0? : Double, p1? : Double, p2? : Double, p3? : Double) -> Self
+pub fn Ease::parse(String) -> Self?
+pub fn Ease::path(String) -> Self?
+pub fn Ease::points(Array[(Double, Double)]) -> Self?
+pub fn Ease::register(String, Self) -> Bool
+
+pub struct Effect {
+  // private fields
+}
+pub fn Effect::error(Self) -> String?
+pub fn Effect::free(Self) -> Unit
+pub fn Effect::id(Self) -> Int32
+pub fn Effect::new(String, String, inputs? : Int32, floats? : Int32) -> Result[Self, String]
+
+pub(all) struct Event {
+  node : Node
+  kind : EventKind
+  ref : EventRef
+  a : Double
+  b : Double
+}
+pub fn Event::a11y(Self) -> A11yRequest?
+pub fn Event::area_info(Self) -> AreaInfo?
+pub fn Event::decode(@bui.Node, Int32, UInt64, Double, Double) -> Self
+pub fn Event::from_touch(Self) -> Bool
+pub fn Event::gesture(Self) -> GestureInfo?
+pub fn Event::key(Self) -> KeyInfo?
+pub fn Event::scroll(Self) -> ScrollInfo?
+pub fn Event::text(Self) -> String?
+pub fn Event::token(Self) -> Int32?
+
+pub(all) enum EventKind {
+  Change
+  Click
+  Call
+  Rename
+  Activate
+  Toggle
+  Browse
+  Press
+  Release
+  Double
+  Motion
+  Enter
+  Leave
+  Key
+  Wheel
+  Submit
+  View
+  Scroll
+  Configure
+  KeyRelease
+  Area
+  Move
+  Resize
+  A11yTree
+  A11yAction
+  Gesture
+  Unknown(Int32)
+}
+pub fn EventKind::from_int(Int32) -> Self
+pub fn EventKind::to_int(Self) -> Int32
+
+pub(all) enum EventRef {
+  RefNone
+  RefText(String)
+  Token(Int32)
+  RefGesture(GestureInfo)
+  RefA11y(A11yRequest)
+  Raw(UInt64)
+}
+
+pub(all) enum FileDialogMode {
+  Open
+  Save
+  Directory
+}
+pub fn FileDialogMode::from_int(Int32) -> Self
+pub fn FileDialogMode::to_int(Self) -> Int32
+
+pub(all) enum Fit {
+  Fill
+  Contain
+  Cover
+  None
+  ScaleDown
+}
+pub fn Fit::from_int(Int32) -> Self
+pub fn Fit::to_int(Self) -> Int32
+
+pub(all) enum GeomManager {
+  None
+  Pack
+  Grid
+  Place
+}
+pub fn GeomManager::from_int(Int32) -> Self
+pub fn GeomManager::to_int(Self) -> Int32
+
+pub(all) struct GestureInfo {
+  mods : Int32
+  kind : Int32
+  x : Double
+  y : Double
+}
+
+pub(all) enum GpuAdapter {
+  Default
+  HighPerformance
+}
+pub fn GpuAdapter::from_int(Int32) -> Self
+pub fn GpuAdapter::to_int(Self) -> Int32
+
+pub(all) enum GpuApi {
+  Default
+  D3D11
+  D3D12
+  OpenGL
+}
+pub fn GpuApi::from_int(Int32) -> Self
+pub fn GpuApi::to_int(Self) -> Int32
+
+pub struct GpuSink {
+  // private fields
+}
+pub fn GpuSink::raw(Self) -> @bui.GpuSink
+
+pub struct Host {
+  // private fields
+}
+pub fn Host::new(request? : () -> Unit, set_cursor? : (Cursor) -> Unit, warp? : (Int32, Int32) -> Unit, clipboard_get? : () -> String?, clipboard_set? : (String) -> Unit, schedule? : (Int32, Int32) -> Unit, emit? : (Event) -> Unit) -> Self
+
+pub struct ImBuf {
+  // private fields
+}
+pub fn ImBuf::decode(Bytes, max_w? : Int32, max_h? : Int32) -> Self?
+pub fn ImBuf::decode_frame(Bytes, Int32, max_w? : Int32, max_h? : Int32) -> Self?
+pub fn ImBuf::delay(Self, Int32) -> Int32
+pub fn ImBuf::format(Self) -> Int32
+pub fn ImBuf::frames(Self) -> Int32
+pub fn ImBuf::free(Self) -> Bool
+pub fn ImBuf::from_argb(Bytes, Int32, Int32) -> Self?
+pub fn ImBuf::from_rgba(Bytes, Int32, Int32, stride? : Int32) -> Self?
+pub fn ImBuf::load(String, max_w? : Int32, max_h? : Int32) -> Self?
+pub fn ImBuf::loops(Self) -> Int32
+pub fn ImBuf::pixels(Self, Int32) -> Bytes?
+pub fn ImBuf::raw(Self) -> @bui.ImBuf
+pub fn ImBuf::rgba(Self, Int32) -> Bytes?
+pub fn ImBuf::size(Self) -> (Int32, Int32)
+pub fn ImBuf::texture(Self, Int32) -> Int32
+pub fn ImBuf::texture_update(Self, Int32, Int32) -> Bool
+
+pub(all) struct ImageInfo {
+  format : Int32
+  width : Int32
+  height : Int32
+  frames : Int32
+  flags : Int32
+}
+
+pub(all) enum ImageSource {
+  Pixels(Bytes, Int32, Int32)
+  ImBuf(ImBuf)
+  Source(String, Fit)
+  Video(Video)
+}
+
+pub(all) struct ImageStats {
+  budget : UInt64
+  bytes : UInt64
+  entries : Int32
+  pending : Int32
+  decoded : Int32
+  failed : Int32
+  evicted : Int32
+  cancelled : Int32
+  decode_ms : Double
+}
+
+pub(all) struct ImeEvent {
+  result : String
+  composite : String
+  cursor_pos : Int32
+  sel_start : Int32
+  sel_end : Int32
+}
+pub fn ImeEvent::new(result? : String, composite? : String, cursor_pos? : Int32, sel_start? : Int32, sel_end? : Int32) -> Self
+
+pub(all) struct ImeState {
+  enabled : Bool
+  restart : Bool
+  x : Int32
+  y : Int32
+}
+
+pub(all) struct Inertia {
+  velocity : Double
+  power : Double
+  time_constant : Double
+  min : Double
+  max : Double
+  bounce_stiffness : Double
+  bounce_damping : Double
+  rest_delta : Double
+}
+pub fn Inertia::new(velocity? : Double, power? : Double, time_constant? : Double, min? : Double, max? : Double, bounce_stiffness? : Double, bounce_damping? : Double, rest_delta? : Double) -> Self
+
+pub(all) enum ItemKind {
+  Rect
+  Oval
+  Line
+  Polygon
+  Text
+  Arc
+  Image
+  RoundRect
+  Effect
+  Pass
+  Shadow
+}
+pub fn ItemKind::from_int(Int32) -> Self
+pub fn ItemKind::to_int(Self) -> Int32
+
+pub(all) struct KeyInfo {
+  text : String
+  keysym : String
+}
+
+pub(all) struct MenuItem {
+  text : String
+  icon : Int32
+  shortcut : String
+  checked : Int32
+  enabled : Bool
+  token : Int32
+  sub : Array[MenuItem]
+}
+pub fn MenuItem::check(String, Bool, token? : Int32, enabled? : Bool, icon? : Int32, shortcut? : String) -> Self
+pub fn MenuItem::new(String, icon? : Int32, shortcut? : String, checked? : Int32, enabled? : Bool, token? : Int32, sub? : Array[Self]) -> Self
+pub fn MenuItem::separator() -> Self
+
+pub struct Motion {
+  // private fields
+}
+pub fn Motion::complete(Self) -> Unit
+pub fn Motion::duration(Self) -> Double
+pub fn Motion::is_active(Self) -> Bool
+pub fn Motion::is_owned(Self) -> Bool
+pub fn Motion::kill(Self) -> Unit
+pub fn Motion::pause(Self) -> Unit
+pub fn Motion::paused(Self) -> Bool
+pub fn Motion::play(Self) -> Unit
+pub fn Motion::progress(Self) -> Double
+pub fn Motion::raw(Self) -> @bui.Motion
+pub fn Motion::release(Self) -> Bool
+pub fn Motion::restart(Self) -> Unit
+pub fn Motion::resume(Self) -> Unit
+pub fn Motion::retain(Self) -> Unit
+pub fn Motion::reverse(Self) -> Unit
+pub fn Motion::reversed(Self) -> Bool
+pub fn Motion::seek(Self, Double) -> Bool
+pub fn Motion::set_progress(Self, Double) -> Bool
+pub fn Motion::set_time_scale(Self, Double) -> Bool
+pub fn Motion::set_total_progress(Self, Double) -> Bool
+pub fn Motion::time(Self) -> Double
+pub fn Motion::time_scale(Self) -> Double
+pub fn Motion::total_duration(Self) -> Double
+pub fn Motion::total_time(Self) -> Double
+pub fn Motion::velocity(Self, Int32) -> Double
+
+pub(all) enum MotionKind {
+  Tween
+  Spring
+  Inertia
+}
+pub fn MotionKind::from_int(Int32) -> Self
+pub fn MotionKind::to_int(Self) -> Int32
+
+pub(all) struct MotionVars {
+  duration : Double
+  delay : Double
+  repeat : Int32
+  repeat_delay : Double
+  yoyo : Bool
+  time_scale : Double
+  paused : Bool
+  reversed : Bool
+  ease : Ease
+  kind : MotionKind
+  spring : Spring
+  inertia : Inertia
+  overwrite : Int32
+  immediate : Bool
+  events : Int32
+}
+pub fn MotionVars::check(Self) -> Self?
+pub fn MotionVars::new(duration? : Double, delay? : Double, repeat? : Int32, repeat_delay? : Double, yoyo? : Bool, time_scale? : Double, paused? : Bool, reversed? : Bool, ease? : Ease, kind? : MotionKind, spring? : Spring, inertia? : Inertia, overwrite? : Int32, immediate? : Bool, events? : Int32) -> Self
+
+pub struct Node {
+  // private fields
+}
+pub fn Node::add(Self, Self) -> Bool
+pub fn Node::child(Self, Int32) -> Self?
+pub fn Node::child_count(Self) -> Int32
+pub fn Node::clear_marks(Self) -> Unit
+pub fn Node::context(Self) -> Context?
+pub fn Node::free(Self) -> Bool
+pub fn Node::geom_get(Self, String) -> Double
+pub fn Node::geom_manager(Self) -> GeomManager
+pub fn Node::geom_set(Self, String, Double) -> Unit
+pub fn Node::geom_set_manager(Self, GeomManager) -> Unit
+pub fn Node::get_color(Self, String) -> Rgba?
+pub fn Node::get_num(Self, String) -> Double
+pub fn Node::get_str(Self, String) -> String?
+pub fn Node::insert(Self, Self, Int32) -> Bool
+pub fn Node::invalidate(Self) -> Unit
+pub fn Node::kind(Self) -> String
+pub fn Node::move(Self, Self, Int32) -> Bool
+pub fn Node::natural(Self) -> Size
+pub fn Node::new(NodeKind) -> Self?
+pub fn Node::new_raw(String) -> Self?
+pub fn Node::parent(Self) -> Self?
+pub fn Node::raw(Self) -> @bui.Node
+pub fn Node::rect(Self) -> Rect
+pub fn Node::relayout(Self) -> Unit
+pub fn Node::remove(Self, Self) -> Unit
+pub fn Node::set_color(Self, String, Rgba) -> Bool
+pub fn Node::set_image(Self, Bytes, Int32, Int32) -> Unit
+pub fn Node::set_image_frame(Self, Int32) -> Unit
+pub fn Node::set_image_source(Self, String, fit? : Fit) -> Unit
+pub fn Node::set_imbuf(Self, ImBuf) -> Unit
+pub fn Node::set_num(Self, String, Double) -> Bool
+pub fn Node::set_str(Self, String, String) -> Bool
+pub fn Node::set_strs(Self, String, Array[String]) -> Bool
+pub fn Node::set_value(Self, Double) -> Bool
+pub fn Node::set_video(Self, Video, fit? : Fit) -> Unit
+pub fn Node::strs(Self, String) -> Array[String]
+pub fn Node::strs_count(Self, String) -> Int32
+pub fn Node::strs_get(Self, String, Int32) -> String?
+
+pub(all) enum NodeKind {
+  Frame
+  Column
+  Row
+  Grid
+  Box
+  Panel
+  Tabs
+  Sidetabs
+  Scroll
+  Scrollbar
+  Label
+  Separator
+  Progress
+  Button
+  Toggle
+  Checkbox
+  Radio
+  Decorator
+  Text
+  Search
+  Hotkey
+  Number
+  Slider
+  Dropdown
+  Enum
+  Swatch
+  Popover
+  Menubutton
+  Menubar
+  List
+  Tree
+  Gridview
+  Canvas
+  Textarea
+  Image
+  Ramp
+  Curve
+  Normal
+  Histogram
+  Custom
+  Screen
+  Area
+  Sidebar
+  Filebrowser
+  Split
+  Menu
+  Pie
+  Raw(String)
+}
+pub fn NodeKind::to_name(Self) -> String
+
+pub(all) struct ParsedValue {
+  count : Int32
+  v0 : Double
+  v1 : Double
+  v2 : Double
+  v3 : Double
+  unit : Int32
+  rel : Int32
+}
+
+pub(all) struct Pos {
+  x : Int32
+  y : Int32
+}
+pub fn Pos::new(Int32, Int32) -> Self
+
+pub(all) enum ProgressState {
+  None
+  Normal
+  Indeterminate
+  Paused
+  Error
+}
+pub fn ProgressState::to_int(Self) -> Int32
+
+pub struct Raster {
+  // private fields
+}
+pub fn Raster::alpha(Self) -> Bool
+pub fn Raster::begin_frame(Self, Int32, Int32) -> Unit
+pub fn Raster::box_shadow(Self, Rect, Double, Double, Rgba, Rect, Double) -> Unit
+pub fn Raster::circle(Self, Double, Double, Double, Double, Rgba) -> Unit
+pub fn Raster::clear(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn Raster::damage(Self) -> Array[Rect]
+pub fn Raster::draw_widget(Self, WidgetDraw) -> Unit
+pub fn Raster::draw_widget_raw(Self, @bui.WidgetDraw) -> Unit
+pub fn Raster::effect(Self, Effect, Double, Double, Double, Double, inputs? : Array[Texture], floats? : Array[Double]) -> Bool
+pub fn Raster::effect_to(Self, Target, Effect, inputs? : Array[Texture], floats? : Array[Double]) -> Bool
+pub fn Raster::ellipse(Self, Double, Double, Double, Double, Double, Rgba) -> Unit
+pub fn Raster::end_frame(Self) -> Unit
+pub fn Raster::end_frame_region(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn Raster::fill_rect(Self, Double, Double, Double, Double, Rgba) -> Unit
+pub fn Raster::frame_rect(Self, Double, Double, Double, Double, Double, Rgba) -> Unit
+pub fn Raster::free(Self) -> Bool
+pub fn Raster::gpu_api(Self) -> GpuApi
+pub fn Raster::gpu_attach(Self, UInt64, wait? : Bool) -> Bool
+pub fn Raster::gpu_pending(Self) -> Bool
+pub fn Raster::gpu_poll(Self) -> Bool
+pub fn Raster::gpu_release(Self) -> Unit
+pub fn Raster::gradient(Self, Double, Double, Double, Double, Rgba, Rgba, Rgba, Rgba) -> Unit
+pub fn Raster::height(Self) -> Int32
+pub fn Raster::hsv_circle(Self, Double, Double, Double, Double) -> Unit
+pub fn Raster::image(Self, Double, Double, Double, Double, Bytes, Int32, Int32, src? : Rect, alpha? : Double, nearest? : Bool, key? : UInt64) -> Unit
+pub fn Raster::invalidate(Self) -> Unit
+pub fn Raster::is_gpu(Self) -> Bool
+pub fn Raster::line(Self, Double, Double, Double, Double, Double, Rgba) -> Unit
+pub fn Raster::mesh(Self, FixedArray[Float], FixedArray[Int32], FixedArray[Int32], Int32, nearest? : Bool, texture? : Int32, clip? : FixedArray[Float], ox? : Float, oy? : Float) -> Unit
+pub fn Raster::new(Int32, Int32) -> Self?
+pub fn Raster::pixels(Self) -> Bytes?
+pub fn Raster::points(Self, Array[(Double, Double)], Array[Rgba], Double) -> Unit
+pub fn Raster::polygon(Self, Array[(Double, Double)], Rgba) -> Unit
+pub fn Raster::present_native(Self, UInt64, full? : Bool) -> Bool
+pub fn Raster::raw(Self) -> @bui.Raster
+pub fn Raster::round_rect(Self, Double, Double, Double, Double, Double, Rgba) -> Unit
+pub fn Raster::set_alpha(Self, Bool) -> Unit
+pub fn Raster::set_clip(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn Raster::set_clip_none(Self) -> Unit
+pub fn Raster::set_font(Self, String, Int32) -> Unit
+pub fn Raster::shadow(Self, Double, Double, Double, Double, Double, Double, Double) -> Unit
+pub fn Raster::sink(Self) -> GpuSink?
+pub fn Raster::sphere(Self, Double, Double, Double, (Double, Double, Double), Rgba) -> Unit
+pub fn Raster::target_clear(Self, Target, Rgba) -> Bool
+pub fn Raster::text(Self, String, Double, Double, Double, Rgba, flags? : Int32, family? : String) -> Int32
+pub fn Raster::text_run(Self, Double, Double, TextRun, Rgba) -> Unit
+pub fn Raster::triangles(Self, Array[(Double, Double)], Array[Rgba]) -> Unit
+pub fn Raster::view(Self, Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn Raster::widget(Self, Double, Double, Double, Double, Double, Int32, inner_top? : Rgba, inner_bottom? : Rgba, outline? : Rgba, outline_width? : Double, emboss? : Rgba) -> Unit
+pub fn Raster::widget_base(Self, @bui.WidgetBase) -> Unit
+pub fn Raster::width(Self) -> Int32
+
+pub(all) struct Rect {
+  x : Int32
+  y : Int32
+  w : Int32
+  h : Int32
+}
+pub fn Rect::new(Int32, Int32, Int32, Int32) -> Self
+
+pub(all) struct RectF {
+  x : Double
+  y : Double
+  w : Double
+  h : Double
+}
+pub fn RectF::new(Double, Double, Double, Double) -> Self
+
+pub(all) struct Rgba {
+  r : Double
+  g : Double
+  b : Double
+  a : Double
+}
+pub fn Rgba::hex(String) -> Self?
+pub fn Rgba::new(Double, Double, Double, Double) -> Self
+pub fn Rgba::rgb(Double, Double, Double) -> Self
+pub fn Rgba::to_floats(Self) -> FixedArray[Float]
+
+pub(all) struct RowIcon {
+  part : RowIconPart
+  icon : Int32
+  cx : Double
+  cy : Double
+  size : Double
+  color : Rgba
+  selected : Bool
+  item : TreeItem?
+}
+
+pub(all) enum RowIconPart {
+  Disclosure
+  Item
+  Unknown(Int32)
+}
+pub fn RowIconPart::from_int(Int32) -> Self
+pub fn RowIconPart::to_int(Self) -> Int32
+
+pub(all) enum ScreenAxis {
+  Horizontal
+  Vertical
+}
+pub fn ScreenAxis::from_int(Int32) -> Self
+pub fn ScreenAxis::to_int(Self) -> Int32
+
+pub(all) struct ScrollInfo {
+  kind : ScrollKind
+  value : Double
+}
+
+pub(all) enum ScrollKind {
+  MoveTo
+  Units
+  Pages
+  Unknown(Int32)
+}
+pub fn ScrollKind::from_int(Int32) -> Self
+pub fn ScrollKind::to_int(Self) -> Int32
+
+pub(all) struct ShellCallbacks {
+  emit : (ShellEvent) -> Unit
+}
+pub fn ShellCallbacks::new((ShellEvent) -> Unit) -> Self
+
+pub(all) struct ShellEvent {
+  tray : Tray?
+  kind : EventKind
+  ref : UInt64
+  a : Double
+  b : Double
+}
+pub fn ShellEvent::notification_id(Self) -> Int32?
+pub fn ShellEvent::token(Self) -> Int32?
+
+pub(all) struct ShellFeatures {
+  raw : Int32
+}
+pub fn ShellFeatures::notify(Self) -> Bool
+pub fn ShellFeatures::progress(Self) -> Bool
+pub fn ShellFeatures::recent(Self) -> Bool
+pub fn ShellFeatures::to_int(Self) -> Int32
+pub fn ShellFeatures::tray(Self) -> Bool
+
+pub(all) struct Size {
+  w : Int32
+  h : Int32
+}
+pub fn Size::new(Int32, Int32) -> Self
+
+pub struct Sound {
+  // private fields
+}
+pub fn Sound::duration(Self) -> Double
+pub fn Sound::free(Self) -> Bool
+pub fn Sound::new(String) -> Self?
+pub fn Sound::pause(Self) -> Unit
+pub fn Sound::play(Self) -> Unit
+pub fn Sound::raw(Self) -> @bui.Sound
+pub fn Sound::seek(Self, Double) -> Unit
+pub fn Sound::set_volume(Self, Double) -> Unit
+pub fn Sound::state(Self) -> SoundState
+pub fn Sound::time(Self) -> Double
+pub fn Sound::volume(Self) -> Double
+
+pub(all) enum SoundState {
+  Loading
+  Playing
+  Paused
+  Ended
+  Error
+  NoOutput
+}
+pub fn SoundState::from_int(Int32) -> Self
+pub fn SoundState::to_int(Self) -> Int32
+
+pub(all) struct Spring {
+  stiffness : Double
+  damping : Double
+  mass : Double
+  velocity : Double
+  rest_delta : Double
+  rest_speed : Double
+}
+pub fn Spring::eval(Self, Double, Double, Double) -> (Double, Double)
+pub fn Spring::new(stiffness? : Double, damping? : Double, mass? : Double, velocity? : Double, rest_delta? : Double, rest_speed? : Double) -> Self
+
+pub(all) struct Stagger {
+  each : Double
+  amount : Double
+  from : String
+  from_index : Int32
+  grid_rows : Int32
+  grid_cols : Int32
+  axis : String
+  ease : Ease
+}
+pub fn Stagger::new(each? : Double, amount? : Double, from? : String, from_index? : Int32, grid_rows? : Int32, grid_cols? : Int32, axis? : String, ease? : Ease) -> Self
+
+pub struct Target {
+  // private fields
+}
+pub fn Target::as_texture(Self) -> Texture
+pub fn Target::free(Self) -> Unit
+pub fn Target::id(Self) -> Int32
+pub fn Target::new(Int32, Int32, format? : TargetFormat) -> Self?
+
+pub(all) enum TargetFormat {
+  Rgba8
+  Rgba16f
+  Rgba32f
+}
+pub fn TargetFormat::to_int(Self) -> Int32
+
+pub(all) struct TextMetrics {
+  ascent : Double
+  descent : Double
+  gap : Double
+}
+
+pub(all) struct TextPos {
+  x : Double
+  y : Double
+  h : Double
+}
+
+pub struct TextRun {
+  // private fields
+}
+pub fn TextRun::raw(Self) -> @bui.TextRun
+
+pub(all) struct TextSpan {
+  start : Int32
+  end : Int32
+  fg : Rgba?
+  bg : Rgba?
+}
+pub fn TextSpan::new(Int32, Int32, fg? : Rgba, bg? : Rgba) -> Self
+
+pub struct Texture {
+  // private fields
+}
+pub fn Texture::free(Self) -> Unit
+pub fn Texture::from_id(Int32) -> Self?
+pub fn Texture::id(Self) -> Int32
+pub fn Texture::new(Int32, Int32, rgba? : Bytes, pitch? : Int32) -> Self?
+pub fn Texture::size(Self) -> (Int32, Int32)?
+pub fn Texture::update(Self, Int32, Int32, Int32, Int32, Bytes, pitch? : Int32) -> Bool
+
+pub(all) enum TouchMode {
+  Scroll
+  Pointer
+  Raw
+}
+pub fn TouchMode::to_int(Self) -> Int32
+
+pub(all) struct Track {
+  prop : Int32
+  n : Int32
+  values : Array[Double]
+  from : Bool
+  unit : Int32
+  times : Array[Double]?
+  eases : Array[Ease]?
+  current : Array[Bool]?
+  rel : Array[Int32]?
+}
+pub fn Track::key_count(Self) -> Int32
+pub fn Track::new(String, Array[Double], n? : Int32, from? : Bool, unit? : Int32, times? : Array[Double], eases? : Array[Ease], current? : Array[Bool], rel? : Array[Int32]) -> Self
+pub fn Track::with_prop_id(Int32, Array[Double], n? : Int32, from? : Bool, unit? : Int32, times? : Array[Double], eases? : Array[Ease], current? : Array[Bool], rel? : Array[Int32]) -> Self
+
+pub struct Tray {
+  // private fields
+}
+pub fn Tray::free(Self) -> Bool
+pub fn Tray::new(icon? : String, tooltip? : String) -> Self?
+pub fn Tray::raw(Self) -> @bui.Tray
+pub fn Tray::set_icon(Self, String) -> Bool
+pub fn Tray::set_menu(Self, Array[MenuItem]) -> Bool
+pub fn Tray::set_tooltip(Self, String) -> Bool
+
+pub struct TreeItem {
+  // private fields
+}
+pub fn TreeItem::add(Self, Self) -> Unit
+pub fn TreeItem::child(Self, Int32) -> Self?
+pub fn TreeItem::child_count(Self) -> Int32
+pub fn TreeItem::clear(Self) -> Unit
+pub fn TreeItem::expanded(Self) -> Bool
+pub fn TreeItem::free(Self) -> Bool
+pub fn TreeItem::get(Self, String) -> Double
+pub fn TreeItem::icon(Self) -> Int32
+pub fn TreeItem::is_owned(Self) -> Bool
+pub fn TreeItem::label(Self) -> String?
+pub fn TreeItem::marked(Self) -> Bool
+pub fn TreeItem::new(String, icon? : Int32) -> Self?
+pub fn TreeItem::parent(Self) -> Self?
+pub fn TreeItem::raw(Self) -> @bui.TreeItem
+pub fn TreeItem::set(Self, String, Double) -> Unit
+pub fn TreeItem::set_expanded(Self, Bool) -> Unit
+pub fn TreeItem::set_icon(Self, Int32) -> Unit
+pub fn TreeItem::set_label(Self, String) -> Unit
+pub fn TreeItem::set_marked(Self, Bool) -> Unit
+pub fn TreeItem::set_values(Self, Array[String]) -> Unit
+
+pub struct Video {
+  // private fields
+}
+pub fn Video::audio_effects(Self) -> Bool
+pub fn Video::duration(Self) -> Double
+pub fn Video::free(Self) -> Bool
+pub fn Video::has_audio(Self) -> Bool
+pub fn Video::muted(Self) -> Bool
+pub fn Video::new(String) -> Self?
+pub fn Video::pause(Self) -> Unit
+pub fn Video::play(Self) -> Unit
+pub fn Video::raw(Self) -> @bui.Video
+pub fn Video::seek(Self, Double) -> Unit
+pub fn Video::set_audio_effects(Self, Bool) -> Unit
+pub fn Video::set_controls(Self, Bool) -> Unit
+pub fn Video::set_listener(Self, ((VideoState) -> Unit)?) -> Unit
+pub fn Video::set_loop(Self, Bool) -> Unit
+pub fn Video::set_muted(Self, Bool) -> Unit
+pub fn Video::set_poster(Self, String) -> Unit
+pub fn Video::set_rate(Self, Double) -> Unit
+pub fn Video::set_volume(Self, Double) -> Unit
+pub fn Video::size(Self) -> (Int32, Int32)?
+pub fn Video::state(Self) -> VideoState
+pub fn Video::texture(Self, Int32, Int32, Int32) -> Int32
+pub fn Video::time(Self) -> Double
+pub fn Video::volume(Self) -> Double
+
+pub(all) enum VideoState {
+  Loading
+  Playing
+  Paused
+  Ended
+  Error
+}
+pub fn VideoState::from_int(Int32) -> Self
+pub fn VideoState::to_int(Self) -> Int32
+
+pub(all) struct WidgetDraw {
+  kind : Int32
+  state : Int32
+  corners : Int32
+  align : Int32
+  rect : RectF
+  clip : Clip?
+  text_rect : RectF?
+  value : Double
+  color : Rgba
+  aux : Rgba
+  text : String
+  text2 : String
+}
+pub fn WidgetDraw::new(Int32, RectF) -> Self
+pub fn WidgetDraw::with_align(Self, Int32) -> Self
+pub fn WidgetDraw::with_aux(Self, Rgba) -> Self
+pub fn WidgetDraw::with_clip(Self, Clip) -> Self
+pub fn WidgetDraw::with_color(Self, Rgba) -> Self
+pub fn WidgetDraw::with_corners(Self, Int32) -> Self
+pub fn WidgetDraw::with_state(Self, Int32) -> Self
+pub fn WidgetDraw::with_text(Self, String) -> Self
+pub fn WidgetDraw::with_text2(Self, String) -> Self
+pub fn WidgetDraw::with_text_rect(Self, RectF) -> Self
+pub fn WidgetDraw::with_value(Self, Double) -> Self
+
+pub struct Window {
+  // private fields
+}
+pub fn Window::cancel_timer(Self, Int32) -> Unit
+pub fn Window::close(Self) -> Unit
+pub fn Window::frames(Self) -> Int32
+pub fn Window::free(Self) -> Bool
+pub fn Window::get_size(Self) -> Size
+pub fn Window::gpu(Self) -> Bool
+pub fn Window::is_open(Self) -> Bool
+pub fn Window::new(Context, String, Int32, Int32) -> Self?
+pub fn Window::raster(Self) -> Raster?
+pub fn Window::raw(Self) -> @bui.Window
+pub fn Window::render_now(Self) -> Unit
+pub fn Window::request_frame(Self, Bool) -> Unit
+pub fn Window::set_callbacks(Self, WindowCallbacks?) -> Unit
+pub fn Window::set_gpu(Self, Bool) -> Unit
+pub fn Window::set_progress(Self, ProgressState, Double) -> Bool
+pub fn Window::set_size(Self, Int32, Int32) -> Unit
+pub fn Window::set_title(Self, String) -> Unit
+pub fn Window::show(Self) -> Unit
+pub fn Window::timer(Self, Int32) -> Int32
+pub fn Window::wm(Self, String, Double, Double) -> Unit
+pub fn Window::wm_get(Self, String) -> (Double, Double)?
+
+pub(all) enum WindowArea {
+  Client
+  Drag
+  Min
+  Max
+  Close
+}
+pub fn WindowArea::from_int(Int32) -> Self
+pub fn WindowArea::to_int(Self) -> Int32
+
+pub(all) struct WindowCallbacks {
+  on_timer : ((Window, Int32) -> Unit)?
+  on_close : ((Window) -> Bool)?
+  on_frame : ((Window) -> Unit)?
+  on_focus : ((Window, Bool) -> Unit)?
+  hit_test : ((Window, Int32, Int32) -> WindowArea)?
+}
+pub fn WindowCallbacks::new(on_timer? : (Window, Int32) -> Unit, on_close? : (Window) -> Bool, on_frame? : (Window) -> Unit, on_focus? : (Window, Bool) -> Unit, hit_test? : (Window, Int32, Int32) -> WindowArea) -> Self
+
+// Type aliases
+
+// Traits

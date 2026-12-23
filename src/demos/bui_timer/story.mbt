@@ -1,0 +1,68 @@
+// Storyboard: exact port of upstream `storyboard(s: &mut Story)` and its 34 frames.
+
+fn story(s : @demos.Story) -> Unit {
+  s.play("00-open", [0, 300])
+  let _ = s.hover_at(5.0, 5.0)
+  // timers: a preset, a typed duration (the field takes math), a label
+  let _ = s.click("tm0-p0")
+  let _ = s.click("tm0-add")
+  let _ = s.click("tm0-p2")
+  let _ = s.click("tm0-label")
+  let _ = s.key("End")
+  for i = 0; i < 3; i = i + 1 {
+    let _ = s.key("BackSpace")
+  }
+  s.type_text("Pasta")
+  let _ = s.key("Return")
+  let _ = s.click("tm0-add")
+  s.play("01-two-timers", [0, 400, 2000])
+  s.tick(59000)
+  s.play("02-first-done", [0, 350])
+  // stopwatch: start, laps, stop
+  let _ = s.key("space")
+  s.tick(4200)
+  let _ = s.key("l")
+  s.tick(3100)
+  let _ = s.key("l")
+  s.tick(5600)
+  let _ = s.click("sw0-lap")
+  s.play("03-laps", [0, 120, 900])
+  let _ = s.key("space")
+  // pomodoro: start, then focus its area
+  let _ = s.click("po0-go")
+  s.tick(60000)
+  s.play("04-pomodoro", [0])
+  let _ = s.click("po0-focus")
+  s.play("05-focus", [0, 300])
+  let _ = s.key("Escape")
+  s.play("06-unfocus", [0, 300])
+  // clocks: the world clock and alarms
+  let _ = s.click("ws1")
+  s.play("07-clocks", [0, 300])
+  let _ = s.click("wc0-city2")
+  s.play("08-city", [0, 200])
+  // an alarm a minute from now: it rings, is snoozed, rings again, is dismissed
+  let _ = s.click("al0-add")
+  s.play("09-new-alarm", [0, 200])
+  // rename it in the sidebar (an "n" typed there must not trigger N hotkey)
+  let _ = s.click("al0-label")
+  let _ = s.key("End")
+  s.type_text(" run")
+  let _ = s.key("Return")
+  s.play("09b-renamed", [0, 200])
+  s.tick(61000)
+  s.play("10-ringing", [0, 450])
+  let _ = s.click("snooze")
+  s.play("11-snoozed", [0])
+  s.tick(541000)
+  s.play("12-again", [0])
+  let _ = s.click("dismiss")
+  s.play("13-dismissed", [0])
+  // settings: an accent preset recolours everything
+  let _ = s.click("ws3")
+  s.play("14-settings", [0, 300])
+  let _ = s.click("se0-orange")
+  s.play("15-orange", [0, 200])
+  let _ = s.click("ws0")
+  s.play("16-orange-timers", [0, 200])
+}

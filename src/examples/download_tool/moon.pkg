@@ -1,0 +1,33 @@
+import {
+  "justjavac/bui/ui",
+  "justjavac/bui/kit",
+  "justjavac/bui/demos/support" @demos,
+  "justjavac/bui/ui/style",
+  "justjavac/bui/ui/html",
+  "justjavac/bui/ui/cmd",
+  "justjavac/bui/ui/sub",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/external_loop_integration" @external_loop,
+}
+
+import {
+  "moonbitlang/core/async/socket",
+} for "wbtest"
+
+pkgtype(kind: "executable")
+
+// BEGIN gen-link-config
+
+options(
+  link: {
+    "native": {
+      "cc-link-flags": "D:/Code/bui/build/kit-full/kit/Release/bui_kit.lib D:/Code/bui/build/kit-full/api/Release/bui_api.lib D:/Code/bui/build/kit-full/gpu/Release/bui_gpu.lib D:/Code/bui/build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
+    },
+  },
+)
+// END gen-link-config

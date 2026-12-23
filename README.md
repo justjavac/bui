@@ -1,0 +1,147 @@
+# bui — MoonBit UI for native desktop apps
+
+[![CI](https://github.com/justjavac/bui/actions/workflows/ci.yml/badge.svg)](https://github.com/justjavac/bui/actions/workflows/ci.yml)
+
+`bui` brings the native **BUI** UI engine (C core `0.6.0`) to MoonBit. It ships three cleanly layered packages so you can work at the level you want:
+
+- **`@kit`** (`justjavac/bui/kit`) — a shallow, ready-to-use wrapper over the BUI kit C API. Build node trees, windows, canvases, menus and immediate-mode rasters directly. No CSS strings, no framework runtime required.
+- **`@ui`** (`justjavac/bui/ui`) — a high-level Rabbita-style **Model-View-Update (TEA)** framework on top of BUI, with reactive `Val` cells, typed `@html` builders, typed `Style` builders, `Cmd`/`Sub` effect and subscription management, and a deterministic headless session for tests and screenshots.
+- **`@bui`** (`justjavac/bui`) — the complete 1:1 C binding layer underneath (all **448/448** public BUI C functions bound). Use it when you need direct access to a C symbol that has not been wrapped higher up.
+- **`@ext`** (`justjavac/bui/ext`) — native extensions that complement `@ui`: native widget islands (`input`, `textarea`, `select`, sliders, …), display-list canvases, shader effects and render targets, docking screens, and desktop shell features (tray icons, notifications, file dialogs, taskbar progress).
+
+Everything runs on the native MoonBit target with no Rust in the library, tests or CI. All UI styling is expressed with typed MoonBit builders — there are no CSS string literals to write.
+
+## Package map
+
+| Package | MoonBit import | What it is for | Usage guide |
+|---|---|---|---|
+| `@bui` | `justjavac/bui` | 1:1 C FFI bindings, opaque handle types and ownership (`is_owned()`, `*_free`) | [src/README.mbt.md](src/README.mbt.md) |
+| `@kit` | `justjavac/bui/kit` | Shallow ergonomic wrapper: `Node`, `Context`, `Window`, `Raster`, `Canvas`, `CustomClass`, `Effect`, `Motion` | [src/kit/README.mbt.md](src/kit/README.mbt.md) |
+| `@ui` | `justjavac/bui/ui` | TEA runtime (`App`, `Session`, `elmish`, `create_state`), headless `Session` input & virtual clock, canvas callbacks | [src/ui/README.mbt.md](src/ui/README.mbt.md) |
+| `@style` | `justjavac/bui/ui/style` | Typed `Style` builder (`Color`, `Dim`, `Edge`, `Border`, `Transform`, `Filter`, keyframes, transitions) | [src/ui/style/README.mbt.md](src/ui/style/README.mbt.md) |
+| `@html` | `justjavac/bui/ui/html` | `Html` nodes, `Attrs` and 116 typed element constructors (no `<style>` element) | [src/ui/html/README.mbt.md](src/ui/html/README.mbt.md) |
+| `@cmd` | `justjavac/bui/ui/cmd` | `Cmd` effects, `delay`, `custom_cmd`, `Emit` message emitters | [src/ui/cmd/README.mbt.md](src/ui/cmd/README.mbt.md) |
+| `@sub` | `justjavac/bui/ui/sub` | `Sub` subscriptions (`every`, keyboard, mouse, animation frame, visibility, …) | [src/ui/sub/README.mbt.md](src/ui/sub/README.mbt.md) |
+| `@common` | `justjavac/bui/ui/common` | Shared event types (`Keyboard`, `Mouse`, `Scroll`, `Enumerate`) | [src/ui/common/README.mbt.md](src/ui/common/README.mbt.md) |
+| `@ext` | `justjavac/bui/ext` | Native widget islands, `Canvas`, `ShaderEffect`/`Fx`, docking `Screen`, desktop `Shell` | [src/ext/README.mbt.md](src/ext/README.mbt.md) |
+
+## Using `bui` from your own module
+
+1. Get this repository on your machine and add the packages you want to import in your package's `moon.pkg` (for example `"justjavac/bui/ui"` with imports for `justjavac/bui/ui/html` and `justjavac/bui/ui/style`, or `"justjavac/bui/kit"` for low-level apps). Only the `native` target is supported.
+2. Build the four C static libraries (`bui_kit`, `bui_api`, `bui_gpu`, `bui_core`) and generate the native link flags for your machine:
+
+   ```sh
+   # Prerequisites: MoonBit toolchain (native target), CMake >= 3.20, and a C/C++ toolchain
+   # (Visual Studio 2022 MSVC on Windows; gcc/clang + X11 headers + Ninja on Linux).
+   python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+   python scripts/gen_link_config.py --write
+   ```
+
+   Re-run `gen_link_config.py --write` after moving the checkout to a different folder, or after changing `build/`.
+
+### A minimal TEA counter with `@ui`
+
+```moonbit
+enum Msg {
+  Inc
+  Dec
+}
+
+fn counter_app() -> @ui.App {
+  @ui.elmish(
+    model=0,
+    view=fn(n : Int, emit : @cmd.Emit[Msg]) {
+      @html.div([
+        @html.span(n.to_string()),
+        @html.button(id="inc", on_click=emit(Inc), "+"),
+        @html.button(id="dec", on_click=emit(Dec), "-"),
+      ])
+    },
+    update=fn(n : Int, msg : Msg, _emit) {
+      let next = match msg {
+        Inc => n + 1
+        Dec => n - 1
+      }
+      (next, @cmd.none)
+    },
+  )
+}
+
+fn main {
+  counter_app().run(title="Counter", width=400, height=300)
+}
+```
+
+Use typed styles on any node instead of CSS strings:
+
+```moonbit
+let card_style = @style.Style::new()
+  .flex_col()
+  .gap(12.0)
+  .padding(@style.Edge::all(16.0))
+  .bg(@style.Color::rgb(30, 41, 59))
+  .radius(12.0)
+```
+
+### Using `@kit` directly (shallow wrapper)
+
+If you prefer direct node trees over TEA, `@kit` gives you ergonomic methods while staying close to C:
+
+```moonbit
+fn render_panel() -> Int {
+  let root = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
+  let label = @kit.Node::new(@kit.NodeKind::Label).unwrap()
+  let _ = label.set_str("text", "Hello from @kit")
+  label.geom_set_manager(@kit.GeomManager::Pack)
+  let _ = root.add(label)
+  let ctx = @kit.Context::new(root)
+  let raster = @kit.Raster::new(320, 120).unwrap()
+  let regions = ctx.render(raster, 320, 120, full=true)
+  let _ = ctx.free()
+  let _ = root.free()
+  let _ = raster.free()
+  @kit.text_sync()
+  regions
+}
+```
+
+Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you need to drop down to `@bui` for a specific C call.
+
+## Examples and demos
+
+- **Download manager (`download_tool`)** — a full desktop download manager whose download engine is **pure MoonBit coroutines** (`moonbitlang/core/async`, zero `.c` files in the package). Supports HTTP Range resume with RFC 7233 `If-Range` (strong ETag or `Last-Modified` fallback), automatic restart on `200` responses, multi-hop 3xx redirects, per-task speed limits, and pause/cancel/retry.
+
+  ```sh
+  moon run src/examples/download_tool --target native
+  moon run src/examples/download_tool --target native -- --url https://example.com/file.zip --limit-mbps 10 --dir downloads
+  ```
+
+  Flags, headless modes and built-in self-tests are described in [src/examples/download_tool/README.mbt.md](src/examples/download_tool/README.mbt.md).
+- **`@kit` headless examples** — six small programs that render a `PPM` image without opening a window (`kit_hello`, `kit_headless`, `kit_gallery`, `kit_canvas`, `kit_custom`, `kit_screen`), each with its own `README.mbt.md` under [src/examples/](src/examples). Run one with `moon run src/examples/kit_hello --target native -- --out hello.ppm`.
+- **Counter examples** — `rabbit_counter` and `rabbit_counter_styled` (under [src/examples/](src/examples)) open small TEA windows and support headless `--screenshot`/`--storyboard`/`--out` capture.
+- **27 interactive demos** — desktop apps, media players, editors, games and shader-driven demos under [src/demos/](src/demos) (`dream`, `phantom`, `gambit`, `tasks`, `bui_chat`, `bui_notes`, `bui_sheet`, `hud`, `ascii`, `y2k`, …). Every demo directory has a short `README.mbt.md` with run commands, screenshot/storyboard flags and keyboard/mouse controls. Run one with `moon run src/demos/dream --target native`.
+  - Feature and CSS-to-`Style` parity notes: [docs/demos-parity.md](docs/demos-parity.md)
+  - Golden baseline format and commands: [goldens/README.md](goldens/README.md)
+
+## Documentation
+
+| Document | What you will find |
+|---|---|
+| [docs/style-reference.md](docs/style-reference.md) | Reference for all 70 typed `Style` fields, units and value types |
+| [docs/ext-reference.md](docs/ext-reference.md) | `@ext` native extension API reference |
+| [docs/rabbita-parity.md](docs/rabbita-parity.md) | Compatibility and differences with MoonBit Rabbita |
+| [docs/kit-coverage.md](docs/kit-coverage.md) | `@kit` concept and C symbol coverage matrix |
+| [docs/demos-parity.md](docs/demos-parity.md) | Demo features, style mapping and known degradation notes |
+| [goldens/README.md](goldens/README.md) | Pixel baseline layout and `golden.py` commands |
+| [docs/testing.md](docs/testing.md) | Reference for the verification commands and test suites |
+
+## Platform support and notes
+
+- **Windows (MSVC, native target)** is the primary tested platform: unit tests, C-vs-MoonBit oracle byte parity, ASan, strict pixel goldens, download network E2E and native desktop windows are verified here.
+- **Linux** has native build/link configuration and CI jobs for unit tests, static gates and same-machine C-vs-MoonBit oracle byte parity (X11/GL are loaded at runtime by BUI, while linking needs `-lstdc++` and `--start-group`). Full pixel goldens are font-metric sensitive and run in CI on Windows only.
+- **GPU shader effects (`Fx`)** compile on GPU-capable runtimes; on a plain software raster they render through deterministic fallback colors/images by design (some demos paint a CPU preview so screenshots remain expressive).
+- The download manager uses `moonbitlang/core/async` HTTP and TLS (Schannel with system root certificates on Windows). It connects directly unless you pass an explicit proxy in code, and validates server certificates against the system root store.
+
+## License
+
+Licensed under **GPL-3.0-or-later** (see [LICENSE](LICENSE)), matching the upstream BUI license (`upstream.lock`, version `0.6.0`, commit recorded there). Upstream notices are included in [third_party/bui/THIRD_PARTY_NOTICES.md](third_party/bui/THIRD_PARTY_NOTICES.md).

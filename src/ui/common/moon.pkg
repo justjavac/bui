@@ -1,0 +1,5 @@
+import {
+  "moonbit-community/rabbita/common" @rabbita_common,
+}
+
+pkgtype(kind: "library")

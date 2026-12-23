@@ -1,0 +1,251 @@
+{
+ "BKHost": [
+  "void *data",
+  "void (*request)(void *data)",
+  "void (*set_cursor)(void *data, int cursor)",
+  "void (*warp)(void *data, int x, int y)",
+  "char *(*clipboard_get)(void *data)",
+  "void (*clipboard_set)(void *data, const char *text)",
+  "void (*schedule)(void *data, int ms, int timer)",
+  "void (*emit)(void *data, BKNode *node, int kind, void *ref, double a, double b)"
+ ],
+ "BKRowIcon": [
+  "const BKTreeItem *item",
+  "BuiRaster *raster",
+  "int part",
+  "int icon",
+  "float cx, cy",
+  "float size",
+  "unsigned char color[4]",
+  "int selected"
+ ],
+ "BKMenuSpec": [
+  "const char *text",
+  "int icon",
+  "const char *shortcut",
+  "int checked",
+  "int enabled",
+  "void *ref",
+  "const struct BKMenuSpec *sub",
+  "int nsub",
+  "void (*fn)(void *data)",
+  "void *data"
+ ],
+ "BKImageInfo": [
+  "int format",
+  "int width, height, frames",
+  "int flags"
+ ],
+ "BKImageStats": [
+  "size_t bytes, budget",
+  "int entries, pending",
+  "int decoded, failed, cancelled, evicted",
+  "double decode_ms"
+ ],
+ "BKCanvasItem": [
+  "int id, type",
+  "const float *coords",
+  "int ncoords",
+  "float fill[4], outline[4]",
+  "float width, radius, size",
+  "float start, extent",
+  "const char *text",
+  "int anchor",
+  "const unsigned char *rgba",
+  "int iw, ih",
+  "int hidden",
+  "int text_flags",
+  "int clip_on",
+  "float clip[4]",
+  "const char *family",
+  "const BKImBuf *imbuf",
+  "const char *src",
+  "int fit",
+  "int frame",
+  "BKVideo *video",
+  "int no_hit",
+  "int effect",
+  "int effect_inputs[BK_EFFECT_MAX_INPUTS]",
+  "const float *effect_floats",
+  "int n_effect_floats",
+  "float fade",
+  "int effect_target"
+ ],
+ "BKCustomEvent": [
+  "int type",
+  "float x, y",
+  "int button",
+  "int mods",
+  "int clicks",
+  "float wheel_x",
+  "float wheel_y",
+  "const char *text",
+  "const char *keysym",
+  "int touch_id",
+  "int touch_phase",
+  "float magnify",
+  "float rotate"
+ ],
+ "BKCustomClass": [
+  "int (*event)(void *data, BKNode *node, const BKCustomEvent *e)",
+  "void (*frame)(void *data, BKNode *node)",
+  "void (*draw)(void *data, BKNode *node, BuiRaster *r, const int *rect)",
+  "void (*free)(void *data, BKNode *node)",
+  "int natural_w, natural_h"
+ ],
+ "BKTextSpan": [
+  "int start, end",
+  "float fg[4], bg[4]",
+  "int has_fg, has_bg"
+ ],
+ "BKImeEvent": [
+  "const char *result",
+  "const char *composite",
+  "int cursor_pos",
+  "int sel_start, sel_end"
+ ],
+ "BKImeState": [
+  "int enabled",
+  "int restart",
+  "int x, y"
+ ],
+ "BKA11yNode": [
+  "uint64_t id",
+  "int32_t parent",
+  "uint16_t role",
+  "uint16_t level",
+  "uint32_t flags",
+  "const char *name",
+  "const char *description",
+  "const char *value",
+  "float x, y, w, h",
+  "double num, min, max, step",
+  "BKNode *widget"
+ ],
+ "BKA11yRequest": [
+  "uint64_t id",
+  "int action",
+  "double num",
+  "const char *text"
+ ],
+ "BKWindowCallbacks": [
+  "void *data",
+  "void (*on_timer)(void *data, BKWindow *win, int id)",
+  "int (*on_close)(void *data, BKWindow *win)",
+  "void (*on_frame)(void *data, BKWindow *win)",
+  "void (*on_focus)(void *data, BKWindow *win, int active)",
+  "int (*hit_test)(void *data, BKWindow *win, int x, int y)"
+ ],
+ "BKShellCallbacks": [
+  "void *data",
+  "void (*emit)(void *data, BKTray *tray, int kind, void *ref, double a, double b)"
+ ],
+ "BKWidgetDraw": [
+  "int kind, state, corners",
+  "int align",
+  "float rect[4]",
+  "float clip[4]",
+  "float text_rect[4]",
+  "float value",
+  "float color[4]",
+  "float aux[4]",
+  "const char *text",
+  "const char *text2"
+ ],
+ "BKEase": [
+  "uint8_t kind",
+  "uint8_t mode",
+  "uint16_t table",
+  "float p[4]"
+ ],
+ "BKSpring": [
+  "float stiffness",
+  "float damping",
+  "float mass",
+  "float velocity",
+  "float rest_delta, rest_speed"
+ ],
+ "BKInertia": [
+  "float velocity",
+  "float power",
+  "float time_constant",
+  "float min, max",
+  "float bounce_stiffness, bounce_damping",
+  "float rest_delta"
+ ],
+ "BKAnimClass": [
+  "int (*get)(void *obj, int prop, float r_value[4], int *r_unit)",
+  "void (*set)(void *obj, int prop, const float *value, int n, int unit)",
+  "void (*retain)(void *obj)",
+  "void (*release)(void *obj)"
+ ],
+ "BKTrack": [
+  "int prop",
+  "int n",
+  "int nkeys",
+  "const float *values",
+  "const uint8_t *current",
+  "const int8_t *rel",
+  "const float *times",
+  "const BKEase *eases",
+  "int unit",
+  "int from"
+ ],
+ "BKMotionVars": [
+  "double duration",
+  "double delay",
+  "int repeat",
+  "double repeat_delay",
+  "int yoyo",
+  "double time_scale",
+  "int paused",
+  "int reversed",
+  "BKEase ease",
+  "int kind",
+  "BKSpring spring",
+  "BKInertia inertia",
+  "int overwrite",
+  "int immediate",
+  "BKMotionFn on",
+  "int events",
+  "void *data",
+  "void (*free_data)(void *data)"
+ ],
+ "BKStagger": [
+  "double each, amount",
+  "const char *from",
+  "int from_index",
+  "int grid_rows, grid_cols",
+  "const char *axis",
+  "BKEase ease"
+ ],
+ "BuiWidgetBase": [
+  "float rect[4]",
+  "float rad, radi",
+  "int corners",
+  "float inner1[4]",
+  "float inner2[4]",
+  "float outline[4]",
+  "float emboss[4]",
+  "int shade_horizontal",
+  "int alpha_checker",
+  "float pixelsize"
+ ],
+ "BuiPixmap": [
+  "const uint32_t *px",
+  "int w, h",
+  "uint64_t key",
+  "int format",
+  "uint64_t stream"
+ ],
+ "BuiMeshVertex": [
+  "float x, y",
+  "float u, v",
+  "uint32_t col"
+ ],
+ "BuiGpuX11Window": [
+  "void *display",
+  "unsigned long window",
+  "unsigned long visual"
+ ]
+}

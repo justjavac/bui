@@ -1,0 +1,34 @@
+# Build outputs and local CMake trees
+_build/
+_build_*/
+build/
+
+# Package / tool caches
+.mooncakes/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Development scratch, tool metadata and optional upstream reference clone
+_analysis/
+upstream_bui/
+.workbuddy/
+
+# Native compiler and linker intermediates
+*.o
+*.obj
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.ppm
+
+# Ad-hoc screenshots written to repository root (goldens/**/*.png are tracked)
+/*.png
+
+# Default download output directories of the download_tool example
+/downloads/
+/selftest_downloads/

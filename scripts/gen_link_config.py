@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Generate the native link configuration for the C kit libraries.
+
+The root package `justjavac/bui` (src/moon.pkg) links the C kit libraries
+(bui_kit / bui_api / bui_gpu / bui_core) and compiles wrapper.c. Every other
+package that builds a native test or executable and reaches the C code through
+`@bui` also needs the link flags, because MoonBit does not propagate a
+dependency's `link` section to the final link step. Those packages opt in by
+containing a `// BEGIN gen-link-config` ... `// END gen-link-config` block
+(see src/kit/moon.pkg, src/examples/*/moon.pkg), which this script rewrites.
+
+Usage:
+  python scripts/gen_link_config.py --write [--build-dir DIR] [--asan]
+
+With `--asan` the link configuration points at the AddressSanitizer build of
+the kit libraries (`build/kit-full-asan` by default, made by
+`build_kit.py --asan`) and adds the sanitizer compiler flags. Use
+`scripts/run_asan.py` to run the tests under ASan: it snapshots the package
+files, applies this configuration, runs `moon test`, and restores everything.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HEADER_DIRS = [
+    ("kit", "include"),
+    ("gpu", "include"),
+    ("core", "include"),
+    ("api", ""),
+]
+SYS_LIBS_WIN = ["user32.lib", "gdi32.lib", "imm32.lib"]
+SYS_LIBS_UNIX = ["-lm", "-lpthread", "-ldl"]
+BEGIN = "// BEGIN gen-link-config"
+END = "// END gen-link-config"
+
+
+def rel_or_abs(p: str) -> str:
+    try:
+        r = os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/")
+        if not r.startswith(".."):
+            return r
+    except ValueError:
+        pass
+    return p.replace("\\", "/")
+
+
+def find_libs(build_dir: str) -> list[str]:
+    order = [
+        "bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib",
+        "libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a",
+    ]
+    found = {}
+    for dp, dn, fn in os.walk(build_dir):
+        for n in fn:
+            if n in order:
+                found.setdefault(n, os.path.join(dp, n))
+    out = [found[n] for n in order if n in found]
+    if len(out) < 4:
+        raise SystemExit(f"could not find all four libraries under {build_dir}; run scripts/build_kit.py first")
+    return out
+
+
+def compute_flags(plat: str, libs: list[str], incs: list[str], asan: bool) -> tuple[str, str, str, str]:
+    """Returns (stub_flags, link_flags, cc_flags, platform_label) for the target OS."""
+    if plat == "windows":
+        stub_flags = "/utf-8 " + " ".join("/I" + rel_or_abs(p) for p in incs)
+        link_flags = " ".join(rel_or_abs(l) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
+        platform = "windows-msvc"
+        cc_flags = ""
+        if asan:
+            # MSVC ASan needs the dynamic CRT (/MD) and debug info; the kit
+            # libraries for this variant are built by `build_kit.py --asan`.
+            stub_flags += " /fsanitize=address /Z7"
+            cc_flags = "/fsanitize=address /Z7"
+            # cc-link-flags are passed after /link: add the MSVC ASan runtime
+            # import libraries and the dynamic CRT import library explicitly
+            # (the kit objects and stub are /MD, MoonBit's own runtime carries
+            # static-CRT default libs, so ucrt.lib supplies the __imp_* set).
+            link_flags += " /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:libucrt.lib clang_rt.asan_dynamic-x86_64.lib clang_rt.asan_dynamic_runtime_thunk-x86_64.lib msvcrt.lib ucrt.lib vcruntime.lib"
+        return stub_flags, link_flags, cc_flags, platform
+
+    stub_flags = " ".join("-I" + rel_or_abs(p) for p in incs)
+    cc_flags = ""
+    dirs = " ".join("-L" + rel_or_abs(os.path.dirname(l)) for l in libs)
+    lnames = ["-l" + os.path.basename(l).replace("lib", "").replace(".a", "") for l in libs]
+    if plat == "linux":
+        # bui_core/bui_jxl contain C++ object files; X11/GL are dlopen()ed at run
+        # time (never linked), so only C++ runtime + pthread/dl/m are needed.
+        # Group archives so GNU ld resolves any cross-archive references.
+        group = " ".join(lnames)
+        link_flags = dirs + " -Wl,--start-group " + group + " -Wl,--end-group -lm -lpthread -ldl -lstdc++"
+        platform = "linux"
+        if asan:
+            cc_flags = "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+            stub_flags += " " + cc_flags
+            link_flags += " -fsanitize=address,undefined"
+        return stub_flags, link_flags, cc_flags, platform
+
+    # macOS: ld64 rescans archives, libc++ stdlib and AppKit frameworks from kit CMakeLists.
+    link_flags = dirs + " " + " ".join(lnames) + " -lm -lpthread -lc++ -framework Cocoa -framework CoreGraphics -framework CoreFoundation -lobjc"
+    link_flags += " -Wl,-weak_framework,AVFoundation -Wl,-weak_framework,CoreMedia -Wl,-weak_framework,CoreVideo -Wl,-weak_framework,AudioToolbox -Wl,-weak_framework,ImageIO"
+    platform = "macos"
+    if asan:
+        cc_flags = "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+        stub_flags += " " + cc_flags
+        link_flags += " -fsanitize=address,undefined"
+    return stub_flags, link_flags, cc_flags, platform
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build-dir", default=None)
+    ap.add_argument("--write", action="store_true")
+    ap.add_argument("--asan", action="store_true", help="link the ASan build and pass sanitizer flags")
+    ap.add_argument("--platform", choices=["auto", "windows", "linux", "macos"], default="auto", help="target OS for link flags (default: host OS)")
+    args = ap.parse_args()
+    plat = args.platform
+    if plat == "auto":
+        plat = "windows" if os.name == "nt" else ("macos" if sys.platform == "darwin" else "linux")
+    if args.build_dir is None:
+        args.build_dir = os.path.join(ROOT, "build", "kit-full-asan" if args.asan else "kit-full")
+
+    libs = find_libs(args.build_dir)
+    incs = [os.path.join(ROOT, "third_party", "bui", d, s) for d, s in HEADER_DIRS]
+    stub_flags, link_flags, cc_flags, platform = compute_flags(plat, libs, incs, args.asan)
+    root_cc = f'''
+      "cc-flags": "{cc_flags.strip()}",''' if cc_flags else ""
+    other_cc = f'''
+      "cc-flags": "{cc_flags.strip()}",''' if cc_flags else ""
+    root_pkg = f'''// Machine generated by scripts/gen_link_config.py --write -- do not edit by hand.
+// Platform: {platform}
+pkgtype(kind: "library")
+
+options(
+  "native-stub": [ "wrapper.c" ],
+  targets: {{ "ffi_gen.mbt": [ "native" ] }},
+  link: {{
+    "native": {{
+      "stub-cc-flags": "{stub_flags}",{root_cc}
+      "cc-link-flags": "{link_flags}",
+    }},
+  }},
+)
+'''
+    other_block = f'''{BEGIN}
+options(__OTHER_STUB__
+  link: {{
+    "native": {{{other_cc}
+      "cc-link-flags": "{link_flags}",
+    }},
+  }},
+)
+{END}'''
+
+    if not args.write:
+        print(root_pkg)
+        print(other_block)
+        return 0
+
+    with open(os.path.join(ROOT, "src", "moon.pkg"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(root_pkg)
+    patched = 0
+    for dp, dn, fn in os.walk(os.path.join(ROOT, "src")):
+        if os.path.abspath(dp) == os.path.join(ROOT, "src"):
+            continue
+        pkg = os.path.join(dp, "moon.pkg")
+        if not os.path.isfile(pkg):
+            continue
+        s = open(pkg, encoding="utf-8").read()
+        if BEGIN not in s or END not in s:
+            continue
+        m_stub = re.search(r'options\("native-stub"\s*:\s*(\[[^\]]*\])\s*\)\n?', s)
+        if not m_stub:
+            m_stub = re.search(r'\n[ \t]*"native-stub"\s*:\s*(\[[^\]]*\]),?', s)
+        other_stub = ""
+        if m_stub:
+            other_stub = '\n  "native-stub": ' + m_stub.group(1) + ','
+            s = s[:m_stub.start()] + s[m_stub.end():]
+        a = s.index(BEGIN)
+        b = s.index(END) + len(END)
+        s2 = s[:a] + other_block.replace("__OTHER_STUB__", other_stub) + s[b:]
+        if s2 != s:
+            with open(pkg, "w", encoding="utf-8", newline="\n") as f:
+                f.write(s2)
+        patched += 1
+    print(f"wrote src/moon.pkg and patched {patched} package(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,9 @@
+import {
+  "justjavac/bui/kit" @kit,
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8" @utf8,
+}
+
+pkgtype(kind: "library")
+
+options("native-stub": [ "stub.c" ])
