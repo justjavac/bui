@@ -7,6 +7,21 @@ let g_canvas_painters : Map[
 ] = Map([])
 
 ///|
+/// Live `<canvas>` ids per mounted `Session` (`Session::canvas_sid`), used to
+/// release painter closures once no session mounts that canvas id anymore.
+let g_session_canvas_ids : Map[Int, Map[String, Bool]] = Map([])
+
+///|
+let g_next_canvas_sid : Ref[Int] = Ref(1)
+
+///|
+fn alloc_canvas_session_sid() -> Int {
+  let id = g_next_canvas_sid.val
+  g_next_canvas_sid.val = id + 1
+  id
+}
+
+///|
 fn canvas_painter_get(
   id : String,
 ) -> ((@kit.Raster, Double, Double, Double, Double) -> Unit)? {
@@ -14,8 +29,48 @@ fn canvas_painter_get(
 }
 
 ///|
+/// Drops painter closures not referenced by any session's current canvas ids.
+fn prune_unused_canvas_painters() -> Unit {
+  let keep : Map[String, Bool] = Map([])
+  g_session_canvas_ids.each(fn(_sid, ids) {
+    ids.each(fn(id, _v) { keep[id] = true })
+  })
+  let stale : Array[String] = []
+  g_canvas_painters.each(fn(id, _f) {
+    if !keep.contains(id) {
+      stale.push(id)
+    }
+  })
+  for id in stale {
+    let _ = g_canvas_painters.remove(id)
+  }
+}
+
+///|
+/// Records this session's mounted `<canvas>` ids after layout and prunes
+/// painter closures from canvases that are no longer mounted anywhere.
+fn session_canvas_sync(sid : Int, nodes : Array[RNode]) -> Unit {
+  let ids : Map[String, Bool] = Map([])
+  for n in nodes {
+    if n.tag == "canvas" {
+      ids[n.id] = true
+    }
+  }
+  g_session_canvas_ids[sid] = ids
+  prune_unused_canvas_painters()
+}
+
+///|
+/// Removes a freed session's canvas registrations and prunes orphaned painters.
+fn session_canvas_release(sid : Int) -> Unit {
+  let _ = g_session_canvas_ids.remove(sid)
+  prune_unused_canvas_painters()
+}
+
+///|
 fn reset_canvas_painters() -> Unit {
   g_canvas_painters.clear()
+  g_session_canvas_ids.clear()
 }
 
 ///|
@@ -26,7 +81,8 @@ fn reset_canvas_painters() -> Unit {
 /// `opacity`, inside transforms/filters/layers like any other element.
 ///
 /// `id` is required and keys the painter; registering the same id again in a
-/// later frame replaces the previous callback.
+/// later frame replaces the previous callback. Once a canvas id is unmounted in
+/// every session, its painter closure is released on the next flush or free.
 pub fn canvas(
   id : String,
   paint : (@kit.Raster, Double, Double, Double, Double) -> Unit,

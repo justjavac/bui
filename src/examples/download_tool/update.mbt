@@ -30,6 +30,7 @@ fn start_new_url(
     dir,
     tasks,
     next_key: key + 1,
+    filter: FilterTab::All,
     notice: "Queued " + fname,
   }
   let cmd = @cmd.custom_cmd(fn(sched) {
@@ -91,7 +92,30 @@ fn start_resume(
         )
       }
       if t.slot < 0 {
-        return (m, @cmd.none)
+        if t.status == RowStatus::Paused {
+          // Paused before TaskStarted delivered its slot: the engine slot was
+          // never paused, so returning to Queued matches the running engine.
+          let tasks = map_item(m.tasks, key, fn(r) {
+            { ..r, status: RowStatus::Queued, speed_bps: 0.0 }
+          })
+          return (
+            { ..m, tasks, notice: "Resuming " + t.filename },
+            @cmd.none,
+          )
+        }
+        // Failed to allocate an engine slot earlier (e.g. pool full): retry
+        // starts a fresh engine task for this row.
+        let url = t.url
+        let fname = t.filename
+        let dir = normalize_dir(m.dir)
+        let tasks = map_item(m.tasks, key, fn(r) {
+          { ..r, status: RowStatus::Queued, err_code: 0, speed_bps: 0.0 }
+        })
+        let cmd = @cmd.custom_cmd(fn(sched) {
+          let slot = dl_start(url, dir, fname)
+          sched.add(emit(Msg::TaskStarted(key, slot)))
+        })
+        return ({ ..m, tasks, notice: "Retrying " + fname }, cmd)
       }
       let slot = t.slot
       let restart = for_retry && t.status == RowStatus::Canceled
@@ -185,6 +209,57 @@ fn remove_task(m : Model, key : Int32) -> (Model, @cmd.Cmd) {
 }
 
 ///|
+/// Pauses every pausable transfer when at least one is running, otherwise
+/// resumes every paused transfer. Pure model update plus batched engine cmds.
+fn toggle_pause_all(m : Model, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
+  let mut any_pausable = false
+  for t in m.tasks {
+    if row_can_pause(t.status) {
+      any_pausable = true
+    }
+  }
+  if any_pausable {
+    let slots : Array[Int32] = []
+    let mut count = 0
+    let tasks = m.tasks.map(fn(t : TaskItem) {
+      if row_can_pause(t.status) {
+        count = count + 1
+        if !t.simulated && t.slot >= 0 {
+          slots.push(t.slot)
+        }
+        { ..t, status: RowStatus::Paused, speed_bps: 0.0 }
+      } else {
+        t
+      }
+    })
+    let cmd = @cmd.custom_cmd(fn(_sched) {
+      for s in slots {
+        dl_pause(s)
+      }
+    })
+    (
+      { ..m, tasks, notice: "Paused " + count.to_string() + " active transfers" },
+      cmd,
+    )
+  } else {
+    let cmds : Array[@cmd.Cmd] = []
+    let mut acc = m
+    for t in m.tasks {
+      if t.status == RowStatus::Paused {
+        let (m2, c) = start_resume(acc, t.key, false, emit)
+        acc = m2
+        cmds.push(c)
+      }
+    }
+    if cmds.is_empty() {
+      (m, @cmd.none)
+    } else {
+      ({ ..acc, notice: "Resumed paused transfers" }, @cmd.batch(cmds))
+    }
+  }
+}
+
+///|
 fn poll_cmd(emit : @cmd.Emit[Msg]) -> @cmd.Cmd {
   @cmd.custom_cmd(fn(sched) {
     let snap = dl_snapshot()
@@ -207,6 +282,13 @@ fn has_active_work(m : Model) -> Bool {
 fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
   match msg {
     Msg::UrlInput(s) => ({ ..m, url_input: s, }, @cmd.none)
+    Msg::UrlKey(key) =>
+      if (key == "Enter" || key == "Return") &&
+        !m.url_input.trim().is_empty() {
+        start_new_url(m, m.url_input, m.dir, emit)
+      } else {
+        (m, @cmd.none)
+      }
     Msg::AddUrl => start_new_url(m, m.url_input, m.dir, emit)
     Msg::DirInput(s) => ({ ..m, dir: s, }, @cmd.none)
     Msg::LimitInput(s) =>
@@ -227,35 +309,50 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
           )
       }
     Msg::TaskStarted(key, slot) =>
-      if find_item(m.tasks, key) is None {
-        // Row was removed before the engine finished starting it: clean up
-        // the orphaned engine slot so it does not download unattended.
-        if slot >= 0 {
-          return (m, @cmd.custom_cmd(fn(_sched) { dl_remove(slot) }))
-        }
-        (m, @cmd.none)
-      } else {
-        let tasks = map_item(m.tasks, key, fn(r) {
-          if slot < 0 {
-            {
-              ..r,
-              slot: -1,
-              status: RowStatus::Failed,
-              err_code: 2,
-              err_detail: 0,
-            }
+      match find_item(m.tasks, key) {
+        None =>
+          // Row was removed before the engine finished starting it: clean up
+          // the orphaned engine slot so it does not download unattended.
+          if slot >= 0 {
+            (m, @cmd.custom_cmd(fn(_sched) { dl_remove(slot) }))
           } else {
-            { ..r, slot, }
+            (m, @cmd.none)
           }
-        })
-        let notice = if slot < 0 {
-          "Could not start download (task pool full, max " +
-          MAX_ENGINE_SLOTS.to_string() +
-          ")"
-        } else {
-          m.notice
-        }
-        ({ ..m, tasks, notice, }, @cmd.none)
+        Some(t) =>
+          if t.simulated {
+            // A real engine start must never attach to a preview row whose
+            // numeric key happens to match after LoadSamples replaced tasks.
+            if slot >= 0 {
+              (m, @cmd.custom_cmd(fn(_sched) { dl_remove(slot) }))
+            } else {
+              (m, @cmd.none)
+            }
+          } else if slot < 0 {
+            let tasks = map_item(m.tasks, key, fn(r) {
+              {
+                ..r,
+                slot: -1,
+                status: RowStatus::Failed,
+                err_code: 2,
+                err_detail: 0,
+              }
+            })
+            let notice = "Could not start download (task pool full, max " +
+              MAX_ENGINE_SLOTS.to_string() +
+              ")"
+            ({ ..m, tasks, notice }, @cmd.none)
+          } else {
+            // Reconcile Pause/Cancel pressed while the row still had slot=-1:
+            // apply the deferred action to the real engine slot now.
+            let tasks = map_item(m.tasks, key, fn(r) { { ..r, slot, } })
+            match t.status {
+              RowStatus::Paused =>
+                ({ ..m, tasks }, @cmd.custom_cmd(fn(_sched) { dl_pause(slot) }))
+              RowStatus::Canceled =>
+                ({ ..m, tasks }, @cmd.custom_cmd(fn(_sched) { dl_cancel(slot) }))
+              _ => ({ ..m, tasks }, @cmd.none)
+            }
+          }
       }
     Msg::Pause(key) => pause_task(m, key)
     Msg::Resume(key) => start_resume(m, key, false, emit)
@@ -313,16 +410,53 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
         }),
       )
     }
-    Msg::LoadSamples =>
+    Msg::LoadSamples => {
+      let samples = sample_tasks(1)
+      let next_key = if m.next_key < 5 { 5 } else { m.next_key }
+      let slots : Array[Int32] = []
+      for t in m.tasks {
+        if !t.simulated && t.slot >= 0 {
+          slots.push(t.slot)
+        }
+      }
+      // Replacing real rows with preview rows must tear down their engine
+      // slots too so no download keeps running without a row managing it.
+      let cmd = @cmd.custom_cmd(fn(_sched) {
+        for s in slots {
+          dl_remove(s)
+        }
+      })
       (
         {
           ..m,
-          tasks: sample_tasks(m.next_key),
-          next_key: m.next_key + 4,
+          tasks: samples,
+          next_key,
+          filter: FilterTab::All,
+          expanded_key: None,
+          last_poll_s: -1.0,
+          task_hists: sample_histories(samples),
+          global_hist: synth_hist(26.0 * 1024.0 * 1024.0, 0.0),
           notice: "Sample preview rows loaded (no network traffic)",
         },
-        @cmd.none,
+        cmd,
       )
+    }
+    Msg::SetFilter(f) => ({ ..m, filter: f, }, @cmd.none)
+    Msg::ToggleDetail(key) => {
+      let next = match m.expanded_key {
+        Some(k) => if k == key { None } else { Some(key) }
+        None => Some(key)
+      }
+      ({ ..m, expanded_key: next, }, @cmd.none)
+    }
+    Msg::TogglePauseAll => toggle_pause_all(m, emit)
+    Msg::InputFocus(which) => ({ ..m, focused_input: which, }, @cmd.none)
+    Msg::HotKey(key) =>
+      if m.focused_input is None && (key == "p" || key == "P") {
+        toggle_pause_all(m, emit)
+      } else {
+        (m, @cmd.none)
+      }
     Msg::Poll => (m, poll_cmd(emit))
     Msg::ApplySnapshot(snap, now_s) =>
       (merge_snapshot(m, snap, now_s), @cmd.none)

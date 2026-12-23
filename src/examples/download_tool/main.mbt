@@ -1,4 +1,4 @@
-// BUI Downloader — a Rabbita BUI TEA application (on `create_state` + `view`)
+// Aurora Flow (download_tool) — a Rabbita BUI TEA application (`create_state` + `view`)
 // with a pure MoonBit coroutine download engine (`moonbitlang/core/async` HTTP
 // streaming + async fs on IOCP, zero `.c` stub in this package).
 //
@@ -22,9 +22,10 @@ using @style {type Theme}
 fn demo_theme() -> Theme {
   {
     ..@style.Theme::dark(),
-    bg: @style.Color::rgb(13, 18, 30),
-    fg: @style.Color::rgb(232, 237, 248),
+    bg: @style.Color::rgb(9, 16, 29),
+    fg: @style.Color::rgb(238, 244, 255),
     font_size: 13.0,
+    font_family: SANS_FONT,
   }
 }
 
@@ -41,16 +42,18 @@ fn arg_value(name : String) -> String? {
 
 ///|
 fn story(s : @demos.Story) -> Unit {
-  let _ = s.shot("00-initial")
+  let _ = s.shot("00-empty")
   let steps = [
-    ("btn-samples", "01-samples"),
-    ("pause-1", "02-preview-paused"),
-    ("resume-1", "03-preview-resumed"),
-    ("btn-samples", "04-reloaded"),
+    ("btn-samples", "01-overview"),
+    ("pause-1", "02-paused-one"),
+    ("resume-1", "03-resumed"),
+    ("detail-1", "04-detail-expanded"),
+    ("filter-paused", "05-filter-paused"),
+    ("filter-all", "06-all-view"),
   ]
   for (target, name) in steps {
     let _ = s.click(target)
-    s.tick(30)
+    s.tick(40)
     let _ = s.shot(name)
   }
 }
@@ -603,7 +606,7 @@ async fn main {
     has_arg_flag("--frames") {
     @demos.run_app(
       app,
-      title="BUI Downloader",
+      title="Aurora Flow",
       width=1040,
       height=780,
       theme=demo_theme(),
@@ -620,7 +623,7 @@ async fn main {
   let (w, h) = size_from_args()
   match
     app.mount_window(
-      title="BUI Downloader",
+      title="Aurora Flow",
       width=w,
       height=h,
       theme=demo_theme(),

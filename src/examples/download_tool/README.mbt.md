@@ -1,31 +1,32 @@
-# download_tool
+# Aurora Flow (`download_tool`)
 
-Pure MoonBit coroutine download manager: Rabbita BUI TEA (`@ui`) + `moonbitlang/core/async`
-engine (HTTP streaming + async fs, zero `.c` files here). Features: HTTP Range resume with
-RFC 7233 `If-Range` (strong ETag or `Last-Modified` fallback, restart on `200`), 3xx redirects,
-speed limit, pause/resume, cancel (removes `.part`), retry, remove, and Clear Done. Downloads
-write `<file>.part` and rename to the final filename on completion.
+Aurora Flow is a dark-themed desktop download manager built with TEA `@ui` and a pure MoonBit coroutine engine (`moonbitlang/core/async`, no `.c` files in this package). It supports HTTP Range resume with `If-Range` validators (strong ETag or `Last-Modified`, automatic restart on `200`), 3xx redirects, speed limiting, and `.part` files renamed on completion.
 
-## Window and headless usage
+## Run
 
-No flags opens the native `BUI Downloader` window (default 1040x780).
 ```sh
-moon run src/examples/download_tool --target native -- --url https://example.com/file.bin --limit-mbps 5 --dir downloads
-moon run src/examples/download_tool --target native -- --url https://example.com/a.bin --dir downloads --limit-mbps 5 --size 1200x860
-moon run src/examples/download_tool --target native -- --screenshot dl.png --size 1040x780
-moon run src/examples/download_tool --target native -- --storyboard shots
+moon run src/examples/download_tool --target native
+moon run src/examples/download_tool --target native -- --url https://example.com/file.zip --dir downloads --limit-mbps 10
 ```
-- `--url URL`, `--dir DIR`, `--limit-mbps N`: prefill URL, save directory (default `downloads`), and speed limit in MB/s (`0` = unlimited).
-- `--size WxH`: window or headless frame size (default `1040x780`).
-- `--screenshot FILE`: one headless PNG frame; `--storyboard DIR`: storyboard PNGs (`00-initial`..`04-reloaded`) using sample preview rows (no network).
 
-## Self-tests and E2E verification
+- Flags: `--url URL` (prefill link), `--dir DIR` (save folder, default `downloads`), `--limit-mbps N` (`0` = unlimited), `--size WxH` (default `1040x780`).
+- Paste a link and press **Enter** (or click **Add Download**); **Ctrl+V** pastes natively.
+- Filter tasks with **All / Active / Paused / Done / Failed**, toggle **Pause All / Resume All**, or click **Details** on any card for its speed sparkline and transfer metadata.
+- Press **P** (outside text inputs) to pause/resume all transfers; **Sample Preview** loads four offline demo rows.
 
-Against a local test server (`--server` defaults to `http://127.0.0.1:18080`):
+## Headless capture
+
 ```sh
-moon run src/examples/download_tool --target native -- --self-test DIR --server http://127.0.0.1:18080
-moon run src/examples/download_tool --target native -- --self-test-ifrange DIR --server http://127.0.0.1:18080
+moon run src/examples/download_tool --target native -- --screenshot aurora.png --size 1040x780
+moon run src/examples/download_tool --target native -- --storyboard shots --size 1040x780
+```
+
+`--storyboard DIR` writes seven PNGs (`00-empty` through `06-all-view`: overview, pause/resume, detail drawer, filters) using simulated preview rows with no network traffic.
+
+## Self-tests
+
+```sh
 python scripts/run_download_tool_e2e.py
 ```
-`--self-test-ifrange` swaps server payload mid-pause via `swap.flag`. The Python script runs
-a local server and verifies range/no-range/ifrange SHA-256 (`--no-build` reuses a binary).
+
+Runs four real loopback HTTP scenarios (Range `206`, no-Range `200` fallback, strong-ETag and weak-ETag→`Last-Modified` `If-Range` file swaps) against `--self-test` / `--self-test-ifrange`, verifying pause freeze, cancel/retry, and SHA-256 of downloaded files.

@@ -14,6 +14,9 @@ import {
 type BtnKind
 
 #derive(Eq, @debug.Debug)
+type FilterTab
+
+#derive(Eq, @debug.Debug)
 type Model
 
 type Msg

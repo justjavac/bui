@@ -82,6 +82,7 @@ pub fn[Model : Eq, Msg] elmish(
 /// ```
 pub struct Session {
   priv root_val : Val[Html]
+  priv canvas_sid : Int
   priv width : Ref[Int32]
   priv height : Ref[Int32]
   priv theme : @style.Theme
@@ -112,6 +113,7 @@ fn session_of(
 ) -> Session {
   {
     root_val,
+    canvas_sid: alloc_canvas_session_sid(),
     width: Ref(w),
     height: Ref(h),
     theme,
@@ -278,6 +280,7 @@ pub fn Session::flush(self : Session) -> Unit {
   let h = self.height.val
   let nodes = self.compute_nodes(w, h)
   self.nodes.val = nodes
+  session_canvas_sync(self.canvas_sid, nodes)
   self.prepare_islands(w, h)
   match self.raster.val {
     Some(r) => paint_nodes(r, nodes, w, h, self.theme)
@@ -297,6 +300,7 @@ fn Session::render_into(
   self.height.val = h
   let nodes = self.compute_nodes(w, h)
   self.nodes.val = nodes
+  session_canvas_sync(self.canvas_sid, nodes)
   self.prepare_islands(w, h)
   paint_nodes(raster, nodes, w, h, self.theme)
 }
@@ -538,8 +542,10 @@ pub fn Session::style_of(self : Session, id : String) -> @style.ComputedStyle? {
 }
 
 ///|
-/// Frees the headless raster (idempotent).
+/// Frees session resources (headless raster, native islands and canvas painter
+/// registrations); idempotent.
 pub fn Session::free(self : Session) -> Unit {
+  session_canvas_release(self.canvas_sid)
   match self.raster.val {
     Some(r) => {
       let _ = r.free()

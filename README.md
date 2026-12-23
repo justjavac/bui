@@ -147,7 +147,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 
 ## Examples and demos
 
-- **Download manager (`download_tool`)** — a full desktop download manager whose download engine is **pure MoonBit coroutines** (`moonbitlang/core/async`, zero `.c` files in the package). Supports HTTP Range resume with RFC 7233 `If-Range` (strong ETag or `Last-Modified` fallback), automatic restart on `200` responses, multi-hop 3xx redirects, per-task speed limits, and pause/cancel/retry.
+- **Aurora Flow download manager (`download_tool`)** — a desktop download manager with an Aurora-styled TEA interface (aggregate-speed sparkline, segmented status filters, per-task speed curves and metadata drawers, aligned action columns) on a **pure MoonBit coroutine** engine (`moonbitlang/core/async`, zero `.c` files in the package). Supports HTTP Range resume with RFC 7233 `If-Range` (strong ETag or `Last-Modified` fallback), automatic restart on `200` responses, multi-hop 3xx redirects, speed limits, and pause/resume/cancel/retry.
 
   ```sh
   moon run src/examples/download_tool --target native

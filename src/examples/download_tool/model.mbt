@@ -45,6 +45,16 @@ struct TaskItem {
 
 ///|
 #derive(Eq, Debug)
+enum FilterTab {
+  All
+  Active
+  Paused
+  Done
+  Failed
+}
+
+///|
+#derive(Eq, Debug)
 struct Model {
   url_input : String
   dir : String
@@ -54,13 +64,22 @@ struct Model {
   next_key : Int32
   last_poll_s : Double
   notice : String
+  filter : FilterTab
+  expanded_key : Int32?
+  focused_input : String?
+  global_hist : Array[Double]
+  task_hists : Array[(Int32, Array[Double])]
 }
+
+///|
+const HIST_LEN : Int = 48
 
 ///|
 enum Msg {
   UrlInput(String)
   DirInput(String)
   LimitInput(String)
+  UrlKey(String)
   AddUrl
   TaskStarted(Int32, Int32)
   Pause(Int32)
@@ -74,6 +93,11 @@ enum Msg {
   LoadSamples
   Poll
   ApplySnapshot(Array[RawTask], Double)
+  SetFilter(FilterTab)
+  ToggleDetail(Int32)
+  TogglePauseAll
+  InputFocus(String?)
+  HotKey(String)
 }
 
 ///|
@@ -101,7 +125,12 @@ fn init_model() -> Model {
     tasks: [],
     next_key: 1,
     last_poll_s: -1.0,
-    notice: "Ready. Enter an http:// or https:// URL to start downloading.",
+    notice: "Ready. Paste an http:// or https:// URL and press Enter.",
+    filter: FilterTab::All,
+    expanded_key: None,
+    focused_input: None,
+    global_hist: [],
+    task_hists: [],
   }
 }
 
@@ -466,6 +495,44 @@ fn make_queued_task(
 }
 
 ///|
+fn push_bounded(arr : Array[Double], v : Double) -> Array[Double] {
+  let out = arr.copy()
+  out.push(v)
+  while out.length() > HIST_LEN {
+    let _ = out.remove(0)
+  }
+  out
+}
+
+///|
+fn hist_for(hists : Array[(Int32, Array[Double])], key : Int32) -> Array[Double] {
+  for (k, h) in hists {
+    if k == key {
+      return h
+    }
+  }
+  []
+}
+
+///|
+fn set_hist_for(
+  hists : Array[(Int32, Array[Double])],
+  key : Int32,
+  h : Array[Double],
+) -> Array[(Int32, Array[Double])] {
+  let out = hists.copy()
+  for i = 0; i < out.length(); i = i + 1 {
+    let (k, _) = out[i]
+    if k == key {
+      out[i] = (key, h)
+      return out
+    }
+  }
+  out.push((key, h))
+  out
+}
+
+///|
 /// Merges an engine snapshot into the model and computes smoothed per-task
 /// transfer speeds from `last_poll_s` -> `now_s`. Pure and deterministic.
 fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
@@ -478,8 +545,11 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
   for r in snap {
     by_slot[r.slot] = r
   }
+  let mut total_speed = 0.0
+  let mut task_hists = m.task_hists.copy()
   let tasks = m.tasks.map(fn(t : TaskItem) {
     if t.simulated || t.slot < 0 {
+      total_speed = total_speed + t.speed_bps
       return t
     }
     match by_slot.get(t.slot) {
@@ -497,6 +567,14 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
         } else {
           0.0
         }
+        total_speed = total_speed + speed
+        if st == RowStatus::Downloading || t.status == RowStatus::Downloading {
+          task_hists = set_hist_for(
+            task_hists,
+            t.key,
+            push_bounded(hist_for(task_hists, t.key), speed),
+          )
+        }
         {
           ..t,
           status: st,
@@ -510,7 +588,19 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
       }
     }
   })
-  { ..m, tasks, last_poll_s: now_s, }
+  let live_work = has_active_work({ ..m, tasks })
+  let next_global = if live_work || m.global_hist.length() > 0 {
+    push_bounded(m.global_hist, total_speed)
+  } else {
+    m.global_hist
+  }
+  {
+    ..m,
+    tasks,
+    last_poll_s: now_s,
+    task_hists,
+    global_hist: next_global,
+  }
 }
 
 ///|
@@ -586,4 +676,47 @@ fn error_text(t : TaskItem) -> String {
     6 => "HTTP engine unsupported on this OS build"
     _ => "Error"
   }
+}
+
+///|
+fn task_matches_filter(t : TaskItem, f : FilterTab) -> Bool {
+  match f {
+    FilterTab::All => true
+    FilterTab::Active =>
+      t.status == RowStatus::Downloading ||
+      t.status == RowStatus::Connecting ||
+      t.status == RowStatus::Queued
+    FilterTab::Paused => t.status == RowStatus::Paused
+    FilterTab::Done => t.status == RowStatus::Completed
+    FilterTab::Failed =>
+      t.status == RowStatus::Failed || t.status == RowStatus::Canceled
+  }
+}
+
+///|
+fn filtered_tasks(m : Model) -> Array[TaskItem] {
+  m.tasks.filter(fn(t) { task_matches_filter(t, m.filter) })
+}
+
+///|
+/// Deterministic wave history for sample preview rows so charts and hero
+/// sparklines render rich frames without any random or wall-clock input.
+fn synth_hist(peak_bps : Double, phase : Double) -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < HIST_LEN; i = i + 1 {
+    let x = i.to_double() * 0.21 + phase
+    let wave = 0.72 + 0.18 * @math.sin(x) + 0.1 * @math.sin(x * 2.3 + 1.1)
+    let v = if peak_bps > 0.0 { peak_bps * wave } else { 0.0 }
+    out.push(v)
+  }
+  out
+}
+
+///|
+fn sample_histories(tasks : Array[TaskItem]) -> Array[(Int32, Array[Double])] {
+  let out : Array[(Int32, Array[Double])] = []
+  for t in tasks {
+    out.push((t.key, synth_hist(t.speed_bps, t.key.to_double() * 0.9)))
+  }
+  out
 }

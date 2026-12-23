@@ -241,3 +241,259 @@ test "headless UI renders sample cards and reacts to real button clicks" {
   @ui.reset_runtime()
   @kit.text_sync()
 }
+
+///|
+fn dl_click_id(s : @ui.Session, id : String) -> Unit raise Failure {
+  match s.bounds(id) {
+    Some((x, y, w, h)) => {
+      let _ = s.click(x + w / 2.0, y + h / 2.0)
+      s.tick(4)
+    }
+    None => fail("missing clickable element: " + id)
+  }
+}
+
+///|
+test "Enter key queues URL once and ignores blank or invalid input" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+  let m0 = {
+    ..init_model(),
+    url_input: "https://example.com/releases/pkg.tar.gz",
+    filter: FilterTab::Paused,
+  }
+  let (m1, _) = update(m0, Msg::UrlKey("Enter"), dummy)
+  assert_eq(m1.tasks.length(), 1)
+  assert_eq(m1.tasks[0].filename, "pkg.tar.gz")
+  assert_eq(m1.url_input, "")
+  assert_eq(m1.filter, FilterTab::All)
+
+  // Repeat Enter after the field was cleared must not queue duplicates.
+  let (m2, _) = update(m1, Msg::UrlKey("Enter"), dummy)
+  assert_eq(m2.tasks.length(), 1)
+  let (m3, _) = update(
+    { ..m1, url_input: "   " },
+    Msg::UrlKey("Return"),
+    dummy,
+  )
+  assert_eq(m3.tasks.length(), 1)
+  let (m4, _) = update(
+    { ..m1, url_input: "ftp://example.com/a" },
+    Msg::UrlKey("Enter"),
+    dummy,
+  )
+  assert_eq(m4.tasks.length(), 1)
+  assert_true(m4.notice.contains("Invalid URL"))
+
+  // Typing other keys on UrlKey is a no-op; non-Enter keys are ignored.
+  let (m5, _) = update(
+    { ..init_model(), url_input: "https://example.com/a.zip" },
+    Msg::UrlKey("a"),
+    dummy,
+  )
+  assert_eq(m5.tasks.length(), 0)
+}
+
+///|
+test "P hotkey toggles pause-all globally but stays quiet inside inputs" {
+  @ui.reset_runtime()
+  let app = @ui.elmish(model=init_model(), view~, update~, subscriptions~)
+  let s = app.mount_headless(width=1040, height=780)
+  dl_click_id(s, "btn-samples")
+  assert_true(s.bounds("pause-1") is Some(_))
+  assert_true(s.bounds("resume-1") is None)
+
+  // Focus the URL input: pressing `p` types into the field and must not pause.
+  dl_click_id(s, "url-input")
+  assert_true(s.key("p", "p", 0))
+  s.tick(4)
+  assert_true(s.bounds("pause-1") is Some(_))
+  assert_true(s.bounds("resume-1") is None)
+
+  // Ctrl+P / Alt+P outside inputs are also ignored (modifier guard).
+  let _ = s.click(4.0, 4.0)
+  s.tick(4)
+  let _ = s.key("p", "p", 2)
+  s.tick(4)
+  assert_true(s.bounds("pause-1") is Some(_))
+  let _ = s.key("p", "p", 4)
+  s.tick(4)
+  assert_true(s.bounds("pause-1") is Some(_))
+
+  // Plain P with no focused input pauses active rows; pressing again resumes.
+  let _ = s.key("p", "p", 0)
+  s.tick(4)
+  assert_true(s.bounds("pause-1") is None)
+  assert_true(s.bounds("resume-1") is Some(_))
+  let _ = s.key("P", "P", 1)
+  s.tick(4)
+  assert_true(s.bounds("pause-1") is Some(_))
+  assert_true(s.bounds("resume-1") is None)
+
+  s.free()
+  dl_shutdown()
+  @ui.reset_runtime()
+  @kit.text_sync()
+}
+
+///|
+test "filter tabs and detail drawer switch cleanly in headless UI" {
+  @ui.reset_runtime()
+  let app = @ui.elmish(model=init_model(), view~, update~, subscriptions~)
+  let s = app.mount_headless(width=1040, height=780)
+  dl_click_id(s, "btn-samples")
+  for id in ["task-1", "task-2", "task-3", "task-4"] {
+    assert_true(s.bounds(id) is Some(_))
+  }
+  assert_true(!s.has_text("MODE"))
+
+  // Expand one drawer at a time, then collapse it.
+  dl_click_id(s, "detail-1")
+  assert_true(s.has_text("MODE"))
+  assert_true(s.has_text("URL"))
+  assert_true(s.has_text("HTTP"))
+  assert_true(s.has_text("DIR"))
+  dl_click_id(s, "detail-2")
+  assert_true(s.has_text("MODE"))
+  dl_click_id(s, "detail-2")
+  assert_true(!s.has_text("MODE"))
+
+  // Paused filter keeps only sample key 2 (dataset-backup.tar.zst).
+  dl_click_id(s, "filter-paused")
+  assert_true(s.bounds("task-1") is None)
+  assert_true(s.bounds("task-2") is Some(_))
+  assert_true(s.bounds("task-3") is None)
+  assert_true(s.bounds("task-4") is None)
+
+  // Done and Failed filters isolate their respective rows.
+  dl_click_id(s, "filter-done")
+  assert_true(s.bounds("task-2") is None)
+  assert_true(s.bounds("task-3") is Some(_))
+  dl_click_id(s, "filter-failed")
+  assert_true(s.bounds("task-3") is None)
+  assert_true(s.bounds("task-4") is Some(_))
+
+  // Adding a URL (via Enter in the focused input) resets filter to All.
+  dl_click_id(s, "url-input")
+  for c in "https://example.com/aurora.iso" {
+    let ks = c.to_string()
+    let _ = s.key(ks, ks, 0)
+  }
+  s.tick(4)
+  let _ = s.key("Enter", "Enter", 0)
+  s.tick(8)
+  assert_true(s.has_text("aurora.iso"))
+  assert_true(s.bounds("task-2") is Some(_))
+
+  s.free()
+  dl_shutdown()
+  @ui.reset_runtime()
+  @kit.text_sync()
+}
+
+///|
+test "LoadSamples keys stay stable and speed histories stay bounded" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+  let (m1, _) = update(init_model(), Msg::LoadSamples, dummy)
+  let (m2, _) = update(m1, Msg::LoadSamples, dummy)
+  assert_eq(m2.tasks.length(), 4)
+  for i = 0; i < 4; i = i + 1 {
+    assert_eq(m2.tasks[i].key.to_int(), i + 1)
+  }
+  assert_true(m2.next_key >= 5)
+  assert_true(m2.global_hist.length() > 0)
+
+  // Non-simulated polling appends to bounded ring buffers on every snapshot.
+  let mut m = {
+    ..m2,
+    tasks: [make_queued_task(1, 7, "http://localhost/a.bin", "a.bin")],
+    last_poll_s: 10.0,
+  }
+  for i = 0; i < 120; i = i + 1 {
+    let snap = [
+      {
+        slot: 7,
+        state: 2,
+        http_status: 200,
+        err_code: 0,
+        win32_err: 0,
+        downloaded: i.to_double() * 65536.0,
+        total: 20971520.0,
+      },
+    ]
+    m = merge_snapshot(m, snap, 10.0 + i.to_double() * 0.25)
+  }
+  assert_eq(m.global_hist.length(), HIST_LEN)
+  assert_true(m.task_hists.length() > 0)
+  for (_k, h) in m.task_hists {
+    assert_eq(h.length(), HIST_LEN)
+  }
+}
+
+///|
+test "late TaskStarted reconciles pre-slot Pause/Cancel and ignores sample keys" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+
+  // Pause pressed while slot is still -1: stays Paused once slot arrives.
+  let (m0, _) = start_new_url(
+    init_model(), "http://127.0.0.1:1/alpha.bin", "dl", dummy,
+  )
+  assert_eq(m0.tasks[0].slot, -1)
+  let (m1, _) = update(m0, Msg::Pause(1), dummy)
+  assert_eq(m1.tasks[0].status, RowStatus::Paused)
+  let (m2, _) = update(m1, Msg::TaskStarted(1, 42), dummy)
+  assert_eq(m2.tasks[0].slot, 42)
+  assert_eq(m2.tasks[0].status, RowStatus::Paused)
+
+  // Resume while slot is still -1 leaves the un-paused engine row Queued.
+  let (mr1, _) = update(m1, Msg::Resume(1), dummy)
+  assert_eq(mr1.tasks[0].status, RowStatus::Queued)
+  let (mr2, _) = update(mr1, Msg::TaskStarted(1, 43), dummy)
+  assert_eq(mr2.tasks[0].slot, 43)
+  assert_eq(mr2.tasks[0].status, RowStatus::Queued)
+
+  // Cancel pressed before slot assignment stays Canceled after slot arrival.
+  let (mc1, _) = update(m0, Msg::Cancel(1), dummy)
+  let (mc2, _) = update(mc1, Msg::TaskStarted(1, 44), dummy)
+  assert_eq(mc2.tasks[0].status, RowStatus::Canceled)
+  assert_eq(mc2.tasks[0].slot, 44)
+
+  // Pool-full failure (slot < 0) marks row Failed and Retry queues fresh start.
+  let (mf1, _) = update(m0, Msg::TaskStarted(1, -1), dummy)
+  assert_eq(mf1.tasks[0].status, RowStatus::Failed)
+  assert_eq(mf1.tasks[0].err_code, 2)
+  let (mf2, _) = update(mf1, Msg::Retry(1), dummy)
+  assert_eq(mf2.tasks[0].status, RowStatus::Queued)
+  assert_eq(mf2.tasks[0].err_code, 0)
+
+  // Late TaskStarted for a key now held by a simulated sample never overwrites
+  // or attaches an engine slot to the preview row.
+  let (ms, _) = update(m0, Msg::LoadSamples, dummy)
+  assert_eq(ms.tasks.length(), 4)
+  assert_true(ms.tasks[0].simulated && ms.tasks[0].slot == -1)
+  let (ms2, _) = update(ms, Msg::TaskStarted(1, 77), dummy)
+  assert_eq(ms2.tasks[0].slot, -1)
+  assert_eq(ms2.tasks[0].status, RowStatus::Downloading)
+}
+
+///|
+test "LoadSamples clears previous real rows and engine slots cleanly" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+  let m_real = {
+    ..init_model(),
+    tasks: [
+      {
+        ..make_queued_task(1, 5, "http://127.0.0.1:1/a.bin", "a.bin"),
+        status: RowStatus::Downloading,
+      },
+      make_queued_task(2, -1, "http://127.0.0.1:1/b.bin", "b.bin"),
+    ],
+    next_key: 3,
+    last_poll_s: 12.5,
+  }
+  let (m_s, _) = update(m_real, Msg::LoadSamples, dummy)
+  assert_eq(m_s.tasks.length(), 4)
+  assert_true(m_s.tasks.all(fn(t) { t.simulated && t.slot == -1 }))
+  assert_true(m_s.next_key >= 5)
+  assert_eq(m_s.last_poll_s, -1.0)
+  assert_eq(m_s.filter, FilterTab::All)
+}
