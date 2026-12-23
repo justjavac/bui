@@ -134,6 +134,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 | [docs/demos-parity.md](docs/demos-parity.md) | Demo features, style mapping and known degradation notes |
 | [goldens/README.md](goldens/README.md) | Pixel baseline layout and `golden.py` commands |
 | [docs/testing.md](docs/testing.md) | Reference for the verification commands and test suites |
+| [skills/README.md](skills/README.md) | Agent skills for building apps with `bui` and for contributors (`npx skills add justjavac/bui`) |
 
 ## Platform support and notes
 

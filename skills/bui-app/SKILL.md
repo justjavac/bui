@@ -1,0 +1,219 @@
+---
+name: bui-app
+description: >-
+  Scaffold, structure, build and run native desktop apps with bui for MoonBit. Use when creating a new bui application, connecting an external MoonBit module to a local justjavac/bui checkout with moon.work, configuring moon.pkg native link flags (cc-link-flags), choosing a UI layer (@ui TEA, @kit shallow wrapper, @bui raw C API), writing model/Msg/update/view TEA state with elmish, picking App::run versus mount_window versus mount_headless, or migrating a MoonBit Rabbita web app to a native BUI desktop window. Triggers include new BUI app, TEA counter, Elmish state, native window event loop, moon work local dependency, moon.pkg link configuration, Rabbita migration.
+license: GPL-3.0-or-later
+metadata:
+  author: justjavac
+  version: "1.0.0"
+---
+
+# Building a `bui` desktop app
+
+`bui` targets **native** only and has three main layers. Pick the layer before writing code:
+
+| Want | Layer | Package import in `moon.pkg` | Detailed skill |
+|---|---|---|---|
+| Declarative Model-View-Update (Rabbita-style TEA), typed styles, `Cmd`/`Sub`, native form inputs | `@ui` | `"justjavac/bui/ui" @ui` (+ `@html`, `@style`, `@cmd`, `@sub`, `@common` as used) | this skill + `bui-ui-html-style` |
+| Direct node trees, windows, events and rasters with no framework runtime | `@kit` | `"justjavac/bui/kit" @kit` | `bui-kit-ffi` |
+| Native widget islands, display-list canvases, shaders, docking screens, tray/dialogs | `@ext` | `"justjavac/bui/ext" @ext` | `bui-ext-canvas-shell` |
+| A raw C symbol or callback not wrapped higher up | `@bui` | `"justjavac/bui" @bui` | `bui-kit-ffi` |
+
+You can mix layers: an `@ui` app can use `@ext.Shell` for tray/notifications and drop to `@kit` or `@bui` for a specific native handle. Never invert dependencies in your own app by putting low-level C ownership inside pure `update` functions — keep C handles in host/setup code, not inside `Model`.
+
+## 1. Connect a `bui` checkout to your module
+
+`bui` builds native C static libraries and links them at the final link step. Check `moon view justjavac/bui` first: until a version is published to mooncakes, consume `bui` from a **local checkout linked through a `moon.work` workspace** (verified with MoonBit `0.1.20261221`).
+
+Prerequisites: MoonBit with native target, CMake >= 3.20, and a C/C++ toolchain (Visual Studio MSVC on Windows; `gcc`/`clang`, Ninja and X11 dev headers on Linux). Build the four C static libraries once in the `bui` checkout (`<BUI>` is the checkout path):
+
+```bash
+python <BUI>/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+```
+
+Use this layout for an external app (app package in `app/`):
+
+```text
+my-workspace/
+  moon.work            # members = ["./app", "<BUI>"] (created by moon work init)
+  app/
+    moon.mod
+    moon.pkg
+    main.mbt
+```
+
+Create `app/moon.mod` (note: `moon.mod` `import` entries **must carry a version**; `moon.work` maps `"justjavac/bui"` to the local member checkout):
+
+```toml
+name = "yourname/desktop_app"
+
+version = "0.1.0"
+
+import {
+  "justjavac/bui@0.1.0",
+}
+
+preferred_target = "native"
+
+supported_targets = "native"
+
+source = "."
+```
+
+Match the `@0.1.0` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
+
+```bash
+moon work init app <BUI>
+moon update
+```
+
+`moon work init` writes `moon.work` with both `app` and `<BUI>` in `members`. If `moon.work` already exists, add `<BUI>` with `moon work use <BUI>` instead. `moon update` fetches `bui`'s transitive registry packages (`mizchi/crater-layout`, `mizchi/css`, `moonbit-community/rabbita`, …).
+
+## 2. Configure `app/moon.pkg` native link flags
+
+MoonBit **does not propagate a dependency's `link` settings to a final executable or test link step**. Every `moon.pkg` that builds an executable or tests linking `bui` must pass the four C static libraries and platform system libraries through `options(link: { "native": { "cc-link-flags": "..." } })`.
+
+Get the exact string for your machine (read-only — writes no files, prints absolute paths):
+
+```bash
+python <BUI>/scripts/gen_link_config.py --print-flags
+```
+
+Paste that single printed line into `"cc-link-flags"`. Do **not** add `"native-stub": ["wrapper.c"]` to your own `moon.pkg` — `wrapper.c` already belongs to and is compiled in package `justjavac/bui`. Use **forward slashes** (`C:/...` or `D:/...`) inside `moon.pkg` strings so backslash escapes never corrupt the path.
+
+Example `app/moon.pkg` (replace the placeholder path with `--print-flags` output):
+
+```text
+import {
+  "justjavac/bui" @bui,
+  "justjavac/bui/kit" @kit,
+  "justjavac/bui/ui" @ui,
+  "justjavac/bui/ui/html" @html,
+  "justjavac/bui/ui/style" @style,
+  "justjavac/bui/ui/cmd" @cmd,
+  "justjavac/bui/ui/sub" @sub,
+  "justjavac/bui/ui/common" @common,
+}
+
+pkgtype(kind: "executable")
+
+options(
+  link: {
+    "native": {
+      "cc-link-flags": "PASTE_OUTPUT_OF_GEN_LINK_CONFIG_PRINT_FLAGS",
+    },
+  },
+)
+```
+
+On Windows a typical value ends with `bui_kit.lib ... bui_core.lib user32.lib gdi32.lib imm32.lib`; on Linux it is `-L... -Wl,--start-group -lbui_kit ... -Wl,--end-group -lm -lpthread -ldl -lstdc++`. Re-run `--print-flags` and update `moon.pkg` after moving the `bui` checkout. Inside the `bui` repository itself, packages carry `// BEGIN gen-link-config` / `// END gen-link-config` blocks maintained by `python -B scripts/gen_link_config.py --write` — never hand-edit those blocks.
+
+## 3. Write the TEA app and verify it
+
+`@ui.elmish` takes `model` (`Model : Eq`), `view : (Model, @cmd.Emit[Msg]) -> @html.Html`, `update : (Model, Msg, @cmd.Emit[Msg]) -> (Model, @cmd.Cmd)` and optional `subscriptions`. Keep `update` pure; return `@cmd.Cmd` values for effects. Put imports in `moon.pkg` (as shown in the previous section; `.mbt` files in this project do not carry per-file `import` blocks). This counter was compiled and tested headlessly:
+
+```mbt
+enum Msg {
+  Inc
+  Dec
+}
+
+pub fn counter_app() -> @ui.App {
+  @ui.elmish(
+    model=0,
+    view=fn(n : Int, emit : @cmd.Emit[Msg]) {
+      @html.div(
+        style=@style.Style::new()
+          .flex_col()
+          .gap(12.0)
+          .padding(@style.Edge::all(16.0))
+          .bg(@style.Color::rgb(30, 41, 59))
+          .fg(@style.Color::white())
+          .radius(12.0),
+        [
+          @html.span(n.to_string()),
+          @html.div(
+            style=@style.Style::new().flex_row().gap(8.0),
+            [
+              @html.button(id="inc", on_click=emit(Inc), "+"),
+              @html.button(id="dec", on_click=emit(Dec), "-"),
+            ],
+          ),
+        ],
+      )
+    },
+    update=fn(n : Int, msg : Msg, _emit) {
+      let next = match msg {
+        Inc => n + 1
+        Dec => n - 1
+      }
+      (next, @cmd.none)
+    },
+  )
+}
+
+fn main {
+  counter_app().run(title="Counter", width=400, height=300)
+}
+```
+
+Build, test and run from the workspace root (use explicit package paths so `bui` workspace members are not all built/tested together):
+
+```bash
+moon build --target native app              # debug executable
+moon build --target native --release app    # release executable
+moon test --target native app               # only app tests (or -p yourname/desktop_app)
+moon run --target native app                # opens a native window and BLOCKS until closed
+```
+
+For agent verification in a non-interactive shell, prefer `moon test` with `mount_headless` (below) over `moon run`, which opens a desktop window and waits in the native event loop. Read stdout `Artifacts:` for the binary path instead of hardcoding `_build/native/debug/build/...` — MoonBit CLI builds differ in output prefixes and some Linux builds name the file `app.exe`.
+
+Headless smoke test (save as `app/counter_wbtest.mbt` — `_wbtest` so it shares the package scope with private helpers if needed; `moon.pkg` already imports `"justjavac/bui/kit" @kit` above):
+
+```mbt
+test "counter increments headlessly" {
+  let session = counter_app().mount_headless(width=400, height=300)
+  assert_true(session.has_text("0"))
+  match session.bounds("inc") {
+    Some((x, y, w, h)) => {
+      let _ = session.click(x + w / 2.0, y + h / 2.0)
+      session.tick(16)
+      assert_true(session.has_text("1"))
+    }
+    None => assert_true(false)
+  }
+  session.free()
+  @kit.text_sync()
+}
+```
+
+## 4. Choose how the app runs
+
+- **`app.run(title?=..., width?=..., height?=..., theme?=...)`** — opens a native window and blocks until close. Default `theme` is `@style.Theme::dark()`. On this synchronous host, `@cmd.effect`/`perform`/`attempt` run their async function through a **blocking** `run_async_main` bridge (it blocks the calling thread until the coroutine finishes).
+- **`app.mount_window(...) -> WindowHost?`** — non-blocking host for external main-thread event loops (such as `moonbitlang/core/async` `ExternalEventLoop`): drive `host.pump()`, check `host.is_open()`, query `host.wake_delay() -> Int32?` to schedule the next wakeup, `host.request_repaint()`, and `host.free()` when done. Pair this with coroutine-based I/O when async work must overlap UI frames (see `references/tea-and-effects.md`).
+- **`app.mount_headless(width=..., height=..., theme?=...) -> Session`** — offscreen RGBA raster for tests and screenshots (see `bui-testing`).
+
+Form controls: `@html.input` (text, search, number, password, checkbox, radio, range), `@html.textarea` and `@html.select` already mount **native** kit controls automatically with caret/IME/clipboard/undo and transform/clip compositing. Do not hand-build `@ext.IslandHost` inside a TEA view.
+
+## 5. Porting from Rabbita (`moonbit-community/rabbita`)
+
+`@ui`, `@html`, `@cmd`, `@sub` and `@common` track Rabbita 0.18.0 names closely. Typical renames:
+
+- `@rabbita` (`moonbit-community/rabbita`) → `@ui` (`justjavac/bui/ui`); `rabbita/html` → `justjavac/bui/ui/html`; `rabbita/cmd` → `.../ui/cmd`; `rabbita/sub` → `.../ui/sub`.
+- `style?` is `style? : @style.Style` (typed builder), **not** CSS strings or `Array[String]`; `style_tag` / `<style>` do not exist. `class?` is an identifier only (no CSS stylesheet cascade).
+- No URL router subscriptions (`on_url_changed`, `on_url_request`) and no DOM `Html::from_vnode`/`to_virtual_dom`/`mount(element_id)` DOM target; use model route state + `Val::switch` and `App::run`. Full parity notes: `docs/rabbita-parity.md`.
+
+## Pitfalls
+
+| Symptom | Cause and fix |
+|---|---|
+| `moon.mod only supports versioned registry dependencies in import` | Wrote `"justjavac/bui"` without `@version` in `moon.mod` `import`. Write `"justjavac/bui@0.1.0"` and link the local checkout via `moon.work` members (`moon work init app <BUI>`). |
+| `moon work init` rejects `app` saying no `moon.mod` | `app/moon.mod` is missing or failed to parse (e.g. unversioned `import`). Fix `moon.mod` first, then run `moon work init`. |
+| `LNK2019 unresolved external symbol` for `BK_*`/`BUI_*` or `-lbui_kit` not found | Executable or test package `moon.pkg` lacks `cc-link-flags`. Fill it from `python <BUI>/scripts/gen_link_config.py --print-flags`. Do not hardcode `Release/` subpaths (Ninja builds place `.lib` directly under `<dir>`). |
+| `LNK2019 unresolved external symbol main` when running bare `moon build` in the workspace | Bare `moon build` without a package path tried to build workspace library members as executables. Pass the app path (`moon build --target native app`) or `-p` full package name for tests. |
+| `moon -C app test` runs hundreds of tests from `bui` too | `-C app` still sees the enclosing `moon.work` and tests all workspace members. Run `moon test --target native app` or `moon test --target native -p yourname/desktop_app` from the workspace root. |
+| Windows link error with backslashes mangled | Backslashes inside `"cc-link-flags"` string escape characters. Use forward slashes (`C:/...`) as printed by `--print-flags`. |
+| `moon run` hangs an agent / CI session | `App::run` opens a real native window and blocks in its message loop until closed. Verify in automation with `moon test` + `mount_headless`, or run with an explicit timeout and close the window. |
+| Async network/file `Cmd` freezes the window for its whole duration | On `App::run` and headless `Session`, `effect`/`perform`/`attempt` bridge through blocking `run_async_main`. Use `WindowHost` with a `core/async` external event loop for concurrent coroutine I/O (see `references/tea-and-effects.md`). |
+
+Read [references/tea-and-effects.md](references/tea-and-effects.md) for `Val` reactivity, `Cmd`/`Sub` lifecycles, and non-blocking `WindowHost` + coroutine patterns.

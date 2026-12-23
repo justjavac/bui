@@ -11,6 +11,12 @@ containing a `// BEGIN gen-link-config` ... `// END gen-link-config` block
 
 Usage:
   python scripts/gen_link_config.py --write [--build-dir DIR] [--asan]
+  python scripts/gen_link_config.py --print-flags [--build-dir DIR] [--asan]
+
+`--print-flags` only prints the native `cc-link-flags` value on stdout (absolute
+library paths for this checkout) and writes no files, so external applications
+linking against this checkout can paste it into their own `moon.pkg` `link`
+section.
 
 With `--asan` the link configuration points at the AddressSanitizer build of
 the kit libraries (`build/kit-full-asan` by default, made by
@@ -116,6 +122,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-dir", default=None)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--print-flags", action="store_true", help="print native cc-link-flags to stdout and write nothing")
     ap.add_argument("--asan", action="store_true", help="link the ASan build and pass sanitizer flags")
     ap.add_argument("--platform", choices=["auto", "windows", "linux", "macos"], default="auto", help="target OS for link flags (default: host OS)")
     args = ap.parse_args()
@@ -128,6 +135,9 @@ def main() -> int:
     libs = find_libs(args.build_dir)
     incs = [os.path.join(ROOT, "third_party", "bui", d, s) for d, s in HEADER_DIRS]
     stub_flags, link_flags, cc_flags, platform = compute_flags(plat, libs, incs, args.asan)
+    if args.print_flags:
+        print(link_flags)
+        return 0
     root_cc = f'''
       "cc-flags": "{cc_flags.strip()}",''' if cc_flags else ""
     other_cc = f'''

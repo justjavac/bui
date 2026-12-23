@@ -32,3 +32,8 @@ upstream_bui/
 # Default download output directories of the download_tool example
 /downloads/
 /selftest_downloads/
+
+# Per-developer installs of the skills in skills/ (e.g. npx skills add ...)
+.agents/
+.claude/
+skills-lock.json

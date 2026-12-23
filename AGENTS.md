@@ -62,6 +62,16 @@ Generated `.mbt` docstrings come from the generator scripts — do not hand-edit
   - `moon check` `unused_package` and `Unused trait implementation` (`unused_trait_bound` / unused `Eq` on `#derive(Eq)`) do **not** count test files (`*_test.mbt`, `*_wbtest.mbt`) — imports used only in tests and `Eq` instances used only for `==` in `wbtest` files are real and must be kept.
   - `moon fmt <single-file>` formats the **entire package directory** containing that file. Do not run `moon fmt` blindly on packages containing generated files unless you immediately re-run their generator to restore byte-identical generated output (`gen_html.py`/`gen_bindings.py --check` must still pass).
 
+### Agent skills (`skills/`)
+
+`skills/` holds installable agent skills (`skills/<name>/SKILL.md`, optional `skills/<name>/references/*.md`, and the index `skills/README.md`). Keep these conventions when adding or editing them:
+
+- **English everywhere**, including frontmatter `description` fields (keep every `.md` file under `skills/` free of Chinese characters, unlike bilingual descriptions in other repos — this repository's language rule applies to skill descriptions too).
+- Valid YAML frontmatter: `name` equal to directory name, `description` as folded block scalar (`>-`) stating triggers (not a feature dump), `license: GPL-3.0-or-later`.
+- Workflow + verification commands + pitfall table format; do not copy large API tables out of `docs/*.md` or `pkg.generated.mbti` (link to them instead). Optional `references/` files are for deeper detail referenced by relative links from `SKILL.md`.
+- Every MoonBit snippet in a skill must compile against the real packages (verify in a scratch external `moon.work` package with `--print-flags` link flags, then remove scratch files). Never teach patterns that violate §1–§3 (no CSS string styling, no `native-stub`/`extern "c"` in `src/kit`, no edits to `third_party/bui` or `*_gen.mbt`).
+- `npx skills` local installs (`.agents/`, `.claude/`, `skills-lock.json`) are gitignored — never commit installed skill copies.
+
 ## 4. Build, test and verification workflow
 
 Run everything from the repository root. Use `python` with `-B` (`python -B ...`) so `__pycache__/` is never written. On Windows Git Bash, keep Python snippets small (<10 KB inline); write larger helper scripts to a file and run them with `python -B` (avoid backslash escape corruption in heredocs — use `Edit` or `chr(92)`/`bytes([...])`).
