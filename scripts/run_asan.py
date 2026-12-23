@@ -12,9 +12,12 @@ tests exercise instrumented C code:
   5. restore every `moon.pkg` (also on failure / Ctrl-C)
 
 On Windows the MSVC AddressSanitizer runtime is a DLL next to cl.exe
-(`clang_rt.asan_dynamic-x86_64.dll`); this script finds it and puts its
-directory on PATH for the test run. LeakSanitizer is not available on Windows;
-on Linux/macOS the sanitizer flags include LeakSanitizer via ASan defaults.
+(`clang_rt.asan_dynamic-x86_64.dll`); this script finds it, puts its directory
+on PATH, and stages it together with matching VC redist CRT DLLs next to every
+test and example executable (Windows checks System32 before PATH, and an older
+System32 CRT causes 0xc0000139 entry-point failures at process startup).
+LeakSanitizer is not available on Windows; on Linux/macOS the sanitizer flags
+include LeakSanitizer via ASan defaults.
 
 Usage:
   python scripts/run_asan.py [--no-build] [--skip-libs] [-- <extra moon test args>]
@@ -38,6 +41,7 @@ from __future__ import annotations
 import argparse
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,8 +51,18 @@ ASAN_BUILD = os.path.join(ROOT, "build", "kit-full-asan")
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    print("+ " + " ".join(cmd))
+    print("+ " + " ".join(cmd), flush=True)
     return subprocess.run(cmd, cwd=ROOT, **kw)
+
+
+def version_key(ver: str) -> tuple[int, ...]:
+    parts = []
+    for p in ver.split("."):
+        try:
+            parts.append(int(p))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts)
 
 
 def asan_libs_present() -> bool:
@@ -130,7 +144,98 @@ EXAMPLES = [
 ]
 
 
-def run_examples(env: dict[str, str]) -> int:
+def find_runtime_dlls(dll_dir: str | None) -> dict[str, str]:
+    """Collect ASan + VC runtime DLLs so test exes do not load older System32 copies.
+
+    Windows searches System32 before PATH, and 0xc0000139 (entry point not found)
+    occurs when System32's msvcp140/vcruntime DLLs predate the toolset that built
+    the C++ static libraries. Placing matching DLLs next to each .exe makes the
+    loader prefer them over System32.
+    """
+    found: dict[str, str] = {}
+    if not dll_dir:
+        return found
+
+    def add_from(src_dir: str, predicate) -> None:
+        for n in os.listdir(src_dir):
+            if n.lower().endswith(".dll") and predicate(n.lower()):
+                found[n.lower()] = os.path.join(src_dir, n)
+
+    add_from(dll_dir, lambda n: n in ("msvcp140", "vcruntime140") or n.startswith("msvcp140_") or n.startswith("vcruntime140_"))
+    add_from(dll_dir, lambda n: n == "clang_rt.asan_dynamic-x86_64.dll")
+
+    m = re.search(r"(.*[\\/]VC)[\\/]Tools[\\/]MSVC[\\/]([^\\/]+)", dll_dir)
+    if m:
+        vc_root, msvc_ver = m.group(1), m.group(2)
+        redist_root = os.path.join(vc_root, "Redist", "MSVC")
+        crt_dir = os.path.join(redist_root, msvc_ver, "x64", "Microsoft.VC143.CRT")
+        if not os.path.isdir(crt_dir) and os.path.isdir(redist_root):
+            vers = sorted(
+                (v for v in os.listdir(redist_root) if re.match(r"^\d+\.\d+", v)),
+                key=version_key,
+                reverse=True,
+            )
+            for v in vers:
+                cand = os.path.join(redist_root, v, "x64", "Microsoft.VC143.CRT")
+                if os.path.isdir(cand):
+                    crt_dir = cand
+                    break
+        if os.path.isdir(crt_dir):
+            add_from(crt_dir, lambda n: n.startswith("msvcp140") or n.startswith("vcruntime140") or n == "concrt140.dll")
+            print(f"VC redist CRT dir: {crt_dir}", flush=True)
+    return found
+
+
+def copy_runtime_dlls(dlls: dict[str, str], dest_dirs: list[str]) -> None:
+    for d in dest_dirs:
+        os.makedirs(d, exist_ok=True)
+        for src in dlls.values():
+            dst = os.path.join(d, os.path.basename(src))
+            if os.path.isfile(dst) and os.path.getsize(dst) == os.path.getsize(src):
+                continue
+            shutil.copy2(src, dst)
+
+
+def test_output_dirs() -> list[str]:
+    test_root = os.path.join(ROOT, "_build", "native", "debug", "test")
+    src_root = os.path.join(ROOT, "src")
+    dirs = [test_root]
+    for dp, _dn, fn in os.walk(src_root):
+        if "moon.pkg" in fn:
+            rel = os.path.relpath(dp, src_root)
+            if rel != ".":
+                dirs.append(os.path.join(test_root, rel))
+    if os.path.isdir(test_root):
+        for dp, _dn, fn in os.walk(test_root):
+            if any(n.endswith(".exe") for n in fn) and dp not in dirs:
+                dirs.append(dp)
+    return dirs
+
+
+def find_built_exe(name: str) -> str | None:
+    exe_name = name + (".exe" if os.name == "nt" else "")
+    direct = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", name, exe_name)
+    if os.path.isfile(direct):
+        return direct
+    candidates: list[str] = []
+    for root_dir in (
+        os.path.join(ROOT, "_build", "native", "debug", "build"),
+        os.path.join(ROOT, "_build", "native", "debug"),
+    ):
+        if not os.path.isdir(root_dir):
+            continue
+        for dp, dn, fn in os.walk(root_dir):
+            dn[:] = [d for d in dn if d not in ("CMakeFiles", "test", "check")]
+            for n in fn:
+                if n == exe_name:
+                    candidates.append(os.path.join(dp, n))
+        if candidates:
+            break
+    candidates.sort(key=len)
+    return candidates[0] if candidates else None
+
+
+def run_examples(env: dict[str, str], dlls: dict[str, str]) -> int:
     """Build and run the headless examples with the ASan link configuration."""
     out_dir = os.path.join(ROOT, "_analysis")
     os.makedirs(out_dir, exist_ok=True)
@@ -138,10 +243,14 @@ def run_examples(env: dict[str, str]) -> int:
         build = run(["moon", "build", f"src/examples/{name}", "--target", "native"])
         if build.returncode != 0:
             return 1
-        exe_name = name + (".exe" if os.name == "nt" else "")
-        exe = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", name, exe_name)
+        exe = find_built_exe(name)
+        if not exe:
+            print(f"example {name}: executable not found under _build/native/debug")
+            return 1
+        if dlls:
+            copy_runtime_dlls(dlls, [os.path.dirname(exe)])
         out = os.path.join(out_dir, f"asan_{name}.ppm")
-        print(f"+ {exe} --out {out}")
+        print(f"+ {exe} --out {out}", flush=True)
         r = subprocess.run([exe, "--out", out], cwd=ROOT, env=env)
         if r.returncode != 0:
             print(f"example {name} failed under ASan (exit {r.returncode})")
@@ -206,17 +315,23 @@ def main() -> int:
         env.setdefault("ASAN_OPTIONS", "detect_leaks=1:abort_on_error=0")
         env.setdefault("UBSAN_OPTIONS", "print_stacktrace=1:halt_on_error=1")
 
+    dlls = find_runtime_dlls(find_asan_dll_dir()) if os.name == "nt" else {}
+
     rc = 1
     try:
         gen = run([sys.executable, os.path.join(ROOT, "scripts", "gen_link_config.py"), "--asan", "--write"])
         if gen.returncode != 0:
             return 1
+        if dlls:
+            tdirs = test_output_dirs()
+            copy_runtime_dlls(dlls, tdirs)
+            print(f"Staged {len(dlls)} runtime DLL(s) into {len(tdirs)} test directories", flush=True)
         cmd = ["moon", "test", "--target", "native"] + extra
-        print("+ " + " ".join(cmd))
+        print("+ " + " ".join(cmd), flush=True)
         r = subprocess.run(cmd, cwd=ROOT, env=env)
         rc = r.returncode
         if rc == 0 and args.with_examples:
-            rc = run_examples(env)
+            rc = run_examples(env, dlls)
     finally:
         if not args.keep_config:
             restore_pkgs(snap)

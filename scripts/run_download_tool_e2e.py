@@ -361,17 +361,40 @@ def main() -> int:
     ap.add_argument("--no-build", action="store_true", help="skip `moon build` (use existing executable)")
     args = ap.parse_args()
 
+    r = None
     if not args.no_build:
-        r = subprocess.run(["moon", "build", "src/examples/download_tool", "--target", "native"], cwd=ROOT)
+        r = subprocess.run(
+            ["moon", "build", "src/examples/download_tool", "--target", "native"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
         if r.returncode != 0:
+            sys.stdout.write(r.stdout or "")
+            sys.stderr.write(r.stderr or "")
             print("failed to build download_tool", file=sys.stderr)
             return 1
 
     exe_name = "download_tool.exe" if os.name == "nt" else "download_tool"
     exe = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", "download_tool", exe_name)
     if not os.path.isfile(exe):
-        print(f"executable not found: {exe}", file=sys.stderr)
-        return 1
+        found: list[str] = []
+        base = os.path.join(ROOT, "_build", "native", "debug", "build")
+        for dp, _dn, fn in os.walk(base):
+            for n in fn:
+                if n == exe_name:
+                    found.append(os.path.join(dp, n))
+        found.sort(key=len)
+        if found:
+            exe = found[0]
+        else:
+            print(f"executable not found under {base}", file=sys.stderr)
+            if r is not None:
+                print("moon build stdout:", (r.stdout or "")[-2000:], file=sys.stderr)
+                print("moon build stderr:", (r.stderr or "")[-2000:], file=sys.stderr)
+            return 1
 
     tmp = tempfile.mkdtemp(prefix="bui_dl_e2e_")
     try:

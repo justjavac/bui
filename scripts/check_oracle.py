@@ -63,9 +63,27 @@ def find_oracle_exe(name: str) -> str | None:
     return None
 
 
-def mb_exe_path(name: str) -> str:
+def mb_exe_path(name: str) -> str | None:
     exe_name = name + (".exe" if os.name == "nt" else "")
-    return os.path.join(ROOT, "_build", "native", "debug", "build", "examples", name, exe_name)
+    direct = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", name, exe_name)
+    if os.path.isfile(direct):
+        return direct
+    candidates: list[str] = []
+    for root_dir in (
+        os.path.join(ROOT, "_build", "native", "debug", "build"),
+        os.path.join(ROOT, "_build", "native", "debug"),
+    ):
+        if not os.path.isdir(root_dir):
+            continue
+        for dp, dn, fn in os.walk(root_dir):
+            dn[:] = [d for d in dn if d not in ("CMakeFiles", "test", "check")]
+            for n in fn:
+                if n == exe_name:
+                    candidates.append(os.path.join(dp, n))
+        if candidates:
+            break
+    candidates.sort(key=len)
+    return candidates[0] if candidates else None
 
 
 def normalize_stdout(text: str, out_path: str) -> str:
@@ -92,8 +110,10 @@ def check_one(name: str, oracle_exe: str, no_build: bool) -> bool:
         if r.returncode != 0:
             return False
     mb_exe = mb_exe_path(name)
-    if not os.path.isfile(mb_exe):
-        print(f"{name}: MoonBit executable not found: {mb_exe}")
+    if not mb_exe:
+        print(f"{name}: MoonBit executable not found under _build/native/debug")
+        print("moon build stdout:", (r.stdout or "")[-2000:] if not no_build else "(no-build)")
+        print("moon build stderr:", (r.stderr or "")[-2000:] if not no_build else "(no-build)")
         return False
 
     out_oracle = os.path.join(OUT, f"oracle_{name}.ppm")

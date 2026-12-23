@@ -89,7 +89,9 @@ fn programs() -> Array[Program] {
     },
     {
       name: "OPTICS",
-      glyph: "◉",
+      // U+25C6 instead of U+25C9: older Segoe UI Symbol builds (Windows Server)
+      // map U+25C9 to an empty outline, which breaks cross-machine goldens.
+      glyph: "◆",
       says: "Optics online. I see what you see.",
       rows: [
         ("ZOOM", "4.0X"),
