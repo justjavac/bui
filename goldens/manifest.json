@@ -5105,224 +5105,224 @@
           "file": "hud/storyboard/00-enter-0500ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "c7751760804ce42e4895e635b2448fca68884178265a4d6b3def39defbe1450c"
+          "sha256": "f11f4e13173dd959d2adef02b18aba30edce6ec9c6114fac10669f7610dbb17c"
         },
         {
           "name": "00-enter-1200ms.png",
           "file": "hud/storyboard/00-enter-1200ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "1e5b7e96e7a9277c0fad946c686a8a210da229740a5c7a9a0cdd56f6bfeccb3e"
+          "sha256": "842dd689935b2331ec2baddec04ad5c57dddb9efb3e2fa5bca615ab9d7fc232a"
         },
         {
           "name": "01-launcher-0000ms.png",
           "file": "hud/storyboard/01-launcher-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "3b8dcd1a42a04fd8fc96ad05b6f4115352598f9e653cd7bf1472a33bdf046c6c"
+          "sha256": "30c8b9f160081d4afc275e998f353697eb37a91e89e6a579a8d619cf6f3e7955"
         },
         {
           "name": "01-launcher-0080ms.png",
           "file": "hud/storyboard/01-launcher-0080ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "b33e3791fd0eff71caabb3ecfe52ec00903f78e04024c168eb885eb3830522a7"
+          "sha256": "c04c79f764fddd55ff350eac8c9896eeca4757f76795c71cb310b4140a45aed1"
         },
         {
           "name": "01-launcher-0300ms.png",
           "file": "hud/storyboard/01-launcher-0300ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "1137a0604337b22d560b79a9cb94d5ef24ecd008feda7f62e2b25cb9351eb8fa"
+          "sha256": "4ee5926a4dbef1d20a9c481c0d9c490034484ae2086a44752a3485934332de59"
         },
         {
           "name": "02-launch-mail-0000ms.png",
           "file": "hud/storyboard/02-launch-mail-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "ddf0043dc6cbfb9b9308c8789e8022d3bafd3a3ec4524f706022e4fcd214b441"
+          "sha256": "ecf42e62f3c88b891038dad6079ae27824f094361fbd7022fc6c149fd9458bf2"
         },
         {
           "name": "02-launch-mail-0120ms.png",
           "file": "hud/storyboard/02-launch-mail-0120ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "9af3ac6b11d05be41f067c480eeed26ea712f3a4e4908b02bd69dff15043acee"
+          "sha256": "532c8e1bb8b10e6b5ec06e28ff025f93c1db8f78050a7fba51994e322674f0fe"
         },
         {
           "name": "02-launch-mail-0260ms.png",
           "file": "hud/storyboard/02-launch-mail-0260ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "e7655b8d52177f47564ab1efe7e82b129ade2aacc4557204b2a6cb74716414c3"
+          "sha256": "7b3bbd61f0316fc614a5d1a6e0e1c499afe2c1b8103da89047bf70402a3feca8"
         },
         {
           "name": "02-launch-mail-0700ms.png",
           "file": "hud/storyboard/02-launch-mail-0700ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "04bf3d3a5bb20cb941841fa8a6ffe7ef8b0b2d60792053e6605cac2f26e42830"
+          "sha256": "3cfbcd46c2c20ad01cfd4b3f82d7f0d8603b3c252df837228006928c28bbb31a"
         },
         {
           "name": "03-hover-slot-0000ms.png",
           "file": "hud/storyboard/03-hover-slot-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "0884c13f2773458e679dbd5bbd4311da0e01b6c493e42f3980129fadf77af84d"
+          "sha256": "d8c7f7dff872a931f0960ee790d5e297f5f8d21424558496bd4ae6a53fbf1b60"
         },
         {
           "name": "03-hover-slot-0200ms.png",
           "file": "hud/storyboard/03-hover-slot-0200ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "dd31cc1b6ed72beeb7efce4a15d7f22c950c415602b6857507e654ee287fe9a2"
+          "sha256": "a39f28a9673d3d41f513225a5979b0028266eb96b9cc003e4a35805d7e9ee938"
         },
         {
           "name": "04-click-terminal-0000ms.png",
           "file": "hud/storyboard/04-click-terminal-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "66bc9ed37a030bd519c3a21ef8764a4d2b4390290e37df99632cf63eb49b9e0e"
+          "sha256": "25f73996eda75d7b8c5af1ea1d4e204d4fc8010cabcee7c356c98e26306c4911"
         },
         {
           "name": "04-click-terminal-0120ms.png",
           "file": "hud/storyboard/04-click-terminal-0120ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "b0a4ce69351b6b29e8d5e7477ea0a150c4a9a5ce739e4d38c7897283a78b56aa"
+          "sha256": "d51c07d12cbfd7e7793efd3b876c89e3d8d05a7b799714cd5a067133453e5225"
         },
         {
           "name": "04-click-terminal-0700ms.png",
           "file": "hud/storyboard/04-click-terminal-0700ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "73e79ef9d49cebdb657fdea60b5619450a8e7d670ae56de4c27a4395be14c53c"
+          "sha256": "8cba1f55c74b09e98bd285b58355022198f818108309ee2b834cdc04c66450d6"
         },
         {
           "name": "05-right-click-0000ms.png",
           "file": "hud/storyboard/05-right-click-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "73e79ef9d49cebdb657fdea60b5619450a8e7d670ae56de4c27a4395be14c53c"
+          "sha256": "8cba1f55c74b09e98bd285b58355022198f818108309ee2b834cdc04c66450d6"
         },
         {
           "name": "05-right-click-0100ms.png",
           "file": "hud/storyboard/05-right-click-0100ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "be2cf5a00db6ef78ddd08d9cfed1193685c4ada6f670043492d036786697ea19"
+          "sha256": "2a216e7b026d2aba13ebd4b7d3a1487c8324cc8452ba4a63eb747b70d15b435b"
         },
         {
           "name": "05-right-click-0400ms.png",
           "file": "hud/storyboard/05-right-click-0400ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "af83ed4ffaaebb61776cdc7164d588e67a34b49a91fd0aec24abc26107cdabf5"
+          "sha256": "eb236273cd9f44b378ee015e649779963aaa5fbcdf4fc212db8e540163bc747c"
         },
         {
           "name": "06-down-0000ms.png",
           "file": "hud/storyboard/06-down-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "af83ed4ffaaebb61776cdc7164d588e67a34b49a91fd0aec24abc26107cdabf5"
+          "sha256": "eb236273cd9f44b378ee015e649779963aaa5fbcdf4fc212db8e540163bc747c"
         },
         {
           "name": "06-down-0150ms.png",
           "file": "hud/storyboard/06-down-0150ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "b37c6466526771e42824a2578c8f173cc22ed7c28d744ad05914a3b4b7b8560c"
+          "sha256": "e8bfd76e930d309a701477a3f9671b9514222e004ffa0aff89f427a516cdf12a"
         },
         {
           "name": "07-new-window-0000ms.png",
           "file": "hud/storyboard/07-new-window-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "3d58906bf9584b0ca0c47ef6ac3714ba5a475de25f809d32fdbb3fb882a13eef"
+          "sha256": "9ed12ce85bcdaafbdbfbd1caaecf6015a1b8043afa4ca98f733394a288bc1d67"
         },
         {
           "name": "07-new-window-0200ms.png",
           "file": "hud/storyboard/07-new-window-0200ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "f2e5105b92170ea16557d49dec4c1ea7f6233116ee8f3416b369c094d11a8446"
+          "sha256": "d86b300fb666a71ed065a0ac19cbd470a6153c543ecc9c9c188a1d713a259dae"
         },
         {
           "name": "07-new-window-0800ms.png",
           "file": "hud/storyboard/07-new-window-0800ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "a78b542f0d8fc786f14c055cf3159155e320de22e055aecc73e9f1fb2face1cf"
+          "sha256": "a0d4ad4322bef1c2fc6faa543ab0a52f7993a25402a4378080906e3d0102b429"
         },
         {
           "name": "08-goal-0000ms.png",
           "file": "hud/storyboard/08-goal-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "9b803c6fb4b55c55b3b1206c614061ef4fc7d0c8d4b63d20a7fc875ecea492b8"
+          "sha256": "88877ffcfdaa6c71d31cea0b2bb0c67e4b46989a1ac305721759a6f2e5f68f93"
         },
         {
           "name": "08-goal-0200ms.png",
           "file": "hud/storyboard/08-goal-0200ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "e84256beab3e10b373fbb8d7a3c2c7f77248801f61a197620f7d21c6cac60f5c"
+          "sha256": "3e0e716a0b0894278155d0ada52c755a1d7da7a7d3742b9142534a4bfce60476"
         },
         {
           "name": "08-goal-0800ms.png",
           "file": "hud/storyboard/08-goal-0800ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "36c80a7e0866d833ee5acb0984e0526f0147734051a5567289176c5df1a4722a"
+          "sha256": "25465b445b45a3ba44a0c51d599b89d73e46e85e27c0c0225c8ba86b01d44e0c"
         },
         {
           "name": "09-tab-signal-0000ms.png",
           "file": "hud/storyboard/09-tab-signal-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "e0fbf998d1c16926c98dd5ae5605474ba60c603e12ef96778f6cd793eced462e"
+          "sha256": "5f81e06a7e12298ca8d04ef53f799ab8eb6b066053fc859d214cbe9f1b753867"
         },
         {
           "name": "09-tab-signal-0300ms.png",
           "file": "hud/storyboard/09-tab-signal-0300ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "fd39a3a00d37d3144e6330bc42c08ef26de3b5b36434096b2cbfaa7b4b7e0b46"
+          "sha256": "e0503894436e5b013e08a5ca2407d6a41c030cdb0baec622083711df03216652"
         },
         {
           "name": "09-tab-signal-0900ms.png",
           "file": "hud/storyboard/09-tab-signal-0900ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "73f8aaf603fc931ae406797b4b78ee3e3e541828bdd1226c20e043b4af82ae06"
+          "sha256": "96a5ae5b7ee8f489dcbf70783310ff8e7f08c56514fbedb7312c1e9b5719872c"
         },
         {
           "name": "10-escape-0000ms.png",
           "file": "hud/storyboard/10-escape-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "ca99f09960a07006837337baf2ace0762650211bca37a46059e0542a59d17433"
+          "sha256": "443c00de14c95a9b582ae8cc884aaa0587ff92bd94aa28fadb599e7a16499f61"
         },
         {
           "name": "10-escape-0100ms.png",
           "file": "hud/storyboard/10-escape-0100ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "4e756997f0ff2accf4b50915df162bca4e342030f880ca9a9abadb6ab0b4b098"
+          "sha256": "64fcd66e6f4166d6266010457c693b65557c659460fc2e9c2a87c88b589c2ec1"
         },
         {
           "name": "10-escape-0400ms.png",
           "file": "hud/storyboard/10-escape-0400ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "3781dbe232312c8aab91c83a56c98d10b50047b64c4f3bff9ea7301b86f0e95b"
+          "sha256": "49d5a6d34ba199404e79df99fda106a80fd1fbe687aa975c748ff29c2d3956e1"
         },
         {
           "name": "10-escape-5000ms.png",
           "file": "hud/storyboard/10-escape-5000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "fdb59575e35ea3ed2a08fcbdd20e8e94a763731a27ea8ac29303e3385d1b32bc"
+          "sha256": "9b7528bb032e59820643cd3e39be55285fa60b0de2061b50a4550f42bd147055"
         }
       ]
     },

@@ -67,7 +67,11 @@ fn programs() -> Array[Program] {
     },
     {
       name: "AUDIO",
-      glyph: "♫",
+      // U+25C9 instead of U+266B (musical notes): U+266B is also present in
+      // Arial/Arial Narrow/Inter, so font-list fallback resolves it to different
+      // outlines on Windows Server vs desktop Windows, while U+25C9 falls through
+      // to Segoe UI Symbol identically on both.
+      glyph: "◉",
       says: "Playing. Keep it low.",
       rows: [
         ("TRACK", "SIGNAL DECAY"),
@@ -89,8 +93,8 @@ fn programs() -> Array[Program] {
     },
     {
       name: "OPTICS",
-      // U+25C6 instead of U+25C9: older Segoe UI Symbol builds (Windows Server)
-      // map U+25C9 to an empty outline, which breaks cross-machine goldens.
+      // U+25C6 is likewise absent from the font-list faces and comes from
+      // Segoe UI Symbol on every Windows machine.
       glyph: "◆",
       says: "Optics online. I see what you see.",
       rows: [
