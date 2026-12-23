@@ -12,10 +12,11 @@ tests exercise instrumented C code:
   5. restore every `moon.pkg` (also on failure / Ctrl-C)
 
 On Windows the MSVC AddressSanitizer runtime is a DLL next to cl.exe
-(`clang_rt.asan_dynamic-x86_64.dll`); this script finds it, puts its directory
-on PATH, and stages it together with matching VC redist CRT DLLs next to every
-test and example executable (Windows checks System32 before PATH, and an older
-System32 CRT causes 0xc0000139 entry-point failures at process startup).
+(`clang_rt.asan_dynamic-x86_64.dll`); this script finds the copy matching the
+toolset that built the ASan libraries (from CMakeCache.txt or newest MSVC),
+puts its directory on PATH, and stages it together with the same toolset's
+msvcp140/vcruntime DLLs next to every test and example executable so the loader
+never mixes ASan/CRT DLL versions (0xc0000139 entry-point failures).
 LeakSanitizer is not available on Windows; on Linux/macOS the sanitizer flags
 include LeakSanitizer via ASan defaults.
 
@@ -89,21 +90,41 @@ def build_libs() -> bool:
 
 
 def find_asan_dll_dir() -> str | None:
-    """Directory holding clang_rt.asan_dynamic-x86_64.dll (Windows)."""
+    """Directory holding the matching clang_rt.asan_dynamic-x86_64.dll (Windows).
+
+    Runners often have several MSVC toolsets side by side (e.g. 14.44 and 14.52).
+    Picking an older ASan DLL than the compiler that built the objects causes
+    0xc0000139 (missing newer __asan_* exports) at process startup, so prefer the
+    toolset recorded in the ASan CMake cache and otherwise the newest MSVC version.
+    """
     if os.name != "nt":
         return None
-    candidates: list[str] = []
+    cache = os.path.join(ASAN_BUILD, "CMakeCache.txt")
+    if os.path.isfile(cache):
+        for line in open(cache, encoding="utf-8", errors="replace"):
+            if line.startswith("CMAKE_C_COMPILER:"):
+                cc = line.split("=", 1)[-1].strip().replace("\\", "/")
+                bindir = os.path.dirname(cc)
+                if os.path.isfile(os.path.join(bindir, "clang_rt.asan_dynamic-x86_64.dll")):
+                    return bindir
+    versioned: list[tuple[tuple[int, ...], str]] = []
+    others: list[str] = []
     pf = os.environ.get("ProgramFiles", r"C:\Program Files")
     for pattern in (
         os.path.join(pf, "Microsoft Visual Studio", "*", "*", "VC", "Tools", "MSVC", "*", "bin", "Hostx64", "x64"),
         os.path.join(pf, "Microsoft Visual Studio", "*", "*", "VC", "Tools", "Llvm", "x64", "bin"),
     ):
-        candidates.extend(glob.glob(pattern))
-    # also respect an existing cl.exe on PATH (vcvars shell)
+        for d in glob.glob(pattern):
+            m = re.search(r"[\\/]MSVC[\\/]([^\\/]+)[\\/]", d)
+            if m:
+                versioned.append((version_key(m.group(1)), d))
+            else:
+                others.append(d)
     cl = shutil.which("cl")
     if cl:
-        candidates.append(os.path.dirname(cl))
-    for d in candidates:
+        others.append(os.path.dirname(cl))
+    versioned.sort(key=lambda item: item[0], reverse=True)
+    for _ver, d in versioned + [((), d) for d in others]:
         if os.path.isfile(os.path.join(d, "clang_rt.asan_dynamic-x86_64.dll")):
             return d
     return None
@@ -145,12 +166,13 @@ EXAMPLES = [
 
 
 def find_runtime_dlls(dll_dir: str | None) -> dict[str, str]:
-    """Collect ASan + VC runtime DLLs so test exes do not load older System32 copies.
+    """Collect ASan + CRT DLLs from one toolset dir so exes do not load mismatched DLLs.
 
-    Windows searches System32 before PATH, and 0xc0000139 (entry point not found)
-    occurs when System32's msvcp140/vcruntime DLLs predate the toolset that built
-    the C++ static libraries. Placing matching DLLs next to each .exe makes the
-    loader prefer them over System32.
+    0xc0000139 (entry point not found) occurs when either System32's CRT DLLs are
+    older than the compiler's or clang_rt.asan_dynamic-x86_64.dll comes from an
+    older MSVC toolset than the one that compiled/linked the objects. Placing all
+    of them from a single matching toolset directory next to each .exe makes the
+    loader use that exact set (exe directory precedes System32 and PATH).
     """
     found: dict[str, str] = {}
     if not dll_dir:
@@ -161,28 +183,9 @@ def find_runtime_dlls(dll_dir: str | None) -> dict[str, str]:
             if n.lower().endswith(".dll") and predicate(n.lower()):
                 found[n.lower()] = os.path.join(src_dir, n)
 
-    add_from(dll_dir, lambda n: n in ("msvcp140", "vcruntime140") or n.startswith("msvcp140_") or n.startswith("vcruntime140_"))
-    add_from(dll_dir, lambda n: n == "clang_rt.asan_dynamic-x86_64.dll")
-
-    m = re.search(r"(.*[\\/]VC)[\\/]Tools[\\/]MSVC[\\/]([^\\/]+)", dll_dir)
-    if m:
-        vc_root, msvc_ver = m.group(1), m.group(2)
-        redist_root = os.path.join(vc_root, "Redist", "MSVC")
-        crt_dir = os.path.join(redist_root, msvc_ver, "x64", "Microsoft.VC143.CRT")
-        if not os.path.isdir(crt_dir) and os.path.isdir(redist_root):
-            vers = sorted(
-                (v for v in os.listdir(redist_root) if re.match(r"^\d+\.\d+", v)),
-                key=version_key,
-                reverse=True,
-            )
-            for v in vers:
-                cand = os.path.join(redist_root, v, "x64", "Microsoft.VC143.CRT")
-                if os.path.isdir(cand):
-                    crt_dir = cand
-                    break
-        if os.path.isdir(crt_dir):
-            add_from(crt_dir, lambda n: n.startswith("msvcp140") or n.startswith("vcruntime140") or n == "concrt140.dll")
-            print(f"VC redist CRT dir: {crt_dir}", flush=True)
+    # Keep every CRT/ASan DLL from the exact same MSVC toolset build as cl.exe and
+    # the ASan runtime DLL so no DLL can lag behind the compiler's expectations.
+    add_from(dll_dir, lambda n: n.startswith("msvcp140") or n.startswith("vcruntime140") or n == "clang_rt.asan_dynamic-x86_64.dll")
     return found
 
 
@@ -213,21 +216,25 @@ def test_output_dirs() -> list[str]:
 
 
 def find_built_exe(name: str) -> str | None:
-    exe_name = name + (".exe" if os.name == "nt" else "")
-    direct = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", name, exe_name)
-    if os.path.isfile(direct):
-        return direct
+    # Some MoonBit CLI builds name native binaries "<name>.exe" on Linux too.
+    names = {name, name + ".exe"}
+    base = os.path.join(ROOT, "_build", "native", "debug")
+    for sub in ("examples", "src/examples"):
+        for n in sorted(names):
+            p = os.path.join(base, "build", sub, name, n)
+            if os.path.isfile(p):
+                return p
     candidates: list[str] = []
     for root_dir in (
-        os.path.join(ROOT, "_build", "native", "debug", "build"),
-        os.path.join(ROOT, "_build", "native", "debug"),
+        os.path.join(base, "build"),
+        base,
     ):
         if not os.path.isdir(root_dir):
             continue
         for dp, dn, fn in os.walk(root_dir):
             dn[:] = [d for d in dn if d not in ("CMakeFiles", "test", "check")]
             for n in fn:
-                if n == exe_name:
+                if n in names:
                     candidates.append(os.path.join(dp, n))
         if candidates:
             break

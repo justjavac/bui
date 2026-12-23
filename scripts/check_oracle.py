@@ -64,21 +64,25 @@ def find_oracle_exe(name: str) -> str | None:
 
 
 def mb_exe_path(name: str) -> str | None:
-    exe_name = name + (".exe" if os.name == "nt" else "")
-    direct = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", name, exe_name)
-    if os.path.isfile(direct):
-        return direct
+    # MoonBit CLI 0.1.20261218 on Linux emits "<name>.exe"; newer builds may use "<name>".
+    names = {name, name + ".exe"}
+    base = os.path.join(ROOT, "_build", "native", "debug")
+    for sub in ("examples", "src/examples"):
+        for n in sorted(names):
+            p = os.path.join(base, "build", sub, name, n)
+            if os.path.isfile(p):
+                return p
     candidates: list[str] = []
     for root_dir in (
-        os.path.join(ROOT, "_build", "native", "debug", "build"),
-        os.path.join(ROOT, "_build", "native", "debug"),
+        os.path.join(base, "build"),
+        base,
     ):
         if not os.path.isdir(root_dir):
             continue
         for dp, dn, fn in os.walk(root_dir):
             dn[:] = [d for d in dn if d not in ("CMakeFiles", "test", "check")]
             for n in fn:
-                if n == exe_name:
+                if n in names:
                     candidates.append(os.path.join(dp, n))
         if candidates:
             break

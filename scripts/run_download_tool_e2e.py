@@ -377,14 +377,22 @@ def main() -> int:
             print("failed to build download_tool", file=sys.stderr)
             return 1
 
-    exe_name = "download_tool.exe" if os.name == "nt" else "download_tool"
-    exe = os.path.join(ROOT, "_build", "native", "debug", "build", "examples", "download_tool", exe_name)
-    if not os.path.isfile(exe):
+    exe_names = {"download_tool", "download_tool.exe"}
+    exe = ""
+    for sub in ("examples", "src/examples"):
+        for n in sorted(exe_names):
+            cand = os.path.join(ROOT, "_build", "native", "debug", "build", sub, "download_tool", n)
+            if os.path.isfile(cand):
+                exe = cand
+                break
+        if exe:
+            break
+    if not exe:
         found: list[str] = []
         base = os.path.join(ROOT, "_build", "native", "debug", "build")
         for dp, _dn, fn in os.walk(base):
             for n in fn:
-                if n == exe_name:
+                if n in exe_names:
                     found.append(os.path.join(dp, n))
         found.sort(key=len)
         if found:
