@@ -90,7 +90,11 @@ pub fn custom_sub(
 
 ///|
 /// Flattens the subscription tree into `key -> (payload, loader)`
-/// (runtime-facing). With `filter_global`, `Global` subscriptions are skipped.
+/// (runtime-facing). With `filter_global`, `Global` subscriptions are skipped
+/// (the desktop `@ui` runtime passes `filter_global=false` and loads both
+/// scopes). When a single `Sub` tree repeats the same key (e.g. two
+/// `on_key_down` entries in `batch`), later duplicates receive deterministic
+/// `#1`, `#2`, ... suffixes in traversal order so all of them stay active.
 pub fn Sub::to_map(
   self : Self,
   filter_global~ : Bool
@@ -99,7 +103,16 @@ pub fn Sub::to_map(
   fn go(s : Sub) {
     match s {
       Custom(_, Global, _, _) if filter_global => ()
-      Custom(k, _, payload, loader) => map[k] = (payload, loader)
+      Custom(k, _, payload, loader) =>
+        if !map.contains(k) {
+          map[k] = (payload, loader)
+        } else {
+          let mut n = 1
+          while map.contains(k + "#" + n.to_string()) {
+            n = n + 1
+          }
+          map[k + "#" + n.to_string()] = (payload, loader)
+        }
       Batch(xs) =>
         for i = 0; i < xs.length(); i = i + 1 {
           go(xs[i])

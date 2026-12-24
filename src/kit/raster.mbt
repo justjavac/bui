@@ -13,13 +13,8 @@
 /// raster.fill_rect(0.0, 0.0, 64.0, 64.0, Rgba::rgb(0.2, 0.4, 0.8))
 /// ```
 pub struct Raster {
-  priv inner : @bui.Raster
-  priv owned : Bool
-}
-
-///|
-fn raster_wrap(inner : @bui.Raster, owned : Bool) -> Raster {
-  { inner, owned }
+  priv mut inner : @bui.Raster
+  priv mut owned : Bool
 }
 
 ///|
@@ -720,10 +715,23 @@ pub fn Raster::mesh(
 ///|
 /// C: `void BUI_raster_view(const BuiRaster * src, BuiRaster * dst, int x0, int y0, int x1, int y1)`
 ///
-/// Makes `self` a view drawing into the `[x0, x1) x [y0, y1)` region of the
-/// pixels of `src` (a buffer of `BUI_raster_view_size()` bytes).
+/// Rebinds `self` to a non-owning view drawing into the `[x0, x1) x [y0, y1)`
+/// clip region of `src`'s pixels. `self`'s previous owned raster (if any) is
+/// freed only after the new view storage is allocated; the view shares `src`'s
+/// pixels and its own storage is freed safely on GC without calling
+/// `BUI_raster_free` on shared buffers. Keep `src` alive while drawing through
+/// the view.
 pub fn Raster::view(self : Raster, src : Raster, x0 : Int, y0 : Int, x1 : Int, y1 : Int) -> Unit {
-  @bui.raster_view(src.inner, self.inner, x0, y0, x1, y1)
+  match @bui.raster_view_create(src.inner, x0, y0, x1, y1) {
+    Some(v) => {
+      if self.owned && self.inner.is_owned() {
+        @bui.raster_free(self.inner)
+      }
+      self.inner = v
+      self.owned = false
+    }
+    None => ()
+  }
 }
 
 ///|

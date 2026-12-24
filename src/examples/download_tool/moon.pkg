@@ -7,7 +7,6 @@ import {
   "justjavac/bui/ui/cmd",
   "justjavac/bui/ui/sub",
   "justjavac/bui/ui/common" @common,
-  "moonbitlang/core/env",
   "moonbitlang/core/math",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/async",

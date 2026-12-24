@@ -44,12 +44,24 @@ test "key and key release events split text and keysym" {
   inspect(ev.from_touch(), content="false")
   let evt = @kit.Event::decode(n.raw(), @bui.BK_EV_KEY, r, @kit.MOD_FROM_TOUCH.to_double(), 0.0)
   inspect(evt.from_touch(), content="true")
+  @bui.cstr_free(r)
   let r2 = @bui.cstr_alloc("\tEscape")
   let rel = @kit.Event::decode(n.raw(), @bui.BK_EV_KEYRELEASE, r2, 0.0, 0.0)
   match rel.key() {
     Some(k) => {
       inspect(k.text, content="")
       inspect(k.keysym, content="Escape")
+    }
+    None => inspect("none", content="some")
+  }
+  @bui.cstr_free(r2)
+  let rtab = @bui.cstr_alloc("\t\tTab")
+  let tab_ev = @kit.Event::decode(n.raw(), @bui.BK_EV_KEY, rtab, 0.0, 0.0)
+  @bui.cstr_free(rtab)
+  match tab_ev.key() {
+    Some(k) => {
+      inspect(k.text, content="\t")
+      inspect(k.keysym, content="Tab")
     }
     None => inspect("none", content="some")
   }
@@ -102,13 +114,16 @@ test "gesture events decode mods, kind and centre" {
     }
     None => inspect("none", content="some")
   }
+  @bui.cstr_free(r)
   inspect(ev.from_touch(), content="false")
   let r2 = @bui.cstr_alloc("64 2 1 2")
   let ev2 = @kit.Event::decode(n.raw(), @bui.BK_EV_GESTURE, r2, 0.5, 0.0)
+  @bui.cstr_free(r2)
   inspect(ev2.from_touch(), content="true")
   // a malformed gesture string decodes to None instead of crashing
   let r3 = @bui.cstr_alloc("garbage")
   let ev3 = @kit.Event::decode(n.raw(), @bui.BK_EV_GESTURE, r3, 0.0, 0.0)
+  @bui.cstr_free(r3)
   inspect(ev3.gesture() is None, content="true")
   let _ = n.free()
   @bui.text_sync()

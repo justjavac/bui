@@ -202,6 +202,12 @@ pub const BK_EASE_STEPS : Int32 = 9
 
 pub const BK_EASE_TABLE : Int32 = 10
 
+pub const BK_EFFECT_MAX_FLOATS : Int32 = 256
+
+pub const BK_EFFECT_MAX_INPUTS : Int32 = 8
+
+pub const BK_EFFECT_MAX_SOURCE : Int32 = 65536
+
 pub const BK_EV_A11Y_ACTION : Int32 = 25
 
 pub const BK_EV_A11Y_TREE : Int32 = 24
@@ -780,6 +786,8 @@ pub const BUI_IMAGE_ATLAS_MAX : Int32 = 2047
 
 pub const BUI_IMAGE_NEAREST : Int32 = 1
 
+pub const BUI_KIT_VERSION : Int32 = 600
+
 pub const BUI_KIT_VERSION_MAJOR : Int32 = 0
 
 pub const BUI_KIT_VERSION_MINOR : Int32 = 6
@@ -804,7 +812,11 @@ pub const BUI_TARGET_RGBA8 : Int32 = 0
 
 pub fn a11y_action(Context, A11yRequest) -> Int32
 
+pub fn a11y_node_new_strings() -> A11yNode
+
 pub fn a11y_request_from_raw(UInt64) -> A11yRequest?
+
+pub fn a11y_request_new_strings() -> A11yRequest
 
 pub fn a11y_set_subtree(Node, FixedArray[A11yNode]) -> Int32
 
@@ -932,6 +944,8 @@ pub fn context_user(Context) -> UInt64
 
 pub fn cstr_alloc(String) -> UInt64
 
+pub fn cstr_free(UInt64) -> Unit
+
 pub fn cstr_from_raw(UInt64) -> String
 
 pub fn cursor(Context) -> Int32
@@ -963,6 +977,8 @@ pub fn custom_set_cursor(Node, Int32) -> Unit
 pub fn custom_set_touch(Node, Int32) -> Unit
 
 pub fn draw_widget(Raster, WidgetDraw) -> Unit
+
+pub fn draw_widget_strings(Raster, WidgetDraw, String, String) -> Unit
 
 pub fn ease_bezier(Float, Float, Float, Float) -> Ease
 
@@ -1102,6 +1118,8 @@ pub fn ime_composing(Context) -> Int32
 
 pub fn ime_event(Context, Int32, ImeEvent) -> Int32
 
+pub fn ime_event_strings(Context, Int32, ImeEvent, String, String) -> Int32
+
 pub fn ime_state(Context, ImeState) -> Int32
 
 pub fn inertia_default(Float) -> Inertia
@@ -1153,6 +1171,8 @@ pub fn motion_restart(Motion) -> Unit
 pub fn motion_resume(Motion) -> Unit
 
 pub fn motion_retain(Motion) -> Unit
+
+pub fn motion_retain_new_box(Motion) -> Motion?
 
 pub fn motion_reverse(Motion) -> Unit
 
@@ -1358,6 +1378,8 @@ pub fn raster_triangles(Raster, FixedArray[Float], FixedArray[Float], Int32) -> 
 
 pub fn raster_view(Raster, Raster, Int32, Int32, Int32, Int32) -> Unit
 
+pub fn raster_view_create(Raster, Int32, Int32, Int32, Int32) -> Raster?
+
 pub fn raster_view_size() -> UInt64
 
 pub fn raster_widget(Raster, Float, Float, Float, Float, Float, Int32, FixedArray[Float], FixedArray[Float], FixedArray[Float], Float, FixedArray[Float]) -> Unit
@@ -1455,6 +1477,8 @@ pub fn spring_eval(Spring, Float, Float, Double, FixedArray[Float], FixedArray[F
 pub fn spring_settle(Spring, Float, Float) -> Double
 
 pub fn stagger(Stagger, Int32, FixedArray[Double]) -> Unit
+
+pub fn stagger_strings(Stagger, String, String, Int32, FixedArray[Double]) -> Unit
 
 pub fn strs_count(Node, String) -> Int32
 
@@ -1617,6 +1641,8 @@ pub fn tree_set_roots(Node, FixedArray[TreeItem]) -> Unit
 pub fn tree_set_row_icon(Node, ((RowIcon) -> Unit)?) -> Unit
 
 pub fn tween_node(Node, FixedArray[Track], FixedArray[Float], FixedArray[Float], FixedArray[Ease], FixedArray[Int32], FixedArray[Int32], Int32, Int32, Int32, MotionVars, ((Motion, Int32) -> Unit)?) -> Motion?
+
+pub fn tween_node_ex(Node, FixedArray[Track], FixedArray[Float], FixedArray[Float], FixedArray[Ease], FixedArray[Int32], FixedArray[Int32], Int32, Int32, Int32, MotionVars, ((Motion, Int32) -> Unit)?, FixedArray[Int32]) -> Motion?
 
 pub fn undo(Context) -> Int32
 
@@ -1806,6 +1832,7 @@ pub fn CanvasItem::get_anchor(Self) -> Int32
 pub fn CanvasItem::get_clip(Self, Int32) -> Float
 pub fn CanvasItem::get_clip_on(Self) -> Int32
 pub fn CanvasItem::get_effect(Self) -> Int32
+pub fn CanvasItem::get_effect_inputs(Self, Int32) -> Int32
 pub fn CanvasItem::get_effect_target(Self) -> Int32
 pub fn CanvasItem::get_extent(Self) -> Float
 pub fn CanvasItem::get_fade(Self) -> Float
@@ -1831,6 +1858,7 @@ pub fn CanvasItem::set_anchor(Self, Int32) -> Unit
 pub fn CanvasItem::set_clip(Self, Int32, Float) -> Unit
 pub fn CanvasItem::set_clip_on(Self, Int32) -> Unit
 pub fn CanvasItem::set_effect(Self, Int32) -> Unit
+pub fn CanvasItem::set_effect_inputs(Self, Int32, Int32) -> Unit
 pub fn CanvasItem::set_effect_target(Self, Int32) -> Unit
 pub fn CanvasItem::set_extent(Self, Float) -> Unit
 pub fn CanvasItem::set_fade(Self, Float) -> Unit

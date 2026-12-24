@@ -5,8 +5,11 @@
 ///|
 /// C: `int BK_ramp_count(BKNode * ramp)`
 ///
-/// Number of stops of a `"ramp"` colour ramp.
+/// Number of stops of a `"ramp"` colour ramp (`0` for a non-ramp node).
 pub fn ramp_count(ramp : Node) -> Int {
+  if ramp.kind() != "ramp" {
+    return 0
+  }
   @bui.ramp_count(ramp.inner)
 }
 
@@ -29,6 +32,9 @@ pub fn ramp_get(ramp : Node, i : Int) -> (Double, Rgba)? {
 ///
 /// Replaces the ramp's stops (`position` 0..1, colour straight alpha).
 pub fn ramp_set(ramp : Node, stops : Array[(Double, Rgba)]) -> Unit {
+  if ramp.kind() != "ramp" {
+    return
+  }
   let n = stops.length()
   let pos : FixedArray[Float] = FixedArray::make(if n == 0 { 1 } else { n }, 0.0)
   let rgba : FixedArray[Float] = FixedArray::make(if n == 0 { 4 } else { n * 4 }, 0.0)
@@ -48,6 +54,9 @@ pub fn ramp_set(ramp : Node, stops : Array[(Double, Rgba)]) -> Unit {
 ///
 /// Index of the active stop.
 pub fn ramp_active(ramp : Node) -> Int {
+  if ramp.kind() != "ramp" {
+    return 0
+  }
   @bui.ramp_active(ramp.inner)
 }
 
@@ -57,6 +66,9 @@ pub fn ramp_active(ramp : Node) -> Int {
 /// The ramp's colour at `t` in `0..1`.
 pub fn ramp_evaluate(ramp : Node, t : Double) -> Rgba {
   let rgba : FixedArray[Float] = [0.0, 0.0, 0.0, 0.0]
+  if ramp.kind() != "ramp" {
+    return rgba_from_floats(rgba)
+  }
   @bui.ramp_evaluate(ramp.inner, Float::from_double(t), rgba)
   rgba_from_floats(rgba)
 }
@@ -66,6 +78,9 @@ pub fn ramp_evaluate(ramp : Node, t : Double) -> Rgba {
 ///
 /// Sets the colour of the active stop.
 pub fn ramp_set_active_color(ramp : Node, color : Rgba) -> Unit {
+  if ramp.kind() != "ramp" {
+    return
+  }
   @bui.ramp_set_active_color(ramp.inner, color.to_floats())
 }
 
@@ -74,6 +89,9 @@ pub fn ramp_set_active_color(ramp : Node, color : Rgba) -> Unit {
 ///
 /// Number of points of a curve channel (0..3: combined, R, G, B).
 pub fn curve_count(curve : Node, channel : Int) -> Int {
+  if curve.kind() != "curve" {
+    return 0
+  }
   @bui.curve_count(curve.inner, channel)
 }
 
@@ -95,6 +113,9 @@ pub fn curve_get(curve : Node, channel : Int, i : Int) -> (Double, Double)? {
 ///
 /// Replaces the points of a curve channel.
 pub fn curve_set(curve : Node, channel : Int, points : Array[(Double, Double)]) -> Unit {
+  if curve.kind() != "curve" {
+    return
+  }
   let n = points.length()
   let xy : FixedArray[Float] = FixedArray::make(if n == 0 { 2 } else { n * 2 }, 0.0)
   for i = 0; i < n; i = i + 1 {
@@ -110,6 +131,9 @@ pub fn curve_set(curve : Node, channel : Int, points : Array[(Double, Double)]) 
 ///
 /// Evaluates a curve channel at `x`.
 pub fn curve_evaluate(curve : Node, channel : Int, x : Double) -> Double {
+  if curve.kind() != "curve" {
+    return 0.0
+  }
   @bui.curve_evaluate(curve.inner, channel, Float::from_double(x)).to_double()
 }
 
@@ -119,6 +143,9 @@ pub fn curve_evaluate(curve : Node, channel : Int, x : Double) -> Double {
 /// Replaces a histogram's bins. `bins` holds `count * channels` values
 /// (per bin, one value per channel); `channels` is 1..3.
 pub fn histogram_set(hist : Node, bins : FixedArray[Float], channels : Int) -> Unit {
+  if hist.kind() != "histogram" {
+    return
+  }
   let ch = if channels < 1 { 1 } else if channels > 3 { 3 } else { channels }
   let count = bins.length() / ch
   if count <= 0 {
@@ -133,6 +160,9 @@ pub fn histogram_set(hist : Node, bins : FixedArray[Float], channels : Int) -> U
 ///
 /// Per-tile preview colours (alpha 0 lets the tile's icon show).
 pub fn gridview_set_colors(grid : Node, colors : Array[Rgba]) -> Unit {
+  if grid.kind() != "gridview" {
+    return
+  }
   let n = colors.length()
   let flat : FixedArray[Float] = FixedArray::make(if n == 0 { 4 } else { n * 4 }, 0.0)
   for i = 0; i < n; i = i + 1 {
@@ -358,8 +388,6 @@ fn widget_draw_to_bui(self : WidgetDraw) -> @bui.WidgetDraw {
   w.set_aux(1, Float::from_double(a.g))
   w.set_aux(2, Float::from_double(a.b))
   w.set_aux(3, Float::from_double(a.a))
-  w.set_text(self.text)
-  w.set_text2(self.text2)
   w
 }
 
@@ -367,8 +395,12 @@ fn widget_draw_to_bui(self : WidgetDraw) -> @bui.WidgetDraw {
 /// C: `void BK_draw_widget(BuiRaster * r, const BKWidgetDraw * w)`
 ///
 /// Draws one kit-styled widget (label, button, slider, ...) immediately.
+/// `text` and `text2` are passed as temporary stack strings (freed after the
+/// call, never stored in the struct box).
 pub fn Raster::draw_widget(self : Raster, draw : WidgetDraw) -> Unit {
-  @bui.draw_widget(self.inner, widget_draw_to_bui(draw))
+  @bui.draw_widget_strings(
+    self.inner, widget_draw_to_bui(draw), draw.text, draw.text2,
+  )
 }
 
 // ---- immediate widget kinds and states (BK_WIDGET_* / BK_WS_*) --------

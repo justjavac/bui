@@ -18,10 +18,13 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import os
 import sys
+
+from proc_utils import configure_stdio
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = json.load(open(os.path.join(ROOT, "scripts", "api_spec.json"), encoding="utf-8"))
@@ -48,7 +51,7 @@ EXCLUDED = {
 # C symbol -> @bui function the module actually calls where it differs from the
 # plain short name (strip BUI_/BK_).
 ALIASES = {
-    "BK_tween": "tween_node",
+    "BK_tween": "tween_node_ex",
     "BK_canvas_set_item": "canvas_apply_item",
     "BK_canvas_add_item": "canvas_apply_item",
     "BK_canvas_put_item": "canvas_apply_item",
@@ -63,6 +66,12 @@ ALIASES = {
     "BUI_raster_mesh": "raster_mesh_arrays",
     "BUI_raster_widget": "raster_widget_opts",
     "BUI_texture_create": "texture_create_nullable",
+    # Stack-string / safe-view / extra-box helpers in src/manual_*.mbt whose C
+    # bodies call these exact C symbols (moved from direct box-based calls).
+    "BK_ime_event": "ime_event_strings",
+    "BK_motion_retain": "motion_retain_new_box",
+    "BK_stagger": "stagger_strings",
+    "BUI_raster_view": "raster_view_create",
 }
 
 # C symbols for which no @bui call appears in a module but @kit wraps the
@@ -78,14 +87,25 @@ def short(name: str) -> str:
     return name
 
 
+def strip_mbt_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"(?m)//.*$", "", text)
+
+
 def main() -> int:
+    configure_stdio()
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--write", action="store_true")
+    g.add_argument("--check", action="store_true")
+    args = ap.parse_args()
+
     kit_dir = os.path.join(ROOT, "src", "kit")
     mods = {}
     for n in sorted(os.listdir(kit_dir)):
-        if n.endswith(".mbt") and not n.endswith("_test.mbt"):
+        if n.endswith(".mbt") and not n.endswith(("_test.mbt", "_wbtest.mbt")):
             raw = open(os.path.join(kit_dir, n), encoding="utf-8").read()
-            # Strip full-line comments so doc examples are never counted as calls.
-            mods[n] = re.sub(r"(?m)^[ \t]*//.*$", "", raw)
+            mods[n] = strip_mbt_comments(raw)
 
     mapped = {}
     missing = []
@@ -113,27 +133,38 @@ def main() -> int:
     print(f"check_kit_coverage: wrapped={wrapped} excluded={excluded} missing={len(missing)} (of {len(API)})")
 
     test_files = [n for n in os.listdir(kit_dir) if n.endswith("_test.mbt")]
-    test_text = "".join(open(os.path.join(kit_dir, n), encoding="utf-8").read() for n in test_files)
+    all_test_chunks: list[str] = []
+    for dp, _dn, fn in os.walk(os.path.join(ROOT, "src")):
+        for n in fn:
+            if n.endswith(("_test.mbt", "_wbtest.mbt")):
+                all_test_chunks.append(strip_mbt_comments(open(os.path.join(dp, n), encoding="utf-8").read()))
+    test_text = "\n".join(all_test_chunks)
     zero_test = []
     for mod, text in mods.items():
         base = mod[:-4]
         if (base + "_test.mbt") in test_files:
             continue
-        # a module without a same-named test file is covered when at least one
-        # of its public entries is exercised by some test file
-        keys = re.findall(r"^pub(?:\(all\))?\s+(?:fn|struct|enum)\s+([A-Za-z_][A-Za-z0-9_]*)", text, re.M)
-        if not any(k and k in test_text for k in keys):
+        # A module without a same-named test file is covered when at least one
+        # of its public functions/methods is called from some test file
+        # (word-boundary call match on comment-stripped test code).
+        keys = set(
+            re.findall(
+                r"pub(?:\([^)]*\))?\s+(?:async\s+)?fn\s+(?:[A-Za-z_][A-Za-z0-9_]*::)?([A-Za-z_][A-Za-z0-9_]*)",
+                text,
+            )
+        )
+        if keys and not any(re.search(r"\b" + re.escape(k) + r"\s*\(", test_text) for k in keys):
             zero_test.append(mod)
 
     doc = os.path.join(ROOT, "docs", "kit-coverage.md")
     text = render_doc(mapped)
     doc_stale = False
-    if "--write" in sys.argv:
+    if args.write:
         os.makedirs(os.path.dirname(doc), exist_ok=True)
         with open(doc, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         print("wrote docs/kit-coverage.md")
-    elif "--check" in sys.argv:
+    elif args.check:
         cur = open(doc, encoding="utf-8").read() if os.path.isfile(doc) else None
         if cur != text:
             doc_stale = True
@@ -192,7 +223,10 @@ Criterion: the 448 C functions in `scripts/api_spec.json` = wrapped (a `@kit` mo
     rows = []
     for fn in API:
         name = fn["name"]
-        kind, val = mapped[name]
+        kind, val = mapped.get(name, ("missing", "unmapped"))
+        if kind == "missing":
+            rows.append(f"| `{name}` | **Unmapped (missing `@kit` wrapper)** |")
+            continue
         if kind == "excluded":
             rows.append(f"| `{name}` | Excluded: {val} |")
         else:

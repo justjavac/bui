@@ -20,8 +20,9 @@ fn start_new_url(
     )
   }
   let key = m.next_key
-  let fname = filename_from_url(url, "download_" + key.to_string() + ".bin")
-  let task = make_queued_task(key, -1, url, fname)
+  let raw_fname = filename_from_url(url, "download_" + key.to_string() + ".bin")
+  let fname = dedup_filename(raw_fname, dir, m.tasks)
+  let task = make_queued_task(key, -1, url, fname, dir=dir)
   let tasks = m.tasks.copy()
   tasks.push(task)
   let next = {
@@ -42,9 +43,11 @@ fn start_new_url(
 }
 
 ///|
-/// Command that tries `dl_resume` once, re-emitting `ResumeAttempt` on retryable
-/// failure. `ResumeAttempt` re-checks model state before acting, so a user
-/// Pause/Cancel/Remove issued in between is never overwritten by a stale retry.
+/// Command that tries `dl_resume` once, re-emitting `ResumeAttempt` on busy
+/// failure (the engine slot is still unwinding its previous coroutine).
+/// `ResumeAttempt` re-checks model state before acting (so a user Pause/Cancel
+/// issued in between is never overwritten) and settles to `Paused` on cap
+/// exhaustion so rows never get stranded in `Queued` forever.
 fn resume_cmd(
   slot : Int32,
   restart : Bool,
@@ -54,7 +57,7 @@ fn resume_cmd(
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(fn(sched) {
     let r = dl_resume(slot, restart)
-    if r < 0 && attempt < MAX_RESUME_ATTEMPTS {
+    if r < 0 {
       sched.add(
         @cmd.delay(emit(Msg::ResumeAttempt(key, restart, attempt + 1)), POLL_MS),
       )
@@ -107,7 +110,7 @@ fn start_resume(
         // starts a fresh engine task for this row.
         let url = t.url
         let fname = t.filename
-        let dir = normalize_dir(m.dir)
+        let dir = normalize_dir(t.dir)
         let tasks = map_item(m.tasks, key, fn(r) {
           { ..r, status: RowStatus::Queued, err_code: 0, speed_bps: 0.0 }
         })
@@ -118,7 +121,7 @@ fn start_resume(
         return ({ ..m, tasks, notice: "Retrying " + fname }, cmd)
       }
       let slot = t.slot
-      let restart = for_retry && t.status == RowStatus::Canceled
+      let restart = for_retry && (t.status == RowStatus::Canceled || t.http_status == 416)
       let tasks = map_item(m.tasks, key, fn(r) {
         {
           ..r,
@@ -193,10 +196,16 @@ fn remove_task(m : Model, key : Int32) -> (Model, @cmd.Cmd) {
           tasks.push(r)
         }
       }
+      let next_exp = match m.expanded_key {
+        Some(k) => if find_item(tasks, k) is Some(_) { Some(k) } else { None }
+        None => None
+      }
       let m1 = {
         ..m,
         tasks,
-        notice: "Removed " + t.filename + " from list (downloaded file kept)",
+        task_hists: prune_hists_for(m.task_hists, tasks),
+        expanded_key: next_exp,
+        notice: "Removed " + t.filename + " from list (partials cleaned, completed files kept)",
       }
       if t.simulated || t.slot < 0 {
         (m1, @cmd.none)
@@ -269,8 +278,8 @@ fn poll_cmd(emit : @cmd.Emit[Msg]) -> @cmd.Cmd {
 }
 
 ///|
-fn has_active_work(m : Model) -> Bool {
-  for t in m.tasks {
+fn has_active_work(tasks : Array[TaskItem]) -> Bool {
+  for t in tasks {
     if !t.simulated && row_can_pause(t.status) {
       return true
     }
@@ -295,7 +304,7 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
       match parse_limit_kbps(s) {
         Some(kbps) =>
           (
-            { ..m, limit_text: s, limit_kbps: kbps, },
+            { ..m, limit_text: s, },
             @cmd.custom_cmd(fn(_sched) { dl_set_limit_kbps(kbps) }),
           )
         None =>
@@ -361,11 +370,22 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
       // Only continue a retry if the row is still in the resume-pending state.
       match find_item(m.tasks, key) {
         Some(t) =>
-          if !t.simulated &&
-            t.slot >= 0 &&
-            t.status == RowStatus::Queued &&
-            attempt < MAX_RESUME_ATTEMPTS {
-            (m, resume_cmd(t.slot, restart, key, attempt, emit))
+          if !t.simulated && t.slot >= 0 && t.status == RowStatus::Queued {
+            if attempt > MAX_RESUME_ATTEMPTS {
+              let tasks = map_item(m.tasks, key, fn(r) {
+                { ..r, status: RowStatus::Paused, speed_bps: 0.0 }
+              })
+              (
+                {
+                  ..m,
+                  tasks,
+                  notice: "Could not resume " + t.filename + " (engine busy); kept paused",
+                },
+                @cmd.none,
+              )
+            } else {
+              (m, resume_cmd(t.slot, restart, key, attempt, emit))
+            }
           } else {
             (m, @cmd.none)
           }
@@ -391,10 +411,16 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
           dl_remove(s)
         }
       })
+      let next_exp = match m.expanded_key {
+        Some(k) => if find_item(keep, k) is Some(_) { Some(k) } else { None }
+        None => None
+      }
       (
         {
           ..m,
           tasks: keep,
+          task_hists: prune_hists_for(m.task_hists, keep),
+          expanded_key: next_exp,
           notice: "Cleared " + n.to_string() + " completed entries",
         },
         cmd,
@@ -465,7 +491,7 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
 
 ///|
 fn subscriptions(m : Model, emit : @cmd.Emit[Msg]) -> @sub.Sub {
-  if has_active_work(m) {
+  if has_active_work(m.tasks) {
     @sub.every(POLL_MS, emit(Msg::Poll))
   } else {
     @sub.none

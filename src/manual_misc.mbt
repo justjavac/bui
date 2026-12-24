@@ -432,12 +432,19 @@ fn misc_ensure_tramps() -> Unit {
 /// Draws tree row marks with `cb` (or restores the kit's icons with `None`).
 /// `cb` receives a `RowIcon` struct copy for one mark (its `item`/`raster`
 /// pointers and `row_icon_item` result are borrowed and only valid during the
-/// call). Registrations are keyed by `tree`'s handle identity in a module map
+/// call). Registrations are keyed by `tree`'s C `BKNode*` address in a module map
 /// and have no C destructor hook: call `tree_set_row_icon(tree, None)` before
-/// freeing the tree so the closure is removed from the map.
+/// freeing the tree so the closure is removed from the map. Non-`"tree"` or null
+/// nodes are ignored without registering anything.
 pub fn tree_set_row_icon(tree : Node, cb : ((RowIcon) -> Unit)?) -> Unit {
+  if node_type(tree) != Some("tree") {
+    return
+  }
   misc_ensure_tramps()
-  let token = node_handle_id(tree)
+  let token = node_addr(tree)
+  if token == 0UL {
+    return
+  }
   match cb {
     Some(f) => {
       row_icon_registry[token] = f
@@ -451,16 +458,24 @@ pub fn tree_set_row_icon(tree : Node, cb : ((RowIcon) -> Unit)?) -> Unit {
 }
 
 ///|
+#borrow(video)
+extern "c" fn mbx_video_ptr_addr_ffi(video : Video) -> UInt64 = "mbx_video_ptr_addr"
+
+///|
 /// C: `void BK_video_set_listener(BKVideo * v, void (*fn)(BKVideo *, int state, void *data), void * data)`
 ///
 /// Called on every video state change as `(video, state)` where `video` is a
 /// borrowed `Video` handle (`is_owned()` is `false`). Registrations are keyed
 /// by `video`'s handle identity in a module map with no C destructor hook:
 /// call `video_set_listener(video, None)` before freeing the video so the
-/// closure is dropped from the map.
+/// closure is dropped from the map. Different wrappers around the same C
+/// `BKVideo*` share one registry key.
 pub fn video_set_listener(video : Video, cb : ((Video, Int) -> Unit)?) -> Unit {
   misc_ensure_tramps()
-  let token = video_handle_id(video)
+  let token = mbx_video_ptr_addr_ffi(video)
+  if token == 0UL {
+    return
+  }
   match cb {
     Some(f) => {
       video_listener_registry[token] = f

@@ -49,7 +49,7 @@ Use this when an upstream `BK_*` / `BUI_*` / `GPU_*` C function exists in `third
 | Download tool network E2E | `python -B scripts/run_download_tool_e2e.py` | 4 scenarios against local HTTP test server: Range 206 resume, 200 fallback without Range, two `If-Range` mid-pause swap cases (strong ETag, weak ETag → `Last-Modified`), SHA-256 verified. |
 | Golden self-test | `python -B scripts/golden.py self-test` | Fast consistency check (manifest sha256/IHDR, exact PNG set, parity table 29 rows, codec fixtures). |
 | Golden strict pixels | `python -B scripts/golden.py compare --strict` | **P0** 0-pixel difference on all 58 entries / 706 PNGs. Takes ~18 min locally and ~25 min on CI Windows; runs sequentially per entry so full CI Windows `bto` takes ~28–35 min overall. |
-| One-shot aggregator | `python -B scripts/verify_all.py [--with-oracle] [--with-asan]` | Default 9 gates; `--with-oracle` 10 gates (uses `check_oracle.py --no-cmake` so `build/oracle` must have been built before); `--with-asan` adds ASan suite. Per-gate timeout 3600s. |
+| One-shot aggregator | `python -B scripts/verify_all.py [--with-oracle] [--with-asan]` | Default 10 gates (includes `sync_upstream.py --check` snapshot integrity); `--with-oracle` 11 gates (uses `check_oracle.py --no-cmake` so `build/oracle` must have been built before); `--with-asan` adds ASan suite and restores exact pre-run `moon.pkg` snapshots. Per-gate timeout 3600s with process-tree cleanup. |
 
 ## ASan invariants (read before editing `run_asan.py` or ASan C flags)
 

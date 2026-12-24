@@ -20,6 +20,24 @@ extern "c" fn mbx_tween_node_ffi(
 ) -> Motion = "mbx_tween_node"
 
 ///|
+#borrow(node, tracks, values, times, eases, current, rel, vars, track_flags)
+extern "c" fn mbx_tween_node_ex_ffi(
+  node : Node,
+  tracks : FixedArray[Track],
+  values : FixedArray[Float],
+  times : FixedArray[Float],
+  eases : FixedArray[Ease],
+  current : FixedArray[Int],
+  rel : FixedArray[Int],
+  has_eases : Int,
+  has_current : Int,
+  has_rel : Int,
+  vars : MotionVars,
+  token : UInt64,
+  track_flags : FixedArray[Int]
+) -> Motion = "mbx_tween_node_ex"
+
+///|
 #borrow(vars)
 extern "c" fn mbx_timeline_ffi(vars : MotionVars, token : UInt64) -> Motion = "mbx_timeline"
 
@@ -150,24 +168,92 @@ pub fn tween_node(
   vars : MotionVars,
   on : ((Motion, Int) -> Unit)?
 ) -> Motion? {
+  tween_node_impl(
+    node, tracks, values, times, eases, current, rel, has_eases, has_current, has_rel, vars, on,
+    None,
+  )
+}
+
+///|
+/// Variant of `tween_node` with an explicit per-track presence mask
+/// `track_flags` (`track_flags[i]` bit `1` = `eases` supplied, bit `2` =
+/// `current` supplied, bit `4` = `rel` supplied). Flat arrays pack only the
+/// tracks that have each bit set, and tracks lacking a bit pass `NULL` for that
+/// field to `BK_tween` so its per-track defaults (motion ease, `from`/`rel`
+/// defaults) are preserved even when other tracks supply arrays. `track_flags`
+/// must have `track_flags.length() >= tracks.length()` (entries `0..7`).
+pub fn tween_node_ex(
+  node : Node,
+  tracks : FixedArray[Track],
+  values : FixedArray[Float],
+  times : FixedArray[Float],
+  eases : FixedArray[Ease],
+  current : FixedArray[Int],
+  rel : FixedArray[Int],
+  has_eases : Int,
+  has_current : Int,
+  has_rel : Int,
+  vars : MotionVars,
+  on : ((Motion, Int) -> Unit)?,
+  track_flags : FixedArray[Int]
+) -> Motion? {
+  if track_flags.length() < tracks.length() {
+    return None
+  }
+  tween_node_impl(
+    node, tracks, values, times, eases, current, rel, has_eases, has_current, has_rel, vars, on,
+    Some(track_flags),
+  )
+}
+
+///|
+fn tween_node_impl(
+  node : Node,
+  tracks : FixedArray[Track],
+  values : FixedArray[Float],
+  times : FixedArray[Float],
+  eases : FixedArray[Ease],
+  current : FixedArray[Int],
+  rel : FixedArray[Int],
+  has_eases : Int,
+  has_current : Int,
+  has_rel : Int,
+  vars : MotionVars,
+  on : ((Motion, Int) -> Unit)?,
+  flags : FixedArray[Int]?,
+) -> Motion? {
   anim_ensure_tramps()
   let token = motion_token_of(on)
-  motion_opt(
-    mbx_tween_node_ffi(
-      node,
-      tracks,
-      values,
-      times,
-      eases,
-      current,
-      rel,
-      has_eases,
-      has_current,
-      has_rel,
-      vars,
-      token,
-    ),
-  )
+  match flags {
+    Some(tf) =>
+      motion_opt(
+        mbx_tween_node_ex_ffi(
+          node, tracks, values, times, eases, current, rel, has_eases, has_current, has_rel, vars,
+          token, tf,
+        ),
+      )
+    None =>
+      motion_opt(
+        mbx_tween_node_ffi(
+          node, tracks, values, times, eases, current, rel, has_eases, has_current, has_rel, vars,
+          token,
+        ),
+      )
+  }
+}
+
+///|
+#borrow(m)
+extern "c" fn mbx_motion_retain_new_box_ffi(m : Motion) -> Motion = "mbx_motion_retain_new_box"
+
+///|
+/// Retains one extra C reference on `m`'s motion and returns a NEW owned handle
+/// wrapping that extra reference (`None` on a null/freed handle). Releasing
+/// either the returned handle or `m` independently drops exactly its own
+/// reference, and if the returned handle is GC-collected its finalizer still
+/// releases the extra reference (no leaked `retain`).
+pub fn motion_retain_new_box(m : Motion) -> Motion? {
+  motion_opt(mbx_motion_retain_new_box_ffi(m))
 }
 
 ///|
@@ -262,10 +348,10 @@ extern "c" fn mbx_stagger_set_axis_ffi(h : Stagger, s : String) -> Unit = "mbx_s
 extern "c" fn mbx_stagger_get_axis_ffi(h : Stagger) -> String = "mbx_stagger_get_axis"
 
 ///|
-/// Sets `BKStagger.from` to a newly allocated UTF-8 copy (freeing the previous
-/// string in this box): `"start"` (`""` also acts as start), `"center"`, `"end"`,
-/// `"edges"`, `"random"`, or `"index"` (which uses the `from_index` field, set
-/// via `Stagger::set_from_index`).
+/// Sets `BKStagger.from` to a newly allocated UTF-8 copy (without freeing any
+/// prior C-owned pointer in a shallow box): `"start"` (`""` also acts as start),
+/// `"center"`, `"end"`, `"edges"`, `"random"`, or `"index"` (which uses the
+/// `from_index` field, set via `Stagger::set_from_index`).
 pub fn Stagger::set_from_str(self : Stagger, v : String) -> Unit {
   mbx_stagger_set_from_ffi(self, v)
 }
@@ -277,9 +363,9 @@ pub fn Stagger::from_str(self : Stagger) -> String {
 }
 
 ///|
-/// Sets `BKStagger.axis` to a newly allocated UTF-8 copy (freeing the previous
-/// string in this box): `"x"`, `"y"`, or `""` (no axis letter = a line, same as
-/// C `NULL`).
+/// Sets `BKStagger.axis` to a newly allocated UTF-8 copy (without freeing any
+/// prior C-owned pointer in a shallow box): `"x"`, `"y"`, or `""` (no axis
+/// letter = a line, same as C `NULL`).
 pub fn Stagger::set_axis_str(self : Stagger, v : String) -> Unit {
   mbx_stagger_set_axis_ffi(self, v)
 }
@@ -288,4 +374,29 @@ pub fn Stagger::set_axis_str(self : Stagger, v : String) -> Unit {
 /// Returns `BKStagger.axis` as a MoonBit `String` (`""` when NULL).
 pub fn Stagger::axis_str(self : Stagger) -> String {
   mbx_stagger_get_axis_ffi(self)
+}
+
+///|
+#borrow(h_st, from, axis, out)
+extern "c" fn mbx_stagger_strings_ffi(
+  h_st : Stagger,
+  from : String,
+  axis : String,
+  count : Int,
+  out : FixedArray[Double]
+) -> Int = "mbx_stagger_strings"
+
+///|
+/// Calls `BK_stagger` with a stack copy of `st` whose `from` and `axis` fields
+/// are temporary UTF-8 copies of `from` and `axis` (freed before returning).
+/// Writes `count` start offsets (seconds) into `out` (`0 <= count <= out.length()`);
+/// nothing is retained by C or leaked after the call.
+pub fn stagger_strings(
+  st : Stagger,
+  from : String,
+  axis : String,
+  count : Int,
+  out : FixedArray[Double]
+) -> Unit {
+  let _ = mbx_stagger_strings_ffi(st, from, axis, count, out)
 }

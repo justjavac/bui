@@ -28,17 +28,12 @@ files, applies this configuration, runs `moon test`, and restores everything.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HEADER_DIRS = [
-    ("kit", "include"),
-    ("gpu", "include"),
-    ("core", "include"),
-    ("api", ""),
-]
 SYS_LIBS_WIN = ["user32.lib", "gdi32.lib", "imm32.lib"]
 SYS_LIBS_UNIX = ["-lm", "-lpthread", "-ldl"]
 BEGIN = "// BEGIN gen-link-config"
@@ -55,20 +50,35 @@ def rel_or_abs(p: str) -> str:
     return p.replace("\\", "/")
 
 
-def find_libs(build_dir: str) -> list[str]:
-    order = [
-        "bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib",
-        "libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a",
-    ]
-    found = {}
+def quote_if_space(token: str) -> str:
+    return f'"{token}"' if " " in token else token
+
+
+def find_libs(build_dir: str, plat: str) -> list[str]:
+    """Locate the four platform-native static libraries (newest match per name)."""
+    want = (
+        ["bui_kit.lib", "bui_api.lib", "bui_gpu.lib", "bui_core.lib"]
+        if plat == "windows"
+        else ["libbui_kit.a", "libbui_api.a", "libbui_gpu.a", "libbui_core.a"]
+    )
+    best: dict[str, tuple[float, str]] = {}
     for dp, dn, fn in os.walk(build_dir):
+        dn[:] = [d for d in dn if d != "CMakeFiles"]
         for n in fn:
-            if n in order:
-                found.setdefault(n, os.path.join(dp, n))
-    out = [found[n] for n in order if n in found]
-    if len(out) < 4:
-        raise SystemExit(f"could not find all four libraries under {build_dir}; run scripts/build_kit.py first")
-    return out
+            if n in want:
+                p = os.path.join(dp, n)
+                try:
+                    mt = os.path.getmtime(p)
+                except OSError:
+                    continue
+                if n not in best or mt > best[n][0]:
+                    best[n] = (mt, p)
+    missing = [n for n in want if n not in best]
+    if missing:
+        raise SystemExit(
+            f"could not find all four {plat} libraries ({missing}) under {build_dir}; run scripts/build_kit.py first"
+        )
+    return [best[n][1] for n in want]
 
 
 def stub_include_dirs() -> list[str]:
@@ -91,11 +101,11 @@ def stub_include_dirs() -> list[str]:
     return [b + "/" + s for b in bases for s in subdirs]
 
 
-def compute_flags(plat: str, libs: list[str], incs: list[str], asan: bool) -> tuple[str, str, str, str]:
+def compute_flags(plat: str, libs: list[str], asan: bool) -> tuple[str, str, str, str]:
     """Returns (stub_flags, link_flags, cc_flags, platform_label) for the target OS."""
     if plat == "windows":
         stub_flags = "/utf-8 " + " ".join("/I" + d for d in stub_include_dirs())
-        link_flags = " ".join(rel_or_abs(l) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
+        link_flags = " ".join(quote_if_space(rel_or_abs(l)) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
         platform = "windows-msvc"
         cc_flags = ""
         if asan:
@@ -112,14 +122,14 @@ def compute_flags(plat: str, libs: list[str], incs: list[str], asan: bool) -> tu
 
     stub_flags = " ".join("-I" + d for d in stub_include_dirs())
     cc_flags = ""
-    dirs = " ".join("-L" + rel_or_abs(os.path.dirname(l)) for l in libs)
+    dirs = " ".join("-L" + quote_if_space(rel_or_abs(os.path.dirname(l))) for l in libs)
     lnames = ["-l" + os.path.basename(l).replace("lib", "").replace(".a", "") for l in libs]
     if plat == "linux":
         # bui_core/bui_jxl contain C++ object files; X11/GL are dlopen()ed at run
         # time (never linked), so only C++ runtime + pthread/dl/m are needed.
         # Group archives so GNU ld resolves any cross-archive references.
         group = " ".join(lnames)
-        link_flags = dirs + " -Wl,--start-group " + group + " -Wl,--end-group -lm -lpthread -ldl -lstdc++"
+        link_flags = dirs + " -Wl,--start-group " + group + " -Wl,--end-group " + " ".join(SYS_LIBS_UNIX) + " -lstdc++"
         platform = "linux"
         if asan:
             cc_flags = "-fsanitize=address,undefined -fno-omit-frame-pointer -g"
@@ -128,7 +138,7 @@ def compute_flags(plat: str, libs: list[str], incs: list[str], asan: bool) -> tu
         return stub_flags, link_flags, cc_flags, platform
 
     # macOS: ld64 rescans archives, libc++ stdlib and AppKit frameworks from kit CMakeLists.
-    link_flags = dirs + " " + " ".join(lnames) + " -lm -lpthread -lc++ -framework Cocoa -framework CoreGraphics -framework CoreFoundation -lobjc"
+    link_flags = dirs + " " + " ".join(lnames) + " " + " ".join(SYS_LIBS_UNIX[:2]) + " -lc++ -framework Cocoa -framework CoreGraphics -framework CoreFoundation -lobjc"
     link_flags += " -Wl,-weak_framework,AVFoundation -Wl,-weak_framework,CoreMedia -Wl,-weak_framework,CoreVideo -Wl,-weak_framework,AudioToolbox -Wl,-weak_framework,ImageIO"
     platform = "macos"
     if asan:
@@ -152,16 +162,16 @@ def main() -> int:
     if args.build_dir is None:
         args.build_dir = os.path.join(ROOT, "build", "kit-full-asan" if args.asan else "kit-full")
 
-    libs = find_libs(args.build_dir)
-    incs = [os.path.join(ROOT, "third_party", "bui", d, s) for d, s in HEADER_DIRS]
-    stub_flags, link_flags, cc_flags, platform = compute_flags(plat, libs, incs, args.asan)
+    libs = find_libs(args.build_dir, plat)
+    stub_flags, link_flags, cc_flags, platform = compute_flags(plat, libs, args.asan)
     if args.print_flags:
         print(link_flags)
         return 0
+    cc_json = json.dumps(cc_flags.strip())
     root_cc = f'''
-      "cc-flags": "{cc_flags.strip()}",''' if cc_flags else ""
+      "cc-flags": {cc_json},''' if cc_flags else ""
     other_cc = f'''
-      "cc-flags": "{cc_flags.strip()}",''' if cc_flags else ""
+      "cc-flags": {cc_json},''' if cc_flags else ""
     root_pkg = f'''// Machine generated by scripts/gen_link_config.py --write -- do not edit by hand.
 // Platform: {platform}
 pkgtype(kind: "library")
@@ -171,8 +181,8 @@ options(
   targets: {{ "ffi_gen.mbt": [ "native" ] }},
   link: {{
     "native": {{
-      "stub-cc-flags": "{stub_flags}",{root_cc}
-      "cc-link-flags": "{link_flags}",
+      "stub-cc-flags": {json.dumps(stub_flags)},{root_cc}
+      "cc-link-flags": {json.dumps(link_flags)},
     }},
   }},
 )
@@ -181,7 +191,7 @@ options(
 options(__OTHER_STUB__
   link: {{
     "native": {{{other_cc}
-      "cc-link-flags": "{link_flags}",
+      "cc-link-flags": {json.dumps(link_flags)},
     }},
   }},
 )

@@ -200,7 +200,7 @@ pub fn Fx::gradient_source(
   g2 : Double,
   b2 : Double
 ) -> String {
-  "uniform float U[1]; vec4 effect(vec2 p) { float t = clamp(p.y, 0.0, 1.0); return vec4(" +
+  "vec4 effect(vec2 p) { float t = clamp(p.y, 0.0, 1.0); return vec4(" +
   r1.to_string() +
   " + (" +
   r2.to_string() +
@@ -272,7 +272,11 @@ pub fn Fx::render(
   inputs? : Array[@kit.Texture],
   floats? : Array[Double]
 ) -> Bool {
-  match ShaderEffect::new(name, source, inputs=0, floats=0) {
+  let in_arr = inputs.unwrap_or([])
+  let fl_arr = floats.unwrap_or([])
+  let n_in = if in_arr.length() > 8 { 8 } else { in_arr.length() }
+  let n_fl = if fl_arr.length() > 256 { 256 } else { fl_arr.length() }
+  match ShaderEffect::new(name, source, inputs=n_in, floats=n_fl) {
     Ok(eff) => {
       let drawn = Fx::draw_with_fallback(
         raster,

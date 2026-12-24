@@ -272,6 +272,7 @@ pub fn Node::new_raw(kind : String) -> Node? {
 /// `false`.
 pub fn Node::free(self : Node) -> Bool {
   if self.owned && self.inner.is_owned() {
+    drop_node_media_keep(@bui.node_addr(self.inner))
     @bui.node_free(self.inner)
     true
   } else {

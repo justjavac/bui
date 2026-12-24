@@ -48,14 +48,6 @@ COMMON = {
     "BUI_BUILD_IMGUI": "OFF",
 }
 
-# Profiles mirror features.json "runtimes".
-PROFILE_EXTRA = {
-    "base": {},
-    "media": {},
-    "full": {},
-}
-
-
 def profile_options(profile: str) -> dict[str, str]:
     with open(os.path.join(SRC, "features.json"), encoding="utf-8") as f:
         data = json.load(f)
@@ -231,8 +223,18 @@ def cmake_platform_setup(
 ) -> tuple[list[str], list[str], dict[str, str], str]:
     """Return `(cfg_args, build_config_args, env, generator_name)` for CMake configure/build."""
     if os.name != "nt":
-        gen = "Ninja" if generator_arg == "auto" else generator_arg
-        cfg = ["-G", gen, "-DCMAKE_BUILD_TYPE=Release"] if gen == "Ninja" else ["-G", gen]
+        prev = cached_generator(build_dir)
+        if prev:
+            gen = prev
+            is_new = False
+        else:
+            gen = "Ninja" if generator_arg == "auto" else generator_arg
+            is_new = True
+        cfg: list[str] = []
+        if is_new:
+            cfg = ["-G", gen]
+            if gen == "Ninja" or "Makefiles" in gen:
+                cfg.append("-DCMAKE_BUILD_TYPE=Release")
         return cfg, [], msvc_env(), gen
 
     env = msvc_env()
@@ -282,12 +284,25 @@ def main() -> int:
         print("third_party/bui missing; run scripts/sync_upstream.py first", file=sys.stderr)
         return 1
     default_dir = f"kit-{args.profile}" + ("-asan" if args.asan else "")
-    build_dir = args.build_dir or os.path.join(ROOT, "build", default_dir)
+    build_dir = os.path.abspath(args.build_dir or os.path.join(ROOT, "build", default_dir))
     if args.clean and os.path.isdir(build_dir):
+        build_root = os.path.realpath(os.path.join(ROOT, "build"))
+        target_real = os.path.realpath(build_dir)
+        if target_real == build_root or os.path.commonpath([build_root, target_real]) != build_root:
+            print(f"refusing --clean on unsafe build dir outside {build_root}: {build_dir}", file=sys.stderr)
+            return 2
         shutil.rmtree(build_dir)
 
     defs = profile_options(args.profile)
     gen_cfg, config, env, gen_name = cmake_platform_setup(build_dir, args.generator)
+    cache_path = os.path.join(build_dir, "CMakeCache.txt")
+    cached_c_flags = ""
+    if os.path.isfile(cache_path):
+        for line in open(cache_path, encoding="utf-8", errors="replace").read().splitlines():
+            if line.startswith("CMAKE_C_FLAGS:"):
+                cached_c_flags = line.split("=", 1)[1]
+                break
+
     if args.asan and os.name == "nt":
         extra = [
             "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL",
@@ -303,14 +318,21 @@ def main() -> int:
         ]
     elif os.name == "nt":
         extra = ["-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"]
+        if "sanitize" in cached_c_flags:
+            extra.append("-DCMAKE_C_FLAGS=/DWIN32 /D_WINDOWS")
+            extra.append("-DCMAKE_CXX_FLAGS=/DWIN32 /D_WINDOWS /EHsc")
     else:
         extra = ["-DCMAKE_BUILD_TYPE=Release"]
+        if "sanitize" in cached_c_flags:
+            extra.append("-DCMAKE_C_FLAGS=")
+            extra.append("-DCMAKE_CXX_FLAGS=")
 
-    if not os.path.isfile(os.path.join(build_dir, "CMakeCache.txt")):
-        cmd = ["cmake", "-S", SRC, "-B", build_dir] + gen_cfg + extra
-        for k, v in defs.items():
-            cmd.append(f"-D{k}={v}")
-        run(cmd, env=env)
+    # Always configure: cached CMakeCache.txt must not silently ignore changed
+    # CRT/sanitizer/profile flags or leave a failed configure half-generated.
+    cmd = ["cmake", "-S", SRC, "-B", build_dir] + gen_cfg + extra
+    for k, v in defs.items():
+        cmd.append(f"-D{k}={v}")
+    run(cmd, env=env)
 
     bcmd = ["cmake", "--build", build_dir] + config + ["--target"] + list(args.target)
     if args.jobs:

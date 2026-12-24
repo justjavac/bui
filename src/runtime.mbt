@@ -77,9 +77,20 @@ extern "c" fn cstr_alloc_raw_ffi(s : String) -> UInt64 = "mbx_cstr_alloc"
 /// The pointer is a raw `UInt64` address, not tracked by the MoonBit GC. Only
 /// pass it to C APIs that take ownership and later call `free()` on it (such as
 /// a `HostOps.clipboard_get` return value or a `ref` string handed to event
-/// decoding); otherwise it leaks unless freed on the C side. Use
-/// `cstr_from_raw` to copy a C string back into a MoonBit `String` without
+/// decoding); otherwise release it with `cstr_free` once C is done borrowing it.
+/// Use `cstr_from_raw` to copy a C string back into a MoonBit `String` without
 /// freeing it.
 pub fn cstr_alloc(s : String) -> UInt64 {
   cstr_alloc_raw_ffi(s)
+}
+
+///|
+extern "c" fn mbx_cstr_free_ffi(p : UInt64) -> Unit = "mbx_cstr_free"
+
+///|
+/// Frees a `malloc`'d pointer returned by `cstr_alloc` (`0` is a no-op).
+/// Never free a pointer not allocated by `cstr_alloc` or already freed/owned
+/// by a C API (double free).
+pub fn cstr_free(p : UInt64) -> Unit {
+  mbx_cstr_free_ffi(p)
 }

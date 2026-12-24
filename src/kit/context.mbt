@@ -22,10 +22,7 @@ pub struct Context {
   priv owned : Bool
 }
 
-///|
-fn context_wrap(inner : @bui.Context, owned : Bool) -> Context {
-  { inner, owned }
-}
+
 
 ///|
 /// The underlying `@bui` handle (escape hatch).
@@ -41,7 +38,7 @@ pub fn Context::raw(self : Context) -> @bui.Context {
 pub fn Context::new(root : Node) -> Context {
   match @bui.context_new(root.inner) {
     Some(inner) => { inner, owned: true }
-    None => @abort.abort("Context::new: BK_context_new returned NULL")
+    None => abort("Context::new: BK_context_new returned NULL")
   }
 }
 
@@ -563,12 +560,10 @@ pub fn ImeEvent::new(
 /// `@bui.BK_IME_COMPOSITION_END`. Returns whether the kit took it.
 pub fn Context::ime_event(self : Context, type_ : Int, ev : ImeEvent) -> Bool {
   let e = @bui.ImeEvent::new()
-  e.set_result(ev.result)
-  e.set_composite(ev.composite)
   e.set_cursor_pos(ev.cursor_pos)
   e.set_sel_start(ev.sel_start)
   e.set_sel_end(ev.sel_end)
-  @bui.ime_event(self.inner, type_, e) != 0
+  @bui.ime_event_strings(self.inner, type_, e, ev.result, ev.composite) != 0
 }
 
 ///|

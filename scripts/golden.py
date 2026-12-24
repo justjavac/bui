@@ -27,14 +27,16 @@ import argparse
 import datetime
 import hashlib
 import json
-import math
 import os
+import re
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import zlib
+
+from proc_utils import configure_stdio, find_moon_exe, run_guarded
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDENS = os.path.join(ROOT, "goldens")
@@ -293,20 +295,13 @@ def sha256_file(path: str) -> str:
 
 
 def find_exe(name: str, release: bool) -> str:
-    mode = "release" if release else "debug"
-    base = os.path.join(ROOT, "_build", "native", mode, "build")
-    names = {name + ".exe", name} if os.name == "nt" else {name}
-    found: list[str] = []
-    for dp, _dn, fn in os.walk(base):
-        for n in fn:
-            if n in names:
-                p = os.path.join(dp, n)
-                if os.path.isfile(p):
-                    found.append(p)
-    if not found:
-        raise SystemExit(f"golden: executable for {name!r} not found under {base} (build it first or drop --no-build)")
-    found.sort(key=len)
-    return found[0]
+    p = find_moon_exe(name, release=release)
+    if not p:
+        mode = "release" if release else "debug"
+        raise SystemExit(
+            f"golden: executable for {name!r} not found under _build/native/{mode} (build it first or drop --no-build)"
+        )
+    return p
 
 
 def build_demo(package: str, release: bool) -> None:
@@ -314,13 +309,13 @@ def build_demo(package: str, release: bool) -> None:
     if release:
         cmd.append("--release")
     cmd.append(package)
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        p = run_guarded(cmd, cwd=ROOT, timeout=1800)
+    except subprocess.TimeoutExpired as ex:
+        sys.stderr.write((ex.output or "") + (ex.stderr or ""))
+        raise SystemExit(f"golden: build timed out for {package}")
     if p.returncode != 0:
         sys.stderr.write((p.stdout or "") + (p.stderr or ""))
-        raise SystemExit(f"golden: build failed for {package}")
-    # `moon build <package>` without -p is accepted; if a future CLI needs an
-    # explicit package flag, retry with it.
-    if p.returncode != 0:
         raise SystemExit(f"golden: build failed for {package}")
 
 
@@ -339,7 +334,11 @@ def run_demo(entry: dict, out_dir: str, release: bool) -> list[tuple[str, str]]:
         args += ["--storyboard", out_file]
     else:
         raise SystemExit(f"golden: unknown mode {mode!r}")
-    p = subprocess.run(args, cwd=out_dir, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+    try:
+        p = run_guarded(args, cwd=out_dir, timeout=900)
+    except subprocess.TimeoutExpired as ex:
+        sys.stderr.write((ex.output or "") + (ex.stderr or ""))
+        raise SystemExit(f"golden: {demo} ({mode}) timed out after 900s")
     if p.returncode != 0:
         sys.stderr.write((p.stdout or "") + (p.stderr or ""))
         raise SystemExit(f"golden: {demo} ({mode}) exited with {p.returncode}")
@@ -385,6 +384,9 @@ def cmd_capture(args: argparse.Namespace) -> int:
             print("golden: --size WxH is required for a new demo", file=sys.stderr)
             return 1
         size = existing["size"]
+    if not re.fullmatch(r"[A-Za-z0-9_]+", args.demo):
+        raise SystemExit(f"golden: invalid --demo name {args.demo!r} (expected [A-Za-z0-9_]+)")
+    dest_base = os.path.realpath(GOLDENS)
     for mode in modes:
         entry = {
             "demo": args.demo,
@@ -399,6 +401,9 @@ def cmd_capture(args: argparse.Namespace) -> int:
                 build_demo(args.package, args.release)
             frames = run_demo(entry, tmp, args.release)
             dest_dir = os.path.join(GOLDENS, args.demo) if mode == "screenshot" else os.path.join(GOLDENS, args.demo, "storyboard")
+            dest_real = os.path.realpath(dest_dir)
+            if os.path.commonpath([dest_base, dest_real]) != dest_base or dest_real == dest_base:
+                raise SystemExit(f"golden: unsafe destination path {dest_dir}")
             if mode == "storyboard" and os.path.isdir(dest_dir):
                 shutil.rmtree(dest_dir)
             os.makedirs(dest_dir, exist_ok=True)
@@ -641,12 +646,12 @@ def cmd_self_test(_args: argparse.Namespace) -> int:
         many[i] = (many[i] + 2) & 255  # 2.5% of pixels changed: P2
     assert compare_pixels(base, bytes(many), w, h)["status"] == "P2"
     png = encode_png(w, h, base)
-    path = os.path.join(tempfile.gettempdir(), "bui_golden_selftest.png")
-    with open(path, "wb") as f:
-        f.write(png)
-    dw, dh, dec = decode_png(path)
-    assert (dw, dh) == (w, h) and dec == base
-    os.remove(path)
+    with tempfile.TemporaryDirectory(prefix="bui_golden_selftest_") as tmp:
+        path = os.path.join(tmp, "selftest.png")
+        with open(path, "wb") as f:
+            f.write(png)
+        dw, dh, dec = decode_png(path)
+        assert (dw, dh) == (w, h) and dec == base
     summary = check_baseline_consistency()
     # Negative in-memory tests: the checker must catch tampered hash and table counts.
     import copy
@@ -712,6 +717,7 @@ def main() -> int:
     p_st = sub.add_parser("self-test")
     p_st.set_defaults(fn=cmd_self_test)
 
+    configure_stdio()
     args = ap.parse_args()
     return args.fn(args)
 

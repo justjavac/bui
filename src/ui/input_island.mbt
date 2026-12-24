@@ -33,7 +33,6 @@ priv struct IslandControl {
   mut visible : Bool
   mut enabled : Bool
   mut read_only : Bool
-  mut controlled : Bool
   mut r : Double
   mut g : Double
   mut b : Double
@@ -53,6 +52,8 @@ priv struct InputIsland {
   by_addr : Map[UInt64, String]
   pending : Ref[Array[(String, String)]]
   mut pressed_checked : Bool
+  overlays : Map[String, NativeOverlayImage]
+  mut popups : Array[NativePopupOverlay]
 }
 
 // ---- Per-control native pixel overlays ------------------------------------
@@ -80,15 +81,30 @@ priv struct NativePopupOverlay {
 }
 
 ///|
-let g_native_overlays : Map[String, NativeOverlayImage] = Map([])
+/// Paint-scoped stack of the active session's native island state, so painting
+/// reads the session's own overlays/popups even when a custom canvas painter
+/// callback flushes or frees another session reentrantly.
+let g_island_paint_stack : Array[InputIsland?] = []
 
 ///|
-let g_native_popups : Ref[Array[NativePopupOverlay]] = Ref([])
+fn push_island_paint_context(st : InputIsland?) -> Unit {
+  g_island_paint_stack.push(st)
+}
 
 ///|
-fn reset_native_overlays() -> Unit {
-  g_native_overlays.clear()
-  g_native_popups.val = []
+fn pop_island_paint_context() -> Unit {
+  if g_island_paint_stack.length() > 0 {
+    let _ = g_island_paint_stack.pop()
+  }
+}
+
+///|
+fn current_paint_island() -> InputIsland? {
+  if g_island_paint_stack.length() == 0 {
+    None
+  } else {
+    g_island_paint_stack[g_island_paint_stack.length() - 1]
+  }
 }
 
 ///|
@@ -103,31 +119,39 @@ fn paint_native_control(
   if n.tag != "input" && n.tag != "textarea" && n.tag != "select" {
     return
   }
-  match g_native_overlays.get(n.id) {
-    Some(img) => {
-      let op = n.style.opacity
-      if op <= 0.0 || img.w <= 0 || img.h <= 0 {
-        return
+  match current_paint_island() {
+    Some(st) =>
+      match st.overlays.get(n.id) {
+        Some(img) => {
+          let op = n.style.opacity
+          if op <= 0.0 || img.w <= 0 || img.h <= 0 {
+            return
+          }
+          raster.image(
+            nx - img.dx,
+            ny - img.dy,
+            img.w.to_double(),
+            img.h.to_double(),
+            img.pixels,
+            img.w,
+            img.h,
+            alpha?=if op < 1.0 { Some(op) } else { None },
+          )
+        }
+        None => ()
       }
-      raster.image(
-        nx - img.dx,
-        ny - img.dy,
-        img.w.to_double(),
-        img.h.to_double(),
-        img.pixels,
-        img.w,
-        img.h,
-        alpha?=if op < 1.0 { Some(op) } else { None },
-      )
-    }
     None => ()
   }
 }
 
 ///|
 fn paint_native_popups(raster : @kit.Raster) -> Unit {
-  for i = 0; i < g_native_popups.val.length(); i = i + 1 {
-    let p = g_native_popups.val[i]
+  let popups = match current_paint_island() {
+    Some(st) => st.popups
+    None => return
+  }
+  for i = 0; i < popups.length(); i = i + 1 {
+    let p = popups[i]
     if p.w > 0 && p.h > 0 {
       raster.image(
         p.x.to_double(),
@@ -190,6 +214,8 @@ fn make_island_state(w : Int32, h : Int32) -> InputIsland {
     by_addr,
     pending,
     pressed_checked: false,
+    overlays: Map([]),
+    popups: [],
   }
 }
 
@@ -312,7 +338,7 @@ fn parse_num_text(text : String) -> Double? {
   if s.length() == 0 {
     return None
   }
-  let mut i = 0
+  let mut pos = 0
   let mut sign = 1.0
   let mut value = 0.0
   let mut seen = false
@@ -321,9 +347,9 @@ fn parse_num_text(text : String) -> Double? {
   let mut scale = 1.0
   for c in s {
     let code = c.to_int()
-    if code == 45 && !seen && !dot {
+    if code == 45 && pos == 0 {
       sign = 0.0 - 1.0
-    } else if code == 43 && !seen && !dot {
+    } else if code == 43 && pos == 0 {
       ()
     } else if code == 46 && !dot {
       dot = true
@@ -336,12 +362,10 @@ fn parse_num_text(text : String) -> Double? {
         value = value * 10.0 + d
       }
       seen = true
-    } else if code == 32 || code == 9 || code == 10 || code == 13 {
-      ()
     } else {
       return None
     }
-    i = i + 1
+    pos = pos + 1
   }
   if !seen {
     return None
@@ -502,7 +526,7 @@ fn initial_select_index(
   idx : Int32,
   options : Array[(String, String)],
 ) -> (Int32, Bool) {
-  let mut controlled = nodes[idx].attrs.get("value") is Some(_)
+  let mut controlled = false
   match nodes[idx].attrs.get("value") {
     Some(v) => {
       let found = select_index_of_value(options, v)
@@ -519,14 +543,11 @@ fn initial_select_index(
       break
     }
     if nodes[j].tag == "option" {
-      match nodes[j].attrs.get("selected") {
-        Some(_) => {
-          controlled = true
-          if attr_bool_true(nodes[j].attrs, "selected") && selected_idx < 0 {
-            selected_idx = opt_i
-          }
+      if attr_bool_true(nodes[j].attrs, "selected") {
+        controlled = true
+        if selected_idx < 0 {
+          selected_idx = opt_i
         }
-        None => ()
       }
       opt_i = opt_i + 1
     }
@@ -657,6 +678,25 @@ priv struct IslandSnapshot {
 /// Creates, positions, styles and removes native controls so they mirror the
 /// form elements in `self.nodes` for the current viewport.
 fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
+  if w <= 0 || h <= 0 {
+    // Zero-area viewport (minimized window or `resize(0, 0)`): never allocate
+    // a 0x0 host raster. Hide existing native controls in place and keep the
+    // island state so uncontrolled text survives restoring the window size.
+    match self.island.val {
+      Some(st) => {
+        for _key, c in st.controls {
+          if c.visible {
+            let _ = c.ctrl.set_visible(false)
+            c.visible = false
+          }
+        }
+        st.overlays.clear()
+        st.popups = []
+      }
+      None => ()
+    }
+    return
+  }
   let nodes = self.nodes.val
   let mut has_any = false
   for i = 1; i < nodes.length(); i = i + 1 {
@@ -686,7 +726,8 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
     st.host.free()
     st.by_addr.clear()
     st.controls.clear()
-    st.pending.val = []
+    // Preserve user events queued before the resize rebuild; programmatic
+    // sync notifications appended below are still trimmed past pending_before.
     let host = new_island_host(w, h)
     attach_island_events(host, st.by_addr, st.pending)
     st.host = host
@@ -778,11 +819,11 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
               Some(v) => v
               None =>
                 match snap {
-                  Some(s) if s.text.length() > 0 => s.text
-                  _ => markup_text
+                  Some(s) => s.text
+                  None => markup_text
                 }
             }
-            if init_text.length() > 0 {
+            if init_text.length() > 0 || snap is Some(_) {
               let _ = ctrl.set_text(init_text)
             }
             let _ = ctrl.node().set_num("text_color", rgba_to_argb(col))
@@ -871,9 +912,6 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
             visible: shown,
             enabled: !disabled,
             read_only,
-            controlled: value_attr is Some(_) ||
-            checked_attr is Some(_) ||
-            sel_controlled,
             r: col.r,
             g: col.g,
             b: col.b,
@@ -904,12 +942,6 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
         }
         if c.group != group {
           c.group = group
-        }
-        let controlled = value_attr is Some(_) ||
-          checked_attr is Some(_) ||
-          sel_controlled
-        if c.controlled != controlled {
-          c.controlled = controlled
         }
         match kind {
           IText | IPassword | ISearch | ITextarea => {
@@ -1015,7 +1047,7 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
               }
             }
             if sel_controlled {
-              if c.ctrl.selected() != sel_index {
+              if sel_index >= 0 && c.ctrl.selected() != sel_index {
                 set_index_silent(c.ctrl, sel_index)
               }
               c.last_change = selected_option_value(c)
@@ -1167,7 +1199,7 @@ fn capture_native_overlays(
         src[(y * w + x) * 4 + k % 4]
       }
     })
-    g_native_overlays[key] = {
+    st.overlays[key] = {
       w: cw,
       h: ch,
       dx: c.x - sx.to_double(),
@@ -1182,7 +1214,7 @@ fn capture_native_overlays(
     let pixels = crop_bytes(src, w, pr.0, pr.1, pr.2, pr.3)
     arr.push({ x: pr.0, y: pr.1, w: pr.2, h: pr.3, pixels, })
   }
-  g_native_popups.val = arr
+  st.popups = arr
 }
 
 ///|
@@ -1191,15 +1223,20 @@ fn capture_native_overlays(
 /// `paint_nodes` so `paint_element` can draw them inside the element layer.
 fn Session::prepare_islands(self : Session, w : Int32, h : Int32) -> Unit {
   self.sync_input_island(w, h)
-  reset_native_overlays()
+  if w <= 0 || h <= 0 {
+    return
+  }
   match self.island.val {
-    Some(st) =>
+    Some(st) => {
+      st.overlays.clear()
+      st.popups = []
       if st.control_count() > 0 {
         match st.host.render_transparent() {
           Some(src) => capture_native_overlays(st, src, w, h)
           None => ()
         }
       }
+    }
     None => ()
   }
 }

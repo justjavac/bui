@@ -186,7 +186,7 @@ fn a11y_request_of_bui(req : @bui.A11yRequest) -> A11yRequest {
 
 ///|
 fn a11y_request_to_bui(req : A11yRequest) -> @bui.A11yRequest {
-  let b = @bui.A11yRequest::new()
+  let b = @bui.a11y_request_new_strings()
   b.set_id(req.id)
   b.set_action(req.action)
   b.set_num(req.num)
@@ -196,7 +196,7 @@ fn a11y_request_to_bui(req : A11yRequest) -> @bui.A11yRequest {
 
 ///|
 fn a11y_node_to_bui(n : A11yNode) -> @bui.A11yNode {
-  let b = @bui.A11yNode::new()
+  let b = @bui.a11y_node_new_strings()
   b.set_id(n.id)
   b.set_parent(n.parent)
   b.set_role(n.role)

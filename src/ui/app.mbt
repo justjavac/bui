@@ -32,14 +32,14 @@
 /// }
 /// ```
 pub struct App {
-  priv view : () -> Val[Html]
+  priv mount : () -> (Val[Html], Array[() -> Unit])
 }
 
 ///|
 /// Creates an `App` from a root view thunk returning `Val[Html]`.
 /// The thunk is called once when the app is mounted.
 pub fn App::new(view : () -> Val[Html]) -> App {
-  { view, }
+  { mount: fn() -> (Val[Html], Array[() -> Unit]) { (view(), []) }, }
 }
 
 ///|
@@ -57,12 +57,17 @@ pub fn[Model : Eq, Msg] elmish(
   update~ : (Model, Msg, Emit[Msg]) -> (Model, Cmd),
   subscriptions? : (Model, Emit[Msg]) -> @sub.Sub,
 ) -> App {
-  let (m, emit) = match subscriptions {
-    Some(sub_fn) => create_state(model, update~, subscriptions=sub_fn)
-    None => create_state(model, update~)
+  {
+    mount: fn() -> (Val[Html], Array[() -> Unit]) {
+      let (m, emit, cell) = match subscriptions {
+        Some(sub_fn) => create_state_cell(model, update=update, subscriptions=sub_fn)
+        None => create_state_cell(model, update=update)
+      }
+      let root = m.view(fn(x : Model) -> Html { view(x, emit) })
+      let hooks : Array[() -> Unit] = [fn() { dispose_state_cell(cell) }]
+      (root, hooks)
+    },
   }
-  let root = m.view(fn(x : Model) -> Html { view(x, emit) })
-  App::new(fn() -> Val[Html] { root })
 }
 
 ///|
@@ -98,6 +103,8 @@ pub struct Session {
   priv keyframes : Ref[Map[String, ActiveKeyframes]]
   priv scroll : Ref[Map[String, (Double, Double)]]
   priv island : Ref[InputIsland?]
+  priv free_hooks : Array[() -> Unit]
+  priv mut freed : Bool
   priv popup_capture : Ref[Bool]
   priv last_click : Ref[(Int32, String)?]
   priv kf_active : Ref[Bool]
@@ -110,6 +117,7 @@ fn session_of(
   h : Int32,
   theme : @style.Theme,
   raster : @kit.Raster?,
+  free_hooks? : Array[() -> Unit],
 ) -> Session {
   {
     root_val,
@@ -129,6 +137,8 @@ fn session_of(
     keyframes: Ref(Map([])),
     scroll: Ref(Map([])),
     island: Ref(None),
+    free_hooks: free_hooks.unwrap_or([]),
+    freed: false,
     popup_capture: Ref(false),
     last_click: Ref(None),
     kf_active: Ref(false),
@@ -147,9 +157,9 @@ pub fn App::mount_headless(
   let w = width.unwrap_or(640)
   let h = height.unwrap_or(480)
   let th = theme.unwrap_or(@style.Theme::dark())
-  let root_val = (self.view)()
-  let raster = @kit.Raster::new(w, h).unwrap()
-  let s = session_of(root_val, w, h, th, Some(raster))
+  let (root_val, hooks) = (self.mount)()
+  let raster = @kit.Raster::new(w, h)
+  let s = session_of(root_val, w, h, th, raster, free_hooks=hooks)
   let _ = drain()
   s.flush()
   s
@@ -278,14 +288,37 @@ pub fn Session::has_active_animations(self : Session) -> Bool {
 pub fn Session::flush(self : Session) -> Unit {
   let w = self.width.val
   let h = self.height.val
+  let nodes = self.compute_and_prepare(w, h)
+  match self.raster.val {
+    Some(r) => self.paint_prepared(r, nodes, w, h)
+    None => ()
+  }
+}
+
+///|
+fn Session::compute_and_prepare(
+  self : Session,
+  w : Int32,
+  h : Int32,
+) -> Array[RNode] {
   let nodes = self.compute_nodes(w, h)
   self.nodes.val = nodes
   session_canvas_sync(self.canvas_sid, nodes)
   self.prepare_islands(w, h)
-  match self.raster.val {
-    Some(r) => paint_nodes(r, nodes, w, h, self.theme)
-    None => ()
-  }
+  nodes
+}
+
+///|
+fn Session::paint_prepared(
+  self : Session,
+  raster : @kit.Raster,
+  nodes : Array[RNode],
+  w : Int32,
+  h : Int32,
+) -> Unit {
+  push_island_paint_context(self.island.val)
+  defer pop_island_paint_context()
+  paint_nodes(raster, nodes, w, h, self.theme)
 }
 
 ///|
@@ -296,13 +329,16 @@ fn Session::render_into(
   w : Int32,
   h : Int32,
 ) -> Unit {
+  let size_changed = self.width.val != w || self.height.val != h
   self.width.val = w
   self.height.val = h
-  let nodes = self.compute_nodes(w, h)
-  self.nodes.val = nodes
-  session_canvas_sync(self.canvas_sid, nodes)
-  self.prepare_islands(w, h)
-  paint_nodes(raster, nodes, w, h, self.theme)
+  if size_changed {
+    // Native window size changed (window resize): notify `on_resize`
+    // subscribers just like headless `Session::resize` before computing nodes.
+    let _ = emit_resize(w.to_double(), h.to_double())
+  }
+  let nodes = self.compute_and_prepare(w, h)
+  self.paint_prepared(raster, nodes, w, h)
 }
 
 ///|
@@ -545,6 +581,14 @@ pub fn Session::style_of(self : Session, id : String) -> @style.ComputedStyle? {
 /// Frees session resources (headless raster, native islands and canvas painter
 /// registrations); idempotent.
 pub fn Session::free(self : Session) -> Unit {
+  if self.freed {
+    return
+  }
+  self.freed = true
+  for hook in self.free_hooks {
+    hook()
+  }
+  self.free_hooks.clear()
   session_canvas_release(self.canvas_sid)
   match self.raster.val {
     Some(r) => {
@@ -562,7 +606,6 @@ pub fn Session::free(self : Session) -> Unit {
     }
     None => ()
   }
-  reset_native_overlays()
 }
 
 ///|
@@ -790,9 +833,24 @@ fn Session::hit_info(
   if idx <= 0 {
     (0, None, false)
   } else {
-    let n = nodes[idx]
-    (idx, Some(n.path), n.flags.disabled)
+  let n = nodes[idx]
+    (idx, Some(n.path), disabled_in_chain(nodes, idx))
   }
+}
+
+///|
+/// Whether node `idx` or any of its ancestors has `flags.disabled` (mirrors
+/// `focus_target_from`'s ancestor walk; prevents clicking child spans/icons
+/// inside a disabled button from firing the disabled button's handlers).
+fn disabled_in_chain(nodes : Array[RNode], idx : Int) -> Bool {
+  let mut cur = idx
+  while cur >= 0 && cur < nodes.length() {
+    if nodes[cur].flags.disabled {
+      return true
+    }
+    cur = nodes[cur].parent
+  }
+  false
 }
 
 ///|
@@ -840,10 +898,21 @@ fn Session::focus_index(self : Session) -> Int32 {
       }
     None => ()
   }
-  if nodes.length() == 0 {
-    0
-  } else {
-    hit_test(nodes, 0.0, 0.0)
+  match self.focus_path.val {
+    Some(_) =>
+      // Stale focus path (node unmounted): fall back to root child so keydown
+      // still bubbles to root handlers rather than dropping or hitting (0, 0).
+      if nodes.length() > 1 {
+        1
+      } else {
+        0
+      }
+    None =>
+      if nodes.length() == 0 {
+        0
+      } else {
+        hit_test(nodes, 0.0, 0.0)
+      }
   }
 }
 
@@ -886,6 +955,8 @@ pub fn Session::press(self : Session, x : Double, y : Double) -> Bool {
     boundary = self.hover_boundary(old_hover, path)
   }
   if idx == 0 || disabled {
+    self.active_path.val = None
+    self.pressed.val = None
     let old_focus = self.focus_path.val
     let focus_changed = old_focus is Some(_)
     if focus_changed {
@@ -1080,7 +1151,7 @@ pub fn Session::release(self : Session, x : Double, y : Double) -> Bool {
     if was_pressed && path == press_path {
       match press_path {
         Some(pp) => {
-          let c = self.dispatch_to_path(pp, "click", NoData)
+          let c = self.dispatch_to_path(pp, "click", MouseData(m))
           any = any || c
           let now = now_ms()
           let is_dbl = match self.last_click.val {
@@ -1167,14 +1238,13 @@ pub fn Session::focus_id(self : Session, id : String) -> Bool {
       break
     }
   }
-  if found < 0 {
+  if found < 0 || disabled_in_chain(nodes, found) {
     return false
   }
   let target = Some(nodes[found].path)
   let old = self.focus_path.val
   let changed = old != target
   self.focus_path.val = target
-  self.active_path.val = target
   if changed {
     ignore(self.focus_boundary(old, target))
   }
@@ -1235,8 +1305,9 @@ pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Synthesises a key event on the focused node (falling back to the node at
-/// the top-left corner): dispatches `keydown` and, when text was typed,
+/// Synthesises a key event on the focused node (falling back to node index 1
+/// when nothing has focus and a stale focus path is ignored): dispatches
+/// `keydown` and, when text was typed,
 /// `input`; then notifies `on_key_down` subscriptions.
 pub fn Session::key(
   self : Session,
@@ -1516,8 +1587,8 @@ pub fn Session::scroll_of(self : Session, id : String) -> (Double, Double)? {
 }
 
 ///|
-/// Sets the scroll offset of the element with id `id` directly (clamped on
-/// the next layout) and repaints.
+/// Sets the scroll offset of the element with id `id` directly (delegates to
+/// `scroll_to`, which clamps immediately to scrollable extent) and repaints.
 pub fn Session::scroll_offset(
   self : Session,
   id : String,
@@ -1567,18 +1638,35 @@ fn handle_custom_event(session : Session, e : @kit.CustomEvent) -> Unit {
   let y = e.y
   match e.kind {
     @kit.CustomEventKind::Press => {
-      let _ = session.press(x, y)
+      if e.button == 3 {
+        // Right button opens context menu, never starts a left press/click.
+        let _ = session.context_menu(x, y)
+      } else if e.button != 2 {
+        let _ = session.press(x, y)
+      }
     }
     @kit.CustomEventKind::Release => {
-      let was_pressed = session.pressed.val is Some(_)
-      if was_pressed {
-        let _ = session.release(x, y)
-      } else {
-        let _ = session.click(x, y)
+      if e.button != 3 && e.button != 2 {
+        // Ignore releases with no matching left press (e.g. popup capture).
+        if session.pressed.val is Some(_) {
+          let _ = session.release(x, y)
+        }
       }
     }
     @kit.CustomEventKind::Motion => {
       let _ = session.mouse_move(x, y)
+    }
+    @kit.CustomEventKind::Leave => {
+      // Pointer left the window: clear hover path and :hover / mouseleave.
+      let old_hover = session.hover_path.val
+      session.hover_path.val = None
+      if old_hover is Some(_) {
+        let _ = session.hover_boundary(old_hover, None)
+      }
+      session.flush()
+    }
+    @kit.CustomEventKind::Magnify => {
+      let _ = session.magnify(x, y, e.magnify)
     }
     @kit.CustomEventKind::Key => {
       let _ = session.key(e.text, e.keysym, e.mods)
@@ -1655,85 +1743,16 @@ pub fn App::run(
   theme? : @style.Theme,
   scale? : Double,
 ) -> Unit {
-  let _ = (gpu, resizable, scale)
-  let w = width.unwrap_or(640)
-  let h = height.unwrap_or(480)
-  let t = title.unwrap_or("rabbita_bui")
-  let th = theme.unwrap_or(@style.Theme::dark())
-  let root_val = (self.view)()
-  let session = session_of(root_val, w, h, th, None)
-  let _ = drain()
-  session.flush()
-  let frame = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
-  let custom = @kit.Node::new(@kit.NodeKind::Custom).unwrap()
-  custom.geom_set_manager(@kit.GeomManager::Pack)
-  custom.geom_set("fill", 3.0)
-  custom.geom_set("expand", 1.0)
-  let _ = frame.add(custom)
-  let last_wall = Ref(window_clock_ms_ffi())
-  let timer_id : Ref[Int32] = Ref(-1)
-  let ctx = @kit.Context::new(frame)
-  ctx.set_header(None)
-  match @kit.Window::new(ctx, t, w, h) {
-    Some(win) => {
-      let arm_next = fn(w : @kit.Window) -> Unit {
-        let old = timer_id.val
-        timer_id.val = -1
-        if old >= 0 {
-          w.cancel_timer(old)
-        }
-        match
-          window_wake_delay(
-            session.has_active_animations(),
-            min_delay_timer_ms(),
-            min_every_ms(),
-          ) {
-          Some(ms) => timer_id.val = w.timer(ms)
-          None => ()
-        }
-      }
-      let cls = @kit.CustomClass::new(
-        natural=@kit.Size::new(w, h),
-        draw=fn(raster : @kit.Raster, rect : @kit.Rect) -> Unit {
-          pump_window_clock(last_wall)
-          session.render_into(raster, rect.w, rect.h)
-          arm_next(win)
-        },
-        event=fn(e : @kit.CustomEvent) -> Bool {
-          handle_custom_event(session, e)
-          custom.invalidate()
-          arm_next(win)
-          true
-        },
-      )
-      let _ = cls.attach(custom)
-      win.set_callbacks(
-        Some(
-          @kit.WindowCallbacks::new(
-            on_timer=fn(w : @kit.Window, id : Int32) {
-              if id == timer_id.val {
-                timer_id.val = -1
-                pump_window_clock(last_wall)
-                custom.invalidate()
-                arm_next(w)
-              }
-            },
-            on_close=fn(_w : @kit.Window) -> Bool { true },
-          ),
-        ),
-      )
-      win.show()
-      custom.invalidate()
-      arm_next(win)
+  match self.mount_window(
+    title?=title, width?=width, height?=height, gpu?=gpu, resizable?=resizable,
+    theme?=theme, scale?=scale,
+  ) {
+    Some(host) => {
       @kit.run_event_loop()
-      let _ = win.free()
+      host.free()
     }
     None => ()
   }
-  let _ = ctx.free()
-  let _ = frame.free()
-  session.free()
-  @kit.text_sync()
 }
 
 ///|

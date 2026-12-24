@@ -6,6 +6,20 @@
 // B, G, R, A (premultiplied) for one pixel, rows top-down.
 
 ///|
+/// Maximum pixel count of an offscreen filter/shadow layer (~128 MiB RGBA).
+/// Keeps `w * h * 4` well within Int32 range and bounds temporary buffers.
+const MAX_FX_PIXELS : Int64 = 33554432L
+
+///|
+fn fx_area_valid(buf : FixedArray[Byte], w : Int32, h : Int32) -> Bool {
+  if w <= 0 || h <= 0 {
+    return false
+  }
+  let area = w.to_int64() * h.to_int64()
+  area > 0L && area <= MAX_FX_PIXELS && area * 4L <= buf.length().to_int64()
+}
+
+///|
 fn fx_clamp(v : Double, lo : Double, hi : Double) -> Double {
   if v < lo {
     lo
@@ -210,13 +224,11 @@ fn fx_blur_in_place(
   h : Int32,
   sigma : Double,
 ) -> Unit {
-  if sigma <= 0.0 || w <= 0 || h <= 0 {
+  if sigma <= 0.0 || !fx_area_valid(buf, w, h) {
     return
   }
-  let n = (w * h * 4).to_double()
-  if n <= 0.0 {
-    return
-  }
+  let area = w.to_int64() * h.to_int64()
+  let n = (area * 4L).to_double()
   let w_ideal = (12.0 * sigma * sigma / 3.0 + 1.0).sqrt()
   let mut wl = @math.floor(w_ideal).to_int()
   if wl % 2 == 0 {
@@ -238,7 +250,7 @@ fn fx_blur_in_place(
   let r0 = (if m >= 1 { wl } else { wu }) / 2
   let r1 = (if m >= 2 { wl } else { wu }) / 2
   let r2 = (if m >= 3 { wl } else { wu }) / 2
-  let len = w * h * 4
+  let len = (area * 4L).to_int()
   let a : FixedArray[Int32] = FixedArray::make(len, 0)
   for i = 0; i < len; i = i + 1 {
     a[i] = buf[i].to_int()
@@ -264,7 +276,10 @@ fn fx_map_color(
   h : Int32,
   f : (Double, Double, Double, Double) -> (Double, Double, Double, Double),
 ) -> Unit {
-  let n = w * h
+  if !fx_area_valid(buf, w, h) {
+    return
+  }
+  let n = (w.to_int64() * h.to_int64()).to_int()
   for i = 0; i < n; i = i + 1 {
     let o = i * 4
     let a = buf[o + 3].to_int().to_double() / 255.0
@@ -317,7 +332,11 @@ fn fx_drop_shadow_in_place(
   h : Int32,
   sh : @style.Shadow,
 ) -> Unit {
-  let n = w * h * 4
+  if !fx_area_valid(buf, w, h) {
+    return
+  }
+  let area = (w.to_int64() * h.to_int64()).to_int()
+  let n = area * 4
   let shadow : FixedArray[Byte] = FixedArray::make(n, b'\x00')
   let dx = fx_round_int(sh.x)
   let dy = fx_round_int(sh.y)
@@ -343,7 +362,7 @@ fn fx_drop_shadow_in_place(
   if sh.blur > 0.0 {
     fx_blur_in_place(shadow, w, h, sh.blur)
   }
-  for i = 0; i < w * h; i = i + 1 {
+  for i = 0; i < area; i = i + 1 {
     fx_over_onto(shadow, i * 4, buf)
   }
   for i = 0; i < n; i = i + 1 {

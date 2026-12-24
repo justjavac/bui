@@ -99,9 +99,11 @@ pub fn[E : Eq, C : Eq] Val::enumerate_by(
 ///|
 /// Incrementally maps ordered keyed values into a vector.
 ///
-/// `f` is called once per key; the child `Val[V]` it receives stays alive
+/// `f` is called once per key; the child `Val[V]` it receives stays cached
 /// while the key exists and reads the latest value for that key. Removing a
-/// key disposes its child value; output follows the source vector order.
+/// key drops its cached child entry from the memoization map on next read (no
+/// explicit disposal hook exists on pull-based `Val`s); output follows the
+/// source vector order.
 pub fn[K : Hash + Eq, V : Eq, C : Eq] Val::assoc(
   self : Val[@vector.Vector[(K, V)]],
   f : (K, Val[V]) -> Val[C],

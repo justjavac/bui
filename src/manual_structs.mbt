@@ -199,9 +199,11 @@ extern "c" fn mbx_widget_draw_set_text_ffi(h : WidgetDraw, s : String) -> Unit =
 extern "c" fn mbx_widget_draw_get_text_ffi(h : WidgetDraw) -> String = "mbx_widget_draw_get_text"
 
 ///|
-/// Sets `BKWidgetDraw.text` (the label) to a newly allocated UTF-8 C copy,
-/// freeing the previous pointer in this box (`""` stores an empty string, not
-/// `NULL`).
+/// Sets `BKWidgetDraw.text` (the label) to a newly allocated UTF-8 C copy (`""`
+/// stores an empty string, not `NULL`). The previous slot pointer is not freed
+/// (shallow boxes may hold borrowed C strings there). For repeated immediate
+/// drawing without string leaks prefer `@kit.Raster::draw_widget`, which passes
+/// stack strings to `mbx_draw_widget_strings`.
 pub fn WidgetDraw::set_text(self : WidgetDraw, v : String) -> Unit {
   mbx_widget_draw_set_text_ffi(self, v)
 }
@@ -222,8 +224,8 @@ extern "c" fn mbx_widget_draw_get_text2_ffi(h : WidgetDraw) -> String = "mbx_wid
 
 ///|
 /// Sets `BKWidgetDraw.text2` (the value text / shortcut) to a newly allocated
-/// UTF-8 C copy, freeing the previous pointer in this box (`""` stores an
-/// empty string, not `NULL`).
+/// UTF-8 C copy (`""` stores an empty string, not `NULL`). Like `set_text`, the
+/// previous slot pointer is not freed because it may be C-owned on shallow boxes.
 pub fn WidgetDraw::set_text2(self : WidgetDraw, v : String) -> Unit {
   mbx_widget_draw_set_text2_ffi(self, v)
 }
@@ -246,8 +248,8 @@ extern "c" fn mbx_ime_event_get_result_ffi(h : ImeEvent) -> String = "mbx_ime_ev
 
 ///|
 /// Sets `BKImeEvent.result` (the text the IME committed) to a newly allocated
-/// UTF-8 C copy, freeing the previous pointer in this box (`""` stores an
-/// empty string, not `NULL`).
+/// UTF-8 C copy (`""` stores an empty string, not `NULL`). The previous slot
+/// pointer is not freed (it may point to C-owned memory on shallow boxes).
 pub fn ImeEvent::set_result(self : ImeEvent, v : String) -> Unit {
   mbx_ime_event_set_result_ffi(self, v)
 }
@@ -268,8 +270,8 @@ extern "c" fn mbx_ime_event_get_composite_ffi(h : ImeEvent) -> String = "mbx_ime
 
 ///|
 /// Sets `BKImeEvent.composite` (the text still being composed) to a newly
-/// allocated UTF-8 C copy, freeing the previous pointer in this box (`""`
-/// stores an empty string, not `NULL`).
+/// allocated UTF-8 C copy (`""` stores an empty string, not `NULL`). Like
+/// `set_result`, the previous slot pointer is not freed.
 pub fn ImeEvent::set_composite(self : ImeEvent, v : String) -> Unit {
   mbx_ime_event_set_composite_ffi(self, v)
 }
@@ -278,4 +280,75 @@ pub fn ImeEvent::set_composite(self : ImeEvent, v : String) -> Unit {
 /// Returns `BKImeEvent.composite` as a MoonBit `String` (`""` when NULL).
 pub fn ImeEvent::get_composite(self : ImeEvent) -> String {
   mbx_ime_event_get_composite_ffi(self)
+}
+
+///|
+#borrow(h_wd, text, text2)
+extern "c" fn mbx_draw_widget_strings_ffi(
+  h_raster : Raster,
+  h_wd : WidgetDraw,
+  text : String,
+  text2 : String
+) -> Unit = "mbx_draw_widget_strings"
+
+///|
+/// Calls `BK_draw_widget` with a stack copy of `wd` whose `text` and `text2`
+/// fields are temporary UTF-8 copies of `text` and `text2` (freed before
+/// returning). Numeric fields come from `wd` (use `@bui.WidgetDraw::new()` plus
+/// its numeric setters); nothing is leaked or retained after the call.
+pub fn draw_widget_strings(
+  r : Raster,
+  wd : WidgetDraw,
+  text : String,
+  text2 : String
+) -> Unit {
+  mbx_draw_widget_strings_ffi(r, wd, text, text2)
+}
+
+///|
+#borrow(h_ctx, h_ev, result, composite)
+extern "c" fn mbx_ime_event_strings_ffi(
+  h_ctx : Context,
+  type_ : Int,
+  h_ev : ImeEvent,
+  result : String,
+  composite : String
+) -> Int = "mbx_ime_event_strings"
+
+///|
+/// Calls `BK_ime_event` with a stack copy of `ev` whose `result` and `composite`
+/// fields are temporary UTF-8 copies of `result` and `composite` (freed before
+/// returning). Returns C's result (`1` when handled, `0` otherwise); no heap
+/// strings or struct boxes leak per call.
+pub fn ime_event_strings(
+  ctx : Context,
+  type_ : Int,
+  ev : ImeEvent,
+  result : String,
+  composite : String
+) -> Int {
+  mbx_ime_event_strings_ffi(ctx, type_, ev, result, composite)
+}
+
+///|
+extern "c" fn mbx_a11y_node_owned_new_ffi() -> A11yNode = "mbx_a11y_node_owned_new"
+
+///|
+/// Allocates a zero-initialized `A11yNode` box with a custom finalizer that
+/// frees its `name`/`description`/`value` strings when the box is collected.
+/// Use this (with `set_name`/`set_description`/`set_value`, which replace and
+/// free prior owned strings) instead of `A11yNode::new()` when filling string
+/// fields repeatedly without leaks.
+pub fn a11y_node_new_strings() -> A11yNode {
+  mbx_a11y_node_owned_new_ffi()
+}
+
+///|
+extern "c" fn mbx_a11y_request_owned_new_ffi() -> A11yRequest = "mbx_a11y_request_owned_new"
+
+///|
+/// Allocates a zero-initialized `A11yRequest` box whose `text` string is freed
+/// by the box's GC finalizer (and freed again safely on overwrite by `set_text`).
+pub fn a11y_request_new_strings() -> A11yRequest {
+  mbx_a11y_request_owned_new_ffi()
 }

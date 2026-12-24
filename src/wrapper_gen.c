@@ -782,6 +782,15 @@ MOONBIT_FFI_EXPORT void mb_CanvasItem_set_effect(void *h, int32_t v) {
   BKCanvasItem *p = mb_CanvasItem_ptr(h);
   if (p) p->effect = (int)v;
 }
+MOONBIT_FFI_EXPORT int32_t mb_CanvasItem_get_effect_inputs(void *h, int32_t i) {
+  BKCanvasItem *p = mb_CanvasItem_ptr(h);
+  if (!p || i < 0 || i >= 8) return 0;
+  return (int32_t)p->effect_inputs[i];
+}
+MOONBIT_FFI_EXPORT void mb_CanvasItem_set_effect_inputs(void *h, int32_t i, int32_t v) {
+  BKCanvasItem *p = mb_CanvasItem_ptr(h);
+  if (p && i >= 0 && i < 8) p->effect_inputs[i] = (int)v;
+}
 MOONBIT_FFI_EXPORT int32_t mb_CanvasItem_get_n_effect_floats(void *h) {
   BKCanvasItem *p = mb_CanvasItem_ptr(h);
   return p ? (int32_t)p->n_effect_floats : 0;

@@ -129,7 +129,19 @@ pub fn ImBuf::load(path : String, max_w? : Int, max_h? : Int) -> ImBuf? {
 ///
 /// Builds a buffer from straight RGBA bytes (row stride in bytes; `0` = w*4).
 pub fn ImBuf::from_rgba(rgba : Bytes, w : Int, h : Int, stride? : Int) -> ImBuf? {
-  if w <= 0 || h <= 0 {
+  if w <= 0 || h <= 0 || w > 100000000 || h > 100000000 {
+    return None
+  }
+  let st = match stride {
+    Some(s) if s > 0 => s
+    Some(s) if s < 0 => return None
+    _ => w * 4
+  }
+  if st < w * 4 || st > 400000000 {
+    return None
+  }
+  let need64 = (h.to_int64() - 1L) * st.to_int64() + (w.to_int64() * 4L)
+  if need64 > rgba.length().to_int64() {
     return None
   }
   match @bui.imbuf_from_rgba(rgba, w, h, stride.unwrap_or(0)) {
@@ -143,7 +155,10 @@ pub fn ImBuf::from_rgba(rgba : Bytes, w : Int, h : Int, stride? : Int) -> ImBuf?
 ///
 /// Builds a buffer from premultiplied `0xAARRGGBB` pixels.
 pub fn ImBuf::from_argb(argb : Bytes, w : Int, h : Int) -> ImBuf? {
-  if w <= 0 || h <= 0 {
+  if w <= 0 || h <= 0 || w > 100000000 || h > 100000000 {
+    return None
+  }
+  if w.to_int64() * h.to_int64() * 4L > argb.length().to_int64() {
     return None
   }
   match @bui.imbuf_from_argb(argb, w, h) {
@@ -370,26 +385,41 @@ pub fn image_prefetch(src : String, w : Int, h : Int, fit? : Fit) -> Unit {
 // ---- frames on nodes -------------------------------------------------------
 
 ///|
-/// Keeps borrowed images alive while a node/canvas refers to them (keyed by
-/// the owner's C address).
-let borrowed_images : Map[UInt64, Array[ImBuf]] = Map([])
+/// Keeps the currently borrowed `ImBuf` of each node alive (keyed by the
+/// node's C `BKNode*` address, one slot per node matching `BKNode.image`).
+let borrowed_images : Map[UInt64, ImBuf] = Map([])
 
 ///|
 fn keep_imbuf(owner_key : UInt64, ib : ImBuf) -> Unit {
-  match borrowed_images.get(owner_key) {
-    Some(list) => list.push(ib)
-    None => borrowed_images[owner_key] = [ib]
-  }
+  borrowed_images[owner_key] = ib
+  let _ = borrowed_videos.remove(owner_key)
+}
+
+///|
+/// Drops all per-node keep-alive references (borrowed `ImBuf`/`Video` and
+/// canvas borrowed sources) when the node's C object is about to be freed.
+fn drop_node_media_keep(node_key : UInt64) -> Unit {
+  let _ = borrowed_images.remove(node_key)
+  let _ = borrowed_videos.remove(node_key)
+  drop_canvas_keep(node_key)
 }
 
 ///|
 /// C: `void BK_node_set_image(BKNode * node, const unsigned char * rgba, int w, int h)`
 ///
 /// Shows straight RGBA pixels on a label, button or image node (copied).
+/// Requires `rgba` to hold at least `w * h * 4` bytes; shorter buffers are
+/// ignored so C never reads past the byte array.
 pub fn Node::set_image(self : Node, rgba : Bytes, w : Int, h : Int) -> Unit {
-  if w <= 0 || h <= 0 {
+  if w <= 0 || h <= 0 || w > 100000000 || h > 100000000 {
     return
   }
+  if w.to_int64() * h.to_int64() * 4L > rgba.length().to_int64() {
+    return
+  }
+  let key = @bui.node_addr(self.inner)
+  let _ = borrowed_images.remove(key)
+  let _ = borrowed_videos.remove(key)
   @bui.node_set_image(self.inner, rgba, w, h)
 }
 
@@ -397,7 +427,8 @@ pub fn Node::set_image(self : Node, rgba : Bytes, w : Int, h : Int) -> Unit {
 /// C: `void BK_node_set_imbuf(BKNode * node, const BKImBuf * ib)`
 ///
 /// Shows a decoded buffer on a node. The buffer is borrowed: `@kit` keeps it
-/// alive until the node is freed (do not `free()` it before).
+/// alive until it is replaced on this node or the node is freed (do not `free()`
+/// it before then).
 pub fn Node::set_imbuf(self : Node, ib : ImBuf) -> Unit {
   keep_imbuf(@bui.node_addr(self.inner), ib)
   @bui.node_set_imbuf(self.inner, ib.inner)
@@ -408,6 +439,9 @@ pub fn Node::set_imbuf(self : Node, ib : ImBuf) -> Unit {
 ///
 /// Shows an image file/URL decoded through the cache, fitted by `fit`.
 pub fn Node::set_image_source(self : Node, src : String, fit? : Fit) -> Unit {
+  let key = @bui.node_addr(self.inner)
+  let _ = borrowed_images.remove(key)
+  let _ = borrowed_videos.remove(key)
   @bui.node_set_image_source(self.inner, src, fit.unwrap_or(Fit::Fill).to_int())
 }
 

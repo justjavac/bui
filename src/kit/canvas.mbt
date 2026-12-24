@@ -482,18 +482,29 @@ pub fn CanvasItem::shadow(
 }
 
 ///|
-let canvas_keep_alive : Map[UInt64, Map[Int, ImageSource]] = Map([])
+/// Retains borrowed `ImBuf`/`Video` sources referenced by C canvas items.
+/// Keyed by `(canvas C address, item.id)` -> list of sources seen for that id
+/// since the last `canvas_delete(id)` or node free. Lists never drop a source
+/// eagerly on replace/truncate, so duplicate-id items from `canvas_add_item`
+/// and slot reorders from `canvas_raise` can never lose a source still
+/// borrowed by C (over-retention until delete/clear/free is always UAF-safe).
+let canvas_keep_alive : Map[UInt64, Map[Int, Array[ImageSource]]] = Map([])
 
 ///|
-fn canvas_keep_for(canvas_key : UInt64) -> Map[Int, ImageSource] {
+fn canvas_keep_for(canvas_key : UInt64) -> Map[Int, Array[ImageSource]] {
   match canvas_keep_alive.get(canvas_key) {
     Some(m) => m
     None => {
-      let m : Map[Int, ImageSource] = Map([])
+      let m : Map[Int, Array[ImageSource]] = Map([])
       canvas_keep_alive[canvas_key] = m
       m
     }
   }
+}
+
+///|
+fn drop_canvas_keep(canvas_key : UInt64) -> Unit {
+  canvas_keep_alive.remove(canvas_key)
 }
 
 ///|
@@ -507,7 +518,13 @@ fn keep_item_source(canvas_key : UInt64, item : CanvasItem) -> Unit {
       }
   }
   match src {
-    Some(s) => canvas_keep_for(canvas_key)[item.id] = s
+    Some(s) => {
+      let m = canvas_keep_for(canvas_key)
+      match m.get(item.id) {
+        Some(list) => list.push(s)
+        None => m[item.id] = [s]
+      }
+    }
     None => ()
   }
 }
@@ -587,10 +604,7 @@ fn apply_canvas_item(canvas : Node, mode : Int, index : Int, item : CanvasItem) 
     effect_floats?=Some(eff_fl),
   )
   let key = @bui.node_addr(canvas.inner)
-  match mode {
-    0 | 1 => keep_item_source(key, item)
-    _ => keep_item_source(key, item)
-  }
+  keep_item_source(key, item)
 }
 
 ///|
@@ -621,15 +635,12 @@ pub fn canvas_put_item(canvas : Node, index : Int, item : CanvasItem) -> Unit {
 ///|
 /// C: `void BK_canvas_truncate(BKNode * canvas, int count)`
 ///
-/// Drops the items past `count` (or appends empties when growing).
+/// Drops the items past `count` (`count` is clamped by C to `0..current count`;
+/// `canvas_truncate` never grows the item count). Keep-alive references are
+/// retained for any surviving items and cleaned up on `canvas_delete` or node
+/// free so surviving borrowed buffers can never be collected early.
 pub fn canvas_truncate(canvas : Node, count : Int) -> Unit {
-  if count < 0 {
-    return
-  }
   @bui.canvas_truncate(canvas.inner, count)
-  // drop keep-alive references: ids past the new count are unknown here, so
-  // re-register on the next put (the C objects are owned by the caller)
-  canvas_keep_alive.remove(@bui.node_addr(canvas.inner))
 }
 
 ///|

@@ -39,6 +39,8 @@ import tempfile
 import threading
 import time
 
+from proc_utils import configure_stdio, find_moon_exe, run_guarded
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPECS = {
     "alpha_payload.bin": 16 * 1024 * 1024,
@@ -145,7 +147,7 @@ def run_case(name: str, support_range: bool, limit_mbps: int, exe: str, base_tmp
     url = f"http://127.0.0.1:{port}"
     t0 = time.time()
     try:
-        p = subprocess.run(
+        p = run_guarded(
             [
                 exe,
                 "--self-test",
@@ -156,12 +158,12 @@ def run_case(name: str, support_range: bool, limit_mbps: int, exe: str, base_tmp
                 str(limit_mbps),
             ],
             cwd=ROOT,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
             timeout=180,
         )
+    except subprocess.TimeoutExpired as ex:
+        sys.stdout.write(ex.output or "")
+        sys.stderr.write(ex.stderr or "")
+        raise RuntimeError(f"case {name}: self-test timed out after 180s (process tree killed)")
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -198,8 +200,6 @@ def run_case(name: str, support_range: bool, limit_mbps: int, exe: str, base_tmp
 
 def run_ifrange_case(exe: str, base_tmp: str) -> None:
     """Runs `If-Range` checks for strong ETag and weak-ETag->Last-Modified fallback."""
-    import threading
-
     sub_cases = [
         (
             "ifrange_strong_etag",
@@ -311,15 +311,15 @@ def run_ifrange_case(exe: str, base_tmp: str) -> None:
         threading.Thread(target=watcher, daemon=True).start()
         url = f"http://127.0.0.1:{port}"
         try:
-            p = subprocess.run(
+            p = run_guarded(
                 [exe, "--self-test-ifrange", work_dir, "--server", url],
                 cwd=ROOT,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
                 timeout=120,
             )
+        except subprocess.TimeoutExpired as ex:
+            sys.stdout.write(ex.output or "")
+            sys.stderr.write(ex.stderr or "")
+            raise RuntimeError(f"case {name}: ifrange self-test timed out after 120s (process tree killed)")
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -357,52 +357,33 @@ def run_ifrange_case(exe: str, base_tmp: str) -> None:
 
 
 def main() -> int:
+    configure_stdio()
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-build", action="store_true", help="skip `moon build` (use existing executable)")
     args = ap.parse_args()
 
-    r = None
     if not args.no_build:
-        r = subprocess.run(
-            ["moon", "build", "src/examples/download_tool", "--target", "native"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        try:
+            r = run_guarded(
+                ["moon", "build", "src/examples/download_tool", "--target", "native"],
+                cwd=ROOT,
+                timeout=600,
+            )
+        except subprocess.TimeoutExpired as ex:
+            sys.stdout.write(ex.output or "")
+            sys.stderr.write(ex.stderr or "")
+            print("timed out building download_tool", file=sys.stderr)
+            return 1
         if r.returncode != 0:
             sys.stdout.write(r.stdout or "")
             sys.stderr.write(r.stderr or "")
             print("failed to build download_tool", file=sys.stderr)
             return 1
 
-    exe_names = {"download_tool", "download_tool.exe"}
-    exe = ""
-    for sub in ("examples", "src/examples"):
-        for n in sorted(exe_names):
-            cand = os.path.join(ROOT, "_build", "native", "debug", "build", sub, "download_tool", n)
-            if os.path.isfile(cand):
-                exe = cand
-                break
-        if exe:
-            break
+    exe = find_moon_exe("download_tool", release=False, pkg_subdir="examples/download_tool")
     if not exe:
-        found: list[str] = []
-        base = os.path.join(ROOT, "_build", "native", "debug", "build")
-        for dp, _dn, fn in os.walk(base):
-            for n in fn:
-                if n in exe_names:
-                    found.append(os.path.join(dp, n))
-        found.sort(key=len)
-        if found:
-            exe = found[0]
-        else:
-            print(f"executable not found under {base}", file=sys.stderr)
-            if r is not None:
-                print("moon build stdout:", (r.stdout or "")[-2000:], file=sys.stderr)
-                print("moon build stderr:", (r.stderr or "")[-2000:], file=sys.stderr)
-            return 1
+        print("download_tool executable not found under _build/native/debug", file=sys.stderr)
+        return 1
 
     tmp = tempfile.mkdtemp(prefix="bui_dl_e2e_")
     try:

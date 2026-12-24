@@ -279,6 +279,77 @@ fn is_redirect_code(code : Int32) -> Bool {
 }
 
 ///|
+fn strip_fragment(s : String) -> String {
+  let lc = s.to_array()
+  let hi = index_of_char(lc, '#', 0)
+  if hi >= 0 {
+    slice_chars(lc, 0, hi)
+  } else {
+    s
+  }
+}
+
+///|
+/// Normalizes a URL for HTTP request-target construction: strips `#fragment`
+/// (fragments are never sent on the wire) and guarantees an authority path `/`
+/// (also between authority and a leading `?query`) so HTTP host parsing never
+/// absorbs query text into the host name.
+fn request_url_clean(raw : String) -> String {
+  let s = strip_fragment(raw)
+  let sc = s.to_array()
+  let mut colon = -1
+  for i = 0; i + 2 < sc.length(); i = i + 1 {
+    if sc[i] == ':' && sc[i + 1] == '/' && sc[i + 2] == '/' {
+      colon = i
+      break
+    }
+  }
+  if colon < 0 {
+    return s
+  }
+  let auth_start = colon + 3
+  let mut i = auth_start
+  while i < sc.length() && sc[i] != '/' && sc[i] != '?' {
+    i = i + 1
+  }
+  if i == sc.length() {
+    return s + "/"
+  }
+  if sc[i] == '?' {
+    return slice_chars(sc, 0, i) + "/" + slice_chars(sc, i, sc.length())
+  }
+  s
+}
+
+///|
+/// Parses `Content-Range` total length (`"bytes */<total>"`) or `-1` when
+/// missing/wildcard (`bytes */*`) or malformed.
+fn parse_content_range_total(s : String) -> Int64 {
+  let chars = s.trim().to_array()
+  let slash = last_index_of_char(chars, '/')
+  if slash < 0 || slash + 1 >= chars.length() {
+    return -1L
+  }
+  let mut v = 0L
+  let mut digits = 0
+  for i = slash + 1; i < chars.length(); i = i + 1 {
+    let code = chars[i].to_int()
+    if code < 48 || code > 57 {
+      return -1L
+    }
+    if v < 100000000000000L {
+      v = v * 10L + (code - 48).to_int64()
+    }
+    digits = digits + 1
+  }
+  if digits == 0 {
+    -1L
+  } else {
+    v
+  }
+}
+
+///|
 fn normalize_dot_path(path_and_query : String) -> String {
   let chars = path_and_query.to_array()
   let q_idx_raw = index_of_char(chars, '?', 0)
@@ -314,11 +385,13 @@ fn resolve_location(base : String, loc_raw : String) -> String? {
   if loc.is_empty() {
     return None
   }
-  let loc_low = lower_ascii(loc)
+  let base_clean = request_url_clean(base)
+  let loc_bare = strip_fragment(loc)
+  let loc_low = lower_ascii(loc_bare)
   if loc_low.has_prefix("http://") || loc_low.has_prefix("https://") {
-    return Some(loc)
+    return Some(request_url_clean(loc_bare))
   }
-  let base_chars = base.to_array()
+  let base_chars = base_clean.to_array()
   let colon = index_of_char(base_chars, ':', 0)
   if colon < 0 || colon + 3 >= base_chars.length() {
     return None
@@ -337,26 +410,27 @@ fn resolve_location(base : String, loc_raw : String) -> String? {
     return None
   }
   let origin = scheme + "://" + authority
-  if loc.has_prefix("//") {
-    return Some(scheme + ":" + loc)
+  if loc_bare.has_prefix("//") {
+    return Some(request_url_clean(scheme + ":" + loc_bare))
   }
-  if loc.has_prefix("/") {
-    return Some(origin + normalize_dot_path(loc))
+  if loc_bare.has_prefix("/") {
+    return Some(origin + normalize_dot_path(loc_bare))
   }
   let base_path_chars = slice_chars(base_chars, path_start, base_chars.length()).to_array()
   let mut bp_end = base_path_chars.length()
   for i = 0; i < base_path_chars.length(); i = i + 1 {
-    if base_path_chars[i] == '?' || base_path_chars[i] == '#' {
+    if base_path_chars[i] == '?' {
       bp_end = i
       break
     }
   }
   let bp = slice_chars(base_path_chars, 0, bp_end)
-  if loc.has_prefix("?") {
-    return Some(origin + bp + loc)
+  if loc_bare.is_empty() {
+    // Fragment-only reference (`#section`): keep base path and query, drop fragment.
+    return Some(base_clean)
   }
-  if loc.has_prefix("#") {
-    return Some(origin + bp + loc)
+  if loc_bare.has_prefix("?") {
+    return Some(origin + bp + loc_bare)
   }
   let last_slash = last_index_of_char(bp.to_array(), '/')
   let dir_part = if last_slash >= 0 {
@@ -364,7 +438,7 @@ fn resolve_location(base : String, loc_raw : String) -> String? {
   } else {
     "/"
   }
-  Some(origin + normalize_dot_path(dir_part + loc))
+  Some(request_url_clean(origin + normalize_dot_path(dir_part + loc_bare)))
 }
 
 ///|
@@ -392,8 +466,10 @@ async fn open_stream(
   t : DlTask,
   offset : Int64,
 ) -> (@http.ResponseHeader, @http.ClientConnection) {
-  let mut url = start_url
+  let mut url = request_url_clean(start_url)
+  let mut last_http = 0
   for _hop in 0..<MAX_REDIRECTS {
+    url = request_url_clean(url)
     if !is_valid_http_url(url) {
       raise DlError(ERR_URL, 0, 0)
     }
@@ -403,15 +479,18 @@ async fn open_stream(
       () => @http.get_stream(url[:], headers=h),
       error=DlError(ERR_HTTP_OPEN, ERR_DETAIL_TIMEOUT, 0),
     ) catch {
+      DlError(code, detail, st) => raise DlError(code, detail, st)
+      e if @async.is_being_cancelled() => raise e
       _ => raise DlError(ERR_HTTP_OPEN, 0, 0)
     }
+    last_http = resp.code
     if is_redirect_code(resp.code) {
       match header_str(resp.headers, "Location") {
         Some(loc) => {
           conn.close()
           match resolve_location(url, loc) {
             Some(next_url) => {
-              url = next_url
+              url = request_url_clean(next_url)
               continue
             }
             None => raise DlError(ERR_URL, 0, resp.code)
@@ -423,7 +502,7 @@ async fn open_stream(
       return (resp, conn)
     }
   }
-  raise DlError(ERR_HTTP_OPEN, 0, 0)
+  raise DlError(ERR_HTTP_OPEN, 0, last_http)
 }
 
 ///|
@@ -448,6 +527,7 @@ async fn open_part_file(
       )
     }
   } catch {
+    e if @async.is_being_cancelled() => raise e
     _ => raise DlError(ERR_FILE, 0, status)
   }
 }
@@ -468,7 +548,9 @@ async fn run_stream_body(
   let loop_ok : Bool = try {
     let mut done = false
     let mut sess_bytes = 0L
-    let start_ms = @async.now().to_double()
+    let mut last_lim = eng.limit_kbps
+    let mut win_start_ms = @async.now().to_double()
+    let mut win_start_bytes = 0L
     while !done {
       if t.cancel_flag || t.pause_flag {
         break
@@ -485,17 +567,26 @@ async fn run_stream_body(
             continue
           }
           f.write(data[:]) catch {
+            e if @async.is_being_cancelled() => raise e
             _ => raise DlError(ERR_FILE, 0, status)
           }
           sess_bytes += data.length().to_int64()
           t.downloaded = (offset + sess_bytes).to_double()
           let lim = eng.limit_kbps
+          if lim != last_lim {
+            // Re-anchor pacing window when the user changes the speed limit so
+            // a lower limit never sleeps off minutes of historical debt and a
+            // higher limit never triggers an unthrottled catch-up burst.
+            last_lim = lim
+            win_start_ms = @async.now().to_double()
+            win_start_bytes = sess_bytes
+          }
           if lim > 0 {
-            let target_ms = sess_bytes.to_double() *
+            let target_ms = (sess_bytes - win_start_bytes).to_double() *
               1000.0 /
               (lim.to_double() * 1024.0)
             while !t.cancel_flag && !t.pause_flag {
-              let elapsed = @async.now().to_double() - start_ms
+              let elapsed = @async.now().to_double() - win_start_ms
               if elapsed >= target_ms {
                 break
               }
@@ -521,6 +612,7 @@ async fn run_stream_body(
       t.http_status = st
       false
     }
+    e if @async.is_being_cancelled() => raise e
     _ => {
       t.err_code = ERR_READ
       t.win32_err = 0
@@ -547,6 +639,7 @@ async fn attempt_download(
   }
   let part = part_file_path(t)
   @fs.mkdir(t.dir, recursive=true, allow_existing=true) catch {
+    e if @async.is_being_cancelled() => raise e
     _ => {
       t.err_code = ERR_FILE
       return FailedAttempt
@@ -559,17 +652,52 @@ async fn attempt_download(
   if offset < 0L {
     offset = 0L
   }
-  let (resp, conn) = open_stream(t.url, t, offset) catch {
-    DlError(code, detail, status) => {
-      t.err_code = code
-      t.win32_err = detail
-      t.http_status = status
-      return FailedAttempt
+  let mut force_restart = restart
+  let mut retried_416 = false
+  let mut stream_opt : (@http.ResponseHeader, @http.ClientConnection)? = None
+  while stream_opt is None {
+    let req_off = if force_restart { 0L } else { offset }
+    let (resp, conn) = open_stream(t.url, t, req_off) catch {
+      DlError(code, detail, status) => {
+        t.err_code = code
+        t.win32_err = detail
+        t.http_status = status
+        return FailedAttempt
+      }
+      e if @async.is_being_cancelled() => raise e
+      _ => {
+        t.err_code = ERR_HTTP_OPEN
+        return FailedAttempt
+      }
     }
-    _ => {
-      t.err_code = ERR_HTTP_OPEN
-      return FailedAttempt
+    if resp.code == 416 && !retried_416 {
+      // Range not satisfiable: either our `.part` already holds every byte of
+      // the resource (finish by renaming it), or the local partial is stale
+      // (restart once from byte 0 instead of looping 416 forever).
+      retried_416 = true
+      let cr_total = match header_str(resp.headers, "Content-Range") {
+        Some(cs) => parse_content_range_total(cs)
+        None => -1L
+      }
+      t.http_status = resp.code
+      if !force_restart && cr_total >= 0L && offset == cr_total {
+        t.downloaded = offset.to_double()
+        t.total = offset.to_double()
+        t.err_code = ERR_NONE
+        conn.close()
+        return Finished
+      }
+      force_restart = true
+      offset = 0L
+      conn.close()
+      remove_file_quiet(part)
+    } else {
+      stream_opt = Some((resp, conn))
     }
+  }
+  let (resp, conn) = match stream_opt {
+    Some(p) => p
+    None => return FailedAttempt
   }
   defer conn.close()
 
@@ -591,6 +719,7 @@ async fn attempt_download(
   }
   let body_ok : Bool = {
     let f = open_part_file(part, offset, resp.code) catch {
+      e if @async.is_being_cancelled() => raise e
       _ => {
         t.err_code = ERR_FILE
         t.win32_err = 0
@@ -626,13 +755,19 @@ async fn finalize_task(t : DlTask, outcome : AttemptOutcome?) -> Unit {
     }
     if renamed {
       let sz = file_size_or_zero(final_p)
-      t.state = ST_DONE
-      t.err_code = ERR_NONE
-      if sz > 0L {
-        t.downloaded = sz.to_double()
-      }
-      if t.total <= 0.0 {
-        t.total = t.downloaded
+      if t.cancel_flag || t.dead {
+        // Cancel/Remove arrived during shielded final rename/fsync: honor it.
+        remove_file_quiet(final_p)
+        t.state = ST_CANCELED
+      } else {
+        t.state = ST_DONE
+        t.err_code = ERR_NONE
+        if sz > 0L {
+          t.downloaded = sz.to_double()
+        }
+        if t.total <= 0.0 {
+          t.total = t.downloaded
+        }
       }
     } else {
       t.state = ST_FAILED
@@ -700,6 +835,15 @@ fn DlEngine::start(
   match self.group {
     None => -1
     Some(group) => {
+      let mut active_n = 0
+      for _slot_key, t0 in self.tasks {
+        if t0.active {
+          active_n = active_n + 1
+        }
+      }
+      if active_n >= MAX_ENGINE_SLOTS {
+        return -1
+      }
       let slot = self.next_slot
       self.next_slot = slot + 1
       let t : DlTask = {
@@ -781,23 +925,36 @@ fn DlEngine::pause(self : DlEngine, slot : Int32) -> Unit {
 ///|
 fn DlEngine::schedule_part_cleanup(
   self : DlEngine,
-  slot : Int32,
+  t : DlTask,
   part : String,
   forget : Bool,
 ) -> Unit {
   match self.group {
-    Some(group) =>
-      group.spawn_bg(
+    Some(group) => {
+      // Track `.part` removal in `t.active` so `resume_task` cannot start a new
+      // download on the same slot before the old `.part` is actually gone.
+      t.active = true
+      let task = group.spawn(
         () => {
-          remove_file_quiet(part)
-          if forget {
-            self.tasks.remove(slot)
-          }
+          let _ = @async.protect_from_cancel(() => {
+            remove_file_quiet(part)
+            if forget {
+              self.tasks.remove(t.slot)
+            }
+            t.active = false
+            t.task = None
+          })
+          ()
         },
         no_wait=true,
         allow_failure=true,
       )
-    None => ()
+      t.task = Some(task)
+    }
+    None =>
+      if forget {
+        self.tasks.remove(t.slot)
+      }
   }
 }
 
@@ -816,7 +973,7 @@ fn DlEngine::cancel(self : DlEngine, slot : Int32) -> Unit {
           None => ()
         }
       } else {
-        self.schedule_part_cleanup(slot, part_file_path(t), t.dead)
+        self.schedule_part_cleanup(t, part_file_path(t), t.dead)
       }
     }
     None => ()
@@ -836,7 +993,7 @@ fn DlEngine::remove(self : DlEngine, slot : Int32) -> Unit {
           None => ()
         }
       } else {
-        self.schedule_part_cleanup(slot, part_file_path(t), true)
+        self.schedule_part_cleanup(t, part_file_path(t), true)
       }
     }
     None => ()

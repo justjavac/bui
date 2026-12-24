@@ -18,7 +18,7 @@ Usage:
 
 from __future__ import annotations
 
-import io
+import argparse
 import json
 import os
 import re
@@ -53,7 +53,6 @@ HANDLES = [
     ("BuiGpuSink", "GpuSink", None),
 ]
 HANDLE_BY_BASE = {h[0]: h for h in HANDLES}
-HANDLE_BY_MB = {h[1]: h for h in HANDLES}
 FREE_FUNC_TO_HANDLE = {h[2]: h for h in HANDLES if h[2]}
 
 # Functions whose returned handle is owned by the caller (finalizer/…_free releases it).
@@ -159,12 +158,15 @@ def collect_constants():
     env: dict[str, int] = {}
     items: list[tuple[str, int]] = []
     for rel in HEADERS:
-        s = strip_comments(open(os.path.join(ROOT, rel), encoding="utf-8").read())
+        raw = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+        # C phase 2 line splicing happens before comment removal (phase 3):
+        # join backslash-newline continuations so multi-line #defines are seen whole.
+        s = strip_comments(re.sub(r"\\\r?\n", " ", raw))
         for m in re.finditer(r"enum(?:\s+\w+)?\s*\{([^}]*)\}", s):
             body = m.group(1)
             prev = -1
-            for raw in body.split(","):
-                item = " ".join(raw.split())
+            for raw_item in body.split(","):
+                item = " ".join(raw_item.split())
                 if not item:
                     continue
                 if "=" in item:
@@ -172,9 +174,8 @@ def collect_constants():
                     name = name.strip()
                     try:
                         val = eval_const_expr(expr, env)
-                    except Exception as ex:  # pragma: no cover - diagnostic
-                        print(f"skip enum {name}: {ex}", file=sys.stderr)
-                        continue
+                    except Exception as ex:
+                        raise SystemExit(f"cannot evaluate enum constant {name} ({expr}): {ex}")
                 else:
                     name = item.strip()
                     val = prev + 1
@@ -184,19 +185,43 @@ def collect_constants():
                 if name not in env:
                     items.append((name, val))
                 env[name] = val
+    define_order: list[str] = []
+    define_exprs: dict[str, str] = {}
+    for rel in HEADERS:
+        raw = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+        s = strip_comments(re.sub(r"\\\r?\n", " ", raw))
         for m in re.finditer(r"#define\s+((?:BK|BUI)_[A-Z0-9_]+)\s+([^\n]+)", s):
             name, expr = m.group(1), m.group(2).strip()
-            if name in env:
-                continue
             if expr.startswith('"'):
                 continue
             expr = re.sub(r"/\*.*", "", expr).strip()
+            if not expr or expr.endswith("\\"):
+                continue
+            if name not in define_exprs:
+                define_order.append(name)
+                define_exprs[name] = expr
+
+    # Resolve #defines to a fixpoint so forward alias references
+    # (`#define A B` before `B` is defined) resolve instead of being dropped.
+    unresolved = [n for n in define_order if n not in env]
+    while unresolved:
+        next_unresolved: list[str] = []
+        for name in unresolved:
+            expr = define_exprs[name]
             try:
                 val = eval_const_expr(expr, env)
-            except Exception:
+            except ValueError:
+                next_unresolved.append(name)
                 continue
-            items.append((name, val))
-            env[name] = val
+            if name not in env:
+                env[name] = val
+        if len(next_unresolved) == len(unresolved):
+            sample = ", ".join(f"{n}={define_exprs[n]}" for n in next_unresolved[:12])
+            raise SystemExit(f"unresolved numeric #defines ({len(next_unresolved)}): {sample}")
+        unresolved = next_unresolved
+
+    for name in define_order:
+        items.append((name, env[name]))
     return items, env
 
 
@@ -222,7 +247,6 @@ def struct_mb_name(cname: str) -> str:
 
 
 STRUCT_MB = {c: struct_mb_name(c) for c in STRUCTS_RAW}
-STRUCT_BY_MB = {v: k for k, v in STRUCT_MB.items()}
 
 
 def parse_struct_fields(cname: str, raw_fields: list[str]):
@@ -590,14 +614,16 @@ def mb_type_for_ret(ret):
     raise ValueError(k)
 
 
-def gen_ffi_and_public(fn):
+def gen_ffi_and_public(fn, precomputed=None):
     name = fn["name"]
     params = split_params(fn)
     ret = classify_return(name, fn["qual"])
     short = short_name(name)
 
-    _cw, ffi_params, borrow, _r = gen_c_wrapper(fn)
-    # caller already knows the wrapper text; rebuild ffi decl here
+    if precomputed is None:
+        _cw, ffi_params, borrow, _r = gen_c_wrapper(fn)
+    else:
+        ffi_params, borrow = precomputed
     mb_ret = mb_type_for_ret(ret)
     plist = ", ".join(f"{mbn} : {mbt}" for mbt, mbn, _c in ffi_params)
     sig = f"({plist})"
@@ -879,7 +905,12 @@ def c_zero_of_mb(mb):
 # ---------------------------------------------------------------------------
 
 def main():
-    check_only = "--check" in sys.argv
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--check", action="store_true", help="verify generated files without writing")
+    g.add_argument("--write", action="store_true", help="write generated files (default)")
+    args = ap.parse_args()
+    check_only = args.check
     auto_funcs = []
     manual_funcs = []
     for fn in API:
@@ -914,7 +945,7 @@ def main():
     for fn in auto_funcs:
         cw, ffi_params, borrow, ret = gen_c_wrapper(fn)
         c_funcs.append(cw)
-        ffi, pub = gen_ffi_and_public(fn)
+        ffi, pub = gen_ffi_and_public(fn, (ffi_params, borrow))
         ffi_parts.append(ffi)
         pub_parts.append(pub)
         short = short_name(fn["name"])

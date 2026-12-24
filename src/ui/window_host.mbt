@@ -26,6 +26,8 @@ pub struct WindowHost {
 ///|
 /// Creates and shows the native window for `self` without entering the blocking
 /// message loop. Returns `None` when the native window cannot be created.
+/// `gpu`, `resizable` and `scale` are accepted for source compatibility and
+/// currently ignored (same as `App::run`).
 pub fn App::mount_window(
   self : App,
   title? : String,
@@ -41,8 +43,8 @@ pub fn App::mount_window(
   let h = height.unwrap_or(480)
   let t = title.unwrap_or("rabbita_bui")
   let th = theme.unwrap_or(@style.Theme::dark())
-  let root_val = (self.view)()
-  let session = session_of(root_val, w, h, th, None)
+  let (root_val, hooks) = (self.mount)()
+  let session = session_of(root_val, w, h, th, None, free_hooks=hooks)
   let _ = drain()
   session.flush()
   let frame = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
@@ -155,6 +157,9 @@ pub fn WindowHost::request_repaint(self : WindowHost) -> Unit {
 
 ///|
 /// Closes the native window (subsequent `is_open()` returns false).
+/// Requests closing the native window (`win.close()`). Call `free()` afterwards
+/// to release the session, its subscriptions and rendering resources (or call
+/// `free()` directly to do both without an extra message-loop pump).
 pub fn WindowHost::close(self : WindowHost) -> Unit {
   self.win.close()
 }

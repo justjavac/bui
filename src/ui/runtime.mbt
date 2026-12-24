@@ -225,7 +225,8 @@ fn build_nodes(
     HElement(tag, attrs, kids) => {
       let author = attrs.style.unwrap_or(@style.Style::new())
       let mut base = tag_default_style(tag)
-      if tag == "input" {
+      let input_hidden = tag == "input" && attrs.get("type") == Some("hidden")
+      if tag == "input" && !input_hidden {
         match attrs.get("type") {
           Some("checkbox") | Some("radio") =>
             base = @style.Style::new().width(20.0).height(19.0)
@@ -233,7 +234,18 @@ fn build_nodes(
           _ => ()
         }
       }
-      let patch = base.merge(author)
+      // HTML `hidden` is a UA `display: none` rule (explicit author `display`
+      // may override it); `<input type="hidden">` is never displayed. Applying
+      // `visible(false)` alongside `display_none` matches the `option` default.
+      let hidden_css = @style.Style::new().display_none().visible(false)
+      if attrs.hidden {
+        base = base.merge(hidden_css)
+      }
+      let patch = if input_hidden {
+        base.merge(author).merge(hidden_css)
+      } else {
+        base.merge(author)
+      }
       let base_flags = match flags_map.get(path) {
         Some(f) => f
         None => @style.StateFlags::none()
@@ -614,10 +626,20 @@ fn paint_children_rounded_clip(
 ) -> Unit {
   let lx = fx_floor_int(n.x + ox)
   let ly = fx_floor_int(n.y + oy)
-  let lw = fx_ceil_int(n.x + ox + n.w) - lx
-  let lh = fx_ceil_int(n.y + oy + n.h) - ly
+  let mut lw = fx_ceil_int(n.x + ox + n.w) - lx
+  let mut lh = fx_ceil_int(n.y + oy + n.h) - ly
+  if lw > 32768 {
+    lw = 32768
+  }
+  if lh > 32768 {
+    lh = 32768
+  }
   if lw <= 0 || lh <= 0 {
     return
+  }
+  while lw.to_int64() * lh.to_int64() > MAX_FX_PIXELS {
+    lw = lw / 2
+    lh = lh / 2
   }
   let off = match @kit.Raster::new(lw, lh) {
     Some(r) => r
@@ -1004,6 +1026,12 @@ fn paint_layer_node(
   }
   if lw <= 0 || lh <= 0 {
     return
+  }
+  // Bound total layer pixels (not just per-side length) so `w * h * 4` never
+  // overflows Int32 in pixel buffers or allocates multi-gigabyte buffers.
+  while lw.to_int64() * lh.to_int64() > MAX_FX_PIXELS {
+    lw = lw / 2
+    lh = lh / 2
   }
   let off = match @kit.Raster::new(lw, lh) {
     Some(r) => r

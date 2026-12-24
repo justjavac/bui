@@ -59,6 +59,11 @@ fn measure_raw(s : String, cs : @style.ComputedStyle) -> Double {
         size=cs.font_size,
         flags~,
       )
+      // Bound global cache size: measurement is a pure function of the key,
+      // so evicting entries never changes computed widths or pixels.
+      if g_text_width_cache.length() >= 16384 {
+        g_text_width_cache.clear()
+      }
       g_text_width_cache[key] = w
       w
     }
@@ -425,7 +430,7 @@ pub fn layout_text(
   }
   // Height clamp (multi-line overflow): drop / ellipsize the tail.
   let line_px = cs.font_size * cs.line_height
-  if mh > 0.0 && line_px > 0.0 && lines_buf.length() > 1 {
+  if mh > 0.0 && line_px > 0.0 && lines_buf.length() > 0 {
     let mut max_lines = (mh / line_px).to_int()
     if max_lines < 1 {
       max_lines = 1

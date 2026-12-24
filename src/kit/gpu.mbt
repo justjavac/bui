@@ -148,21 +148,43 @@ pub fn Texture::id(self : Texture) -> Int {
 }
 
 ///|
+/// Returns `true` when `pitch` is a valid row stride (`>= w * 4`) and `px`
+/// holds all rows of a `w` x `h` RGBA8 image (computed in `Int64`).
+fn rgba_rows_fit(px : Bytes, w : Int, h : Int, pitch : Int) -> Bool {
+  if w <= 0 || h <= 0 || w > 100000000 || h > 100000000 {
+    return false
+  }
+  if pitch < w * 4 || pitch > 1000000000 {
+    return false
+  }
+  let need = (h.to_int64() - 1L) * pitch.to_int64() + w.to_int64() * 4L
+  need <= px.length().to_int64()
+}
+
+///|
 /// C: `int BUI_texture_create(int w, int h, const void * rgba, int pitch)`
 ///
 /// Creates a `w` x `h` RGBA texture, transparent when `rgba` is `None` (else
-/// copied from premultiplied `0xAARRGGBB` rows `pitch` bytes apart, default
-/// `w * 4`). Returns `None` on failure.
+/// copied from straight-alpha RGBA8 bytes `R, G, B, A` in memory, rows `pitch`
+/// bytes apart with default `w * 4` and minimum `pitch = w * 4`; buffers too
+/// short for `h` rows return `None`). Returns `None` on failure.
 pub fn Texture::new(
   w : Int,
   h : Int,
   rgba? : Bytes,
   pitch? : Int
 ) -> Texture? {
-  if w <= 0 || h <= 0 {
+  if w <= 0 || h <= 0 || w > 100000000 || h > 100000000 {
     return None
   }
-  let p = pitch.unwrap_or(w * 4)
+  let p = match pitch {
+    Some(v) => v
+    None => w * 4
+  }
+  match rgba {
+    Some(b) => if !rgba_rows_fit(b, w, h, p) { return None }
+    None => if p <= 0 { return None }
+  }
   let id = @bui.texture_create_nullable(w, h, rgba, p)
   if id <= 0 {
     None
@@ -174,8 +196,10 @@ pub fn Texture::new(
 ///|
 /// C: `int BUI_texture_update(int tex, int x, int y, int w, int h, const void * rgba, int pitch)`
 ///
-/// Replaces a `w` x `h` sub-rectangle from premultiplied `0xAARRGGBB` pixels
-/// (`pitch` bytes between rows, default `w * 4`). Returns whether it worked.
+/// Replaces a `w` x `h` sub-rectangle from straight-alpha RGBA8 pixels
+/// (`R, G, B, A` in memory; `pitch` bytes between rows, default `w * 4`).
+/// Returns whether it worked (`false` without calling C when `rgba` or `pitch`
+/// is invalid or too short).
 pub fn Texture::update(
   self : Texture,
   x : Int,
@@ -185,15 +209,21 @@ pub fn Texture::update(
   rgba : Bytes,
   pitch? : Int
 ) -> Bool {
-  let p = pitch.unwrap_or(w * 4)
+  let p = match pitch {
+    Some(v) => v
+    None => w * 4
+  }
+  if !rgba_rows_fit(rgba, w, h, p) {
+    return false
+  }
   @bui.texture_update(self.id, x, y, w, h, rgba, p) != 0
 }
 
 ///|
 /// C: `int BUI_texture_size(int tex, int * r_w, int * r_h)`
 ///
-/// The texture's size, or `None` when it is not a live texture (and for
-/// render targets, which have no CPU copy, it still reports its size).
+/// The texture's size (`(w, h)`), or `None` when `tex` is not a live texture id
+/// (render targets are textures too and report their size).
 pub fn Texture::size(self : Texture) -> (Int, Int)? {
   let w : FixedArray[Int] = [0]
   let h : FixedArray[Int] = [0]

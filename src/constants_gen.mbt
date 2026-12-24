@@ -892,27 +892,6 @@ pub const BK_WS_OPEN : Int = 512
 /// C macro constant `BK_CORNERS_ALL` (numeric value `15`).
 pub const BK_CORNERS_ALL : Int = 15
 ///|
-/// C macro constant `BUI_KIT_VERSION_MAJOR` (numeric value `0`).
-pub const BUI_KIT_VERSION_MAJOR : Int = 0
-///|
-/// C macro constant `BUI_KIT_VERSION_MINOR` (numeric value `6`).
-pub const BUI_KIT_VERSION_MINOR : Int = 6
-///|
-/// C macro constant `BUI_KIT_VERSION_PATCH` (numeric value `0`).
-pub const BUI_KIT_VERSION_PATCH : Int = 0
-///|
-/// C macro constant `BK_IMAGE_INFO_VECTOR` (numeric value `1`).
-pub const BK_IMAGE_INFO_VECTOR : Int = 1
-///|
-/// C macro constant `BK_IMAGE_INFO_NO_WIDTH` (numeric value `2`).
-pub const BK_IMAGE_INFO_NO_WIDTH : Int = 2
-///|
-/// C macro constant `BK_IMAGE_INFO_NO_HEIGHT` (numeric value `4`).
-pub const BK_IMAGE_INFO_NO_HEIGHT : Int = 4
-///|
-/// C macro constant `BK_IMAGE_INFO_NO_RATIO` (numeric value `8`).
-pub const BK_IMAGE_INFO_NO_RATIO : Int = 8
-///|
 /// C macro constant `BK_EASE_LINEAR` (numeric value `0`).
 pub const BK_EASE_LINEAR : Int = 0
 ///|
@@ -1102,15 +1081,6 @@ pub const BK_EV_MOTION_REVERSE_COMPLETE : Int = 16
 /// C macro constant `BK_EV_MOTION_INTERRUPT` (numeric value `32`).
 pub const BK_EV_MOTION_INTERRUPT : Int = 32
 ///|
-/// C macro constant `BK_EASE_POOL_MAX` (numeric value `65535`).
-pub const BK_EASE_POOL_MAX : Int = 65535
-///|
-/// C macro constant `BK_MOTION_MAX_REPEAT` (numeric value `1000000`).
-pub const BK_MOTION_MAX_REPEAT : Int = 1000000
-///|
-/// C macro constant `BK_MOTION_MAX_TIME` (numeric value `1000000000`).
-pub const BK_MOTION_MAX_TIME : Int = 1000000000
-///|
 /// C macro constant `BUI_FONT_BOLD` (numeric value `1`).
 pub const BUI_FONT_BOLD : Int = 1
 ///|
@@ -1185,6 +1155,48 @@ pub const BUI_TARGET_RGBA16F : Int = 1
 ///|
 /// C macro constant `BUI_TARGET_RGBA32F` (numeric value `2`).
 pub const BUI_TARGET_RGBA32F : Int = 2
+///|
+/// C macro constant `BUI_KIT_VERSION_MAJOR` (numeric value `0`).
+pub const BUI_KIT_VERSION_MAJOR : Int = 0
+///|
+/// C macro constant `BUI_KIT_VERSION_MINOR` (numeric value `6`).
+pub const BUI_KIT_VERSION_MINOR : Int = 6
+///|
+/// C macro constant `BUI_KIT_VERSION_PATCH` (numeric value `0`).
+pub const BUI_KIT_VERSION_PATCH : Int = 0
+///|
+/// C macro constant `BUI_KIT_VERSION` (numeric value `600`).
+pub const BUI_KIT_VERSION : Int = 600
+///|
+/// C macro constant `BK_IMAGE_INFO_VECTOR` (numeric value `1`).
+pub const BK_IMAGE_INFO_VECTOR : Int = 1
+///|
+/// C macro constant `BK_IMAGE_INFO_NO_WIDTH` (numeric value `2`).
+pub const BK_IMAGE_INFO_NO_WIDTH : Int = 2
+///|
+/// C macro constant `BK_IMAGE_INFO_NO_HEIGHT` (numeric value `4`).
+pub const BK_IMAGE_INFO_NO_HEIGHT : Int = 4
+///|
+/// C macro constant `BK_IMAGE_INFO_NO_RATIO` (numeric value `8`).
+pub const BK_IMAGE_INFO_NO_RATIO : Int = 8
+///|
+/// C macro constant `BK_EFFECT_MAX_INPUTS` (numeric value `8`).
+pub const BK_EFFECT_MAX_INPUTS : Int = 8
+///|
+/// C macro constant `BK_EFFECT_MAX_FLOATS` (numeric value `256`).
+pub const BK_EFFECT_MAX_FLOATS : Int = 256
+///|
+/// C macro constant `BK_EFFECT_MAX_SOURCE` (numeric value `65536`).
+pub const BK_EFFECT_MAX_SOURCE : Int = 65536
+///|
+/// C macro constant `BK_EASE_POOL_MAX` (numeric value `65535`).
+pub const BK_EASE_POOL_MAX : Int = 65535
+///|
+/// C macro constant `BK_MOTION_MAX_REPEAT` (numeric value `1000000`).
+pub const BK_MOTION_MAX_REPEAT : Int = 1000000
+///|
+/// C macro constant `BK_MOTION_MAX_TIME` (numeric value `1000000000`).
+pub const BK_MOTION_MAX_TIME : Int = 1000000000
 ///|
 /// C macro constant `BUI_IMAGE_ATLAS_MAX` (numeric value `2047`).
 pub const BUI_IMAGE_ATLAS_MAX : Int = 2047

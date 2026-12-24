@@ -1,7 +1,6 @@
 import {
   "justjavac/bui" @bui,
   "moonbitlang/core/string",
-  "moonbitlang/core/abort",
 }
 
 pkgtype(kind: "library")

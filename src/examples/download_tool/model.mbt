@@ -34,6 +34,7 @@ struct TaskItem {
   simulated : Bool
   url : String
   filename : String
+  dir : String
   status : RowStatus
   http_status : Int32
   err_code : Int32
@@ -59,7 +60,6 @@ struct Model {
   url_input : String
   dir : String
   limit_text : String
-  limit_kbps : Int32
   tasks : Array[TaskItem]
   next_key : Int32
   last_poll_s : Double
@@ -121,7 +121,6 @@ fn init_model() -> Model {
     url_input: "",
     dir: default_dir(),
     limit_text: "0",
-    limit_kbps: 0,
     tasks: [],
     next_key: 1,
     last_poll_s: -1.0,
@@ -477,6 +476,7 @@ fn make_queued_task(
   slot : Int32,
   url : String,
   filename : String,
+  dir? : String,
 ) -> TaskItem {
   {
     key,
@@ -484,6 +484,7 @@ fn make_queued_task(
     simulated: false,
     url,
     filename,
+    dir: normalize_dir(dir.unwrap_or(default_dir())),
     status: RowStatus::Queued,
     http_status: 0,
     err_code: 0,
@@ -535,6 +536,65 @@ fn set_hist_for(
 ///|
 /// Merges an engine snapshot into the model and computes smoothed per-task
 /// transfer speeds from `last_poll_s` -> `now_s`. Pure and deterministic.
+/// Keeps histories only for task keys still present in `tasks`.
+fn prune_hists_for(
+  hists : Array[(Int32, Array[Double])],
+  tasks : Array[TaskItem],
+) -> Array[(Int32, Array[Double])] {
+  let out : Array[(Int32, Array[Double])] = []
+  for (hk, h) in hists {
+    if find_item(tasks, hk) is Some(_) {
+      out.push((hk, h))
+    }
+  }
+  out
+}
+
+///|
+/// Clears `expanded_key` when the referenced task row no longer exists.
+fn prune_expanded_for(expanded : Int32?, tasks : Array[TaskItem]) -> Int32? {
+  match expanded {
+    Some(k) => if find_item(tasks, k) is Some(_) { expanded } else { None }
+    None => None
+  }
+}
+
+///|
+/// Picks a filename that does not collide with existing non-canceled rows in
+/// the same directory (`file.zip` -> `file (2).zip`, ...) so two downloads
+/// never interleave writes into one shared `.part` file.
+fn dedup_filename(fname : String, dir : String, tasks : Array[TaskItem]) -> String {
+  let norm_dir = normalize_dir(dir)
+  let fc = fname.to_array()
+  let dot = last_index_of_char(fc, '.')
+  let (stem, suffix) = if dot > 0 {
+    (slice_chars(fc, 0, dot), slice_chars(fc, dot, fc.length()))
+  } else {
+    (fname, "")
+  }
+  fn taken(name : String) -> Bool {
+    for t in tasks {
+      if t.status != RowStatus::Canceled &&
+        normalize_dir(t.dir) == norm_dir &&
+        t.filename == name {
+        return true
+      }
+    }
+    false
+  }
+  if !taken(fname) {
+    return fname
+  }
+  let mut n = 2
+  let mut cand = stem + " (2)" + suffix
+  while taken(cand) {
+    n = n + 1
+    cand = stem + " (" + n.to_string() + ")" + suffix
+  }
+  cand
+}
+
+///|
 fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
   let dt = if m.last_poll_s >= 0.0 && now_s > m.last_poll_s {
     now_s - m.last_poll_s
@@ -555,7 +615,15 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
     match by_slot.get(t.slot) {
       None => t
       Some(r) => {
-        let st = row_from_c_state(r.state)
+        let st_engine = row_from_c_state(r.state)
+        // While a resume is pending in the model (`Queued`), do not let a stale
+        // engine Paused/Canceled snapshot flip it back before resume_task starts.
+        let st = if t.status == RowStatus::Queued &&
+          (st_engine == RowStatus::Paused || st_engine == RowStatus::Canceled) {
+          RowStatus::Queued
+        } else {
+          st_engine
+        }
         let speed = if st == RowStatus::Downloading &&
           r.downloaded >= t.downloaded {
           let inst = (r.downloaded - t.downloaded) / dt
@@ -588,7 +656,7 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
       }
     }
   })
-  let live_work = has_active_work({ ..m, tasks })
+  let live_work = has_active_work(tasks)
   let next_global = if live_work || m.global_hist.length() > 0 {
     push_bounded(m.global_hist, total_speed)
   } else {
@@ -598,7 +666,8 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
     ..m,
     tasks,
     last_poll_s: now_s,
-    task_hists,
+    task_hists: prune_hists_for(task_hists, tasks),
+    expanded_key: prune_expanded_for(m.expanded_key, tasks),
     global_hist: next_global,
   }
 }

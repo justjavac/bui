@@ -22,7 +22,6 @@ pub struct IslandHost {
   priv width : Int
   priv height : Int
   priv controls : Map[String, NativeControl]
-  priv background : (Painter) -> Unit
 }
 
 ///|
@@ -34,8 +33,10 @@ pub fn IslandHost::new(
   height? : Int,
   draw? : (Painter) -> Unit
 ) -> IslandHost {
-  let w = width.unwrap_or(320)
-  let h = height.unwrap_or(200)
+  let wr = width.unwrap_or(320)
+  let hr = height.unwrap_or(200)
+  let w = if wr < 1 { 1 } else { wr }
+  let h = if hr < 1 { 1 } else { hr }
   let root = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
   // An opaque root stops kit from clearing the target raster with the theme
   // region background, so the island composites over what is already there.
@@ -77,7 +78,6 @@ pub fn IslandHost::new(
     width: w,
     height: h,
     controls: Map([]),
-    background: bg_fn,
   }
 }
 

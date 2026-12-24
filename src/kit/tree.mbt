@@ -184,6 +184,9 @@ pub fn TreeItem::set_marked(self : TreeItem, marked : Bool) -> Unit {
 ///
 /// Sets the root items of a `"tree"` node (the tree keeps a hold on each).
 pub fn tree_set_roots(tree : Node, roots : Array[TreeItem]) -> Unit {
+  if tree.kind() != "tree" {
+    return
+  }
   let n = roots.length()
   if n == 0 {
     let empty : FixedArray[@bui.TreeItem] = []
@@ -202,6 +205,9 @@ pub fn tree_set_roots(tree : Node, roots : Array[TreeItem]) -> Unit {
 ///
 /// The selected item (borrowed), or `None`.
 pub fn tree_selected(tree : Node) -> TreeItem? {
+  if tree.kind() != "tree" {
+    return None
+  }
   match @bui.tree_selected(tree.inner) {
     Some(inner) => Some(treeitem_wrap(inner, false))
     None => None
@@ -213,6 +219,9 @@ pub fn tree_selected(tree : Node) -> TreeItem? {
 ///
 /// Selects `item` (or clears the selection with `None`).
 pub fn tree_select(tree : Node, item : TreeItem?) -> Unit {
+  if tree.kind() != "tree" {
+    return
+  }
   match item {
     Some(it) => @bui.tree_select(tree.inner, Some(it.inner))
     None => @bui.tree_select(tree.inner, None)
@@ -222,6 +231,9 @@ pub fn tree_select(tree : Node, item : TreeItem?) -> Unit {
 ///|
 /// C: `int BK_tree_row_count(BKNode * tree)`
 pub fn tree_row_count(tree : Node) -> Int {
+  if tree.kind() != "tree" {
+    return 0
+  }
   @bui.tree_row_count(tree.inner)
 }
 

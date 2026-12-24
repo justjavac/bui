@@ -9,19 +9,20 @@ pub struct Canvas {
 }
 
 ///|
-/// Creates a canvas node; optional `width`/`height` properties seed its
-/// natural size when laid out without a stretch geometry.
+/// Creates a canvas node; optional `width`/`height` set the geometry requested
+/// size (`reqwidth`/`reqheight`), which overrides the kit canvas default natural
+/// size (`10u` x `5u`) when laid out without a stretch geometry.
 pub fn Canvas::new(width? : Double, height? : Double) -> Canvas {
   let node = @kit.Node::new(@kit.NodeKind::Canvas).unwrap()
   match width {
     Some(w) => {
-      let _ = node.set_num("width", w)
+      let _ = node.geom_set("reqwidth", w)
     }
     None => ()
   }
   match height {
     Some(h) => {
-      let _ = node.set_num("height", h)
+      let _ = node.geom_set("reqheight", h)
     }
     None => ()
   }
@@ -255,8 +256,9 @@ pub fn Canvas::text(
 }
 
 ///|
-/// Adds an image item from premultiplied `0xAARRGGBB` pixels (`px` holds
-/// `iw * ih * 4` bytes).
+/// Adds an image item from straight-alpha RGBA8 pixels (`R, G, B, A` in memory;
+/// `px` must hold at least `iw * ih * 4` bytes — shorter buffers are ignored
+/// by the C shim rather than read out of bounds).
 pub fn Canvas::image_pixels(
   self : Canvas,
   id : Int,

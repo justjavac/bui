@@ -8,5 +8,7 @@
     "kit/include/BUI_anim.h": "35840dd584a8b19b1541b98ebd2582c51fcba46cc1d51b480d02937fb866404f",
     "gpu/include/GPU_raster.h": "8dbb3a0206c84697a58d3fa3b37281541c41922ad93c43c41c19b20b761c0224",
     "api/bui_c_api.h": "2e99e08372dfead4508f8358e03d52274b697c6fd3fa269f844be62d1a3f0a54"
-  }
+  },
+  "file_count": 1809,
+  "snapshot_sha256": "9bab6146fdee434a2eb2d5006b80d26324daa52319cc01327e067895d125e637"
 }

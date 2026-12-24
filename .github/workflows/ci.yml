@@ -75,6 +75,12 @@ jobs:
       - name: Generate native link configuration
         run: python scripts/gen_link_config.py --write
 
+      - name: Zero Rust check
+        run: python -B scripts/check_no_rust.py
+
+      - name: Upstream snapshot integrity (upstream.lock)
+        run: python -B scripts/sync_upstream.py --check
+
       - name: C API coverage (448/448)
         run: python scripts/check_coverage.py
 

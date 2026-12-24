@@ -133,7 +133,7 @@ def gen_function(fn_name: str, generic: str | None, params: list[dict]) -> str:
     lines.append("  let mut a = Attrs::build()")
 
     for p in params:
-        if p["kind"] == "label" or p["kind"] == "positional":
+        if p["kind"] == "positional":
             continue
         if p["kind"] == "optional":
             name = p["name"]
@@ -346,11 +346,8 @@ def gen_attrs(text: str) -> tuple[str, int, int]:
     return out, total, len(funcs)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--check", action="store_true")
-    args = ap.parse_args()
-
+def generate() -> tuple[str, str, int, int, int]:
+    """Returns (elements_src, attrs_src, n_elements, attr_total, attr_gen)."""
     text = open(SPEC, encoding="utf-8").read()
     funcs = []
     for line in text.splitlines():
@@ -369,7 +366,15 @@ def main() -> int:
         + "\n".join(funcs)
     )
     attrs_out, attr_total, attr_gen = gen_attrs(text)
+    return out, attrs_out, len(funcs), attr_total, attr_gen
 
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args()
+
+    out, attrs_out, n_elem, attr_total, attr_gen = generate()
     if args.check:
         for path, expected in ((OUT, out), (ATTRS_OUT, attrs_out)):
             cur = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
@@ -377,13 +382,13 @@ def main() -> int:
                 print(f"{os.path.basename(path)} is out of date; run python scripts/gen_html.py")
                 return 1
         print(
-            f"gen_html: OK ({len(funcs)} constructors, {attr_gen}/{attr_total} Attrs methods in sync)"
+            f"gen_html: OK ({n_elem} constructors, {attr_gen}/{attr_total} Attrs methods in sync)"
         )
         return 0
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8", newline="\n").write(out)
     open(ATTRS_OUT, "w", encoding="utf-8", newline="\n").write(attrs_out)
-    print(f"wrote {OUT} ({len(funcs)} constructors)")
+    print(f"wrote {OUT} ({n_elem} constructors)")
     print(f"wrote {ATTRS_OUT} ({attr_gen}/{attr_total} Attrs methods)")
     return 0
 

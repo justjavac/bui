@@ -41,8 +41,12 @@ pub(all) struct TextPos {
 ///|
 /// C: `void BK_textarea_insert(BKNode * n, int offset, const char * text)`
 ///
-/// Inserts `text` at byte offset `offset` of the text area's `"value"`.
+/// Inserts `text` at byte offset `offset` of the text area's `"value"` (no-op
+/// on non-`"textarea"` nodes, which otherwise would dereference foreign `ext` state).
 pub fn textarea_insert(node : Node, offset : Int, text : String) -> Unit {
+  if node.kind() != "textarea" {
+    return
+  }
   @bui.textarea_insert(node.inner, offset, text)
 }
 
@@ -51,6 +55,9 @@ pub fn textarea_insert(node : Node, offset : Int, text : String) -> Unit {
 ///
 /// Deletes the bytes `[start, end)` of the text area's `"value"`.
 pub fn textarea_delete(node : Node, start : Int, end : Int) -> Unit {
+  if node.kind() != "textarea" {
+    return
+  }
   @bui.textarea_delete(node.inner, start, end)
 }
 
@@ -59,12 +66,18 @@ pub fn textarea_delete(node : Node, start : Int, end : Int) -> Unit {
 ///
 /// The caret's byte offset.
 pub fn textarea_caret(node : Node) -> Int {
+  if node.kind() != "textarea" {
+    return 0
+  }
   @bui.textarea_caret(node.inner)
 }
 
 ///|
 /// C: `void BK_textarea_set_caret(BKNode * n, int offset)`
 pub fn textarea_set_caret(node : Node, offset : Int) -> Unit {
+  if node.kind() != "textarea" {
+    return
+  }
   @bui.textarea_set_caret(node.inner, offset)
 }
 
@@ -73,6 +86,9 @@ pub fn textarea_set_caret(node : Node, offset : Int) -> Unit {
 ///
 /// The selected byte range, or `None` when nothing is selected.
 pub fn textarea_selection(node : Node) -> (Int, Int)? {
+  if node.kind() != "textarea" {
+    return None
+  }
   let start : FixedArray[Int] = [0]
   let end : FixedArray[Int] = [0]
   if @bui.textarea_selection(node.inner, start, end) != 0 {
@@ -85,6 +101,9 @@ pub fn textarea_selection(node : Node) -> (Int, Int)? {
 ///|
 /// C: `void BK_textarea_set_selection(BKNode * n, int start, int end)`
 pub fn textarea_set_selection(node : Node, start : Int, end : Int) -> Unit {
+  if node.kind() != "textarea" {
+    return
+  }
   @bui.textarea_set_selection(node.inner, start, end)
 }
 
@@ -93,6 +112,9 @@ pub fn textarea_set_selection(node : Node, start : Int, end : Int) -> Unit {
 ///
 /// Replaces the text area's styled ranges (copied by the kit).
 pub fn textarea_set_spans(node : Node, spans : Array[TextSpan]) -> Unit {
+  if node.kind() != "textarea" {
+    return
+  }
   let n = spans.length()
   if n == 0 {
     @bui.textarea_set_spans(node.inner, @bui.TextSpan::new(), 0)
@@ -134,6 +156,9 @@ pub fn textarea_set_spans(node : Node, spans : Array[TextSpan]) -> Unit {
 ///
 /// The byte offset of the glyph at window coordinates `(x, y)`.
 pub fn textarea_index_at(node : Node, x : Int, y : Int) -> Int {
+  if node.kind() != "textarea" {
+    return 0
+  }
   @bui.textarea_index_at(node.inner, x, y)
 }
 
@@ -142,6 +167,9 @@ pub fn textarea_index_at(node : Node, x : Int, y : Int) -> Int {
 ///
 /// The window position (device pixels) of the glyph at byte offset `offset`.
 pub fn textarea_pos(node : Node, offset : Int) -> TextPos {
+  if node.kind() != "textarea" {
+    return { x: 0.0, y: 0.0, h: 0.0 }
+  }
   let x : FixedArray[Float] = [0.0]
   let y : FixedArray[Float] = [0.0]
   let h : FixedArray[Float] = [0.0]
@@ -154,5 +182,8 @@ pub fn textarea_pos(node : Node, offset : Int) -> TextPos {
 ///
 /// Scrolls the text area so the line at byte offset `offset` is visible.
 pub fn textarea_see(node : Node, offset : Int) -> Unit {
+  if node.kind() != "textarea" {
+    return
+  }
   @bui.textarea_see(node.inner, offset)
 }

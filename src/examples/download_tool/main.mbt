@@ -30,17 +30,6 @@ fn demo_theme() -> Theme {
 }
 
 ///|
-fn arg_value(name : String) -> String? {
-  let args = @env.args()
-  for i = 0; i < args.length() - 1; i = i + 1 {
-    if args[i] == name {
-      return Some(args[i + 1])
-    }
-  }
-  None
-}
-
-///|
 fn story(s : @demos.Story) -> Unit {
   let _ = s.shot("00-empty")
   let steps = [
@@ -180,11 +169,21 @@ async fn wait_until(
 
 ///|
 async fn settle_ms(s : @ui.Session, ms : Int32) -> Unit {
-  let t0 = @demos.wall_ms()
-  while @demos.wall_ms() - t0 < ms {
-    s.tick(POLL_MS)
-    @async.sleep(POLL_MS)
-  }
+  let _ = wait_until(s, ms, fn() { false })
+}
+
+///|
+fn mount_self_test_session(init_m : Model) -> (@ui.Val[Model], @ui.Session) {
+  let (mval, emit) = @ui.create_state(init_m, update~, subscriptions~)
+  let app = @ui.new(fn() { mval.view(fn(m) { view(m, emit) }) })
+  let s = app.mount_headless(width=1040, height=780)
+  (mval, s)
+}
+
+///|
+fn teardown_self_test_session(s : @ui.Session) -> Unit {
+  s.free()
+  @kit.text_sync()
 }
 
 ///|
@@ -206,9 +205,7 @@ async fn run_self_test(
     url_input: init_url,
     limit_text: init_limit_text,
   }
-  let (mval, emit) = @ui.create_state(init_m, update~, subscriptions~)
-  let app = @ui.new(fn() { mval.view(fn(m) { view(m, emit) }) })
-  let s = app.mount_headless(width=1040, height=780)
+  let (mval, s) = mount_self_test_session(init_m)
 
   let u1 = server + "/alpha_payload.bin"
   let u2 = server + "/beta_payload.bin"
@@ -408,17 +405,13 @@ async fn run_self_test(
     }
     None => ()
   }
-  s.free()
-  dl_shutdown()
-  @kit.text_sync()
+  teardown_self_test_session(s)
   let _ = @demos.write_file(
     base_dir + "/selftest_ok.txt",
     @utf8.encode("SELF_TEST_OK"[:]),
   )
   println("SELF_TEST OK: all assertions passed")
 }
-
-///|
 
 ///|
 /// Conditional-range (`If-Range`) self-test: pauses a download, signals the
@@ -434,11 +427,8 @@ async fn run_ifrange_test(server : String, work_dir : String) -> Unit {
     ..init_model(),
     dir: base_dir,
     limit_text: "3",
-    limit_kbps: 3 * 1024,
   }
-  let (mval, emit) = @ui.create_state(init_m, update~, subscriptions~)
-  let app = @ui.new(fn() { mval.view(fn(m) { view(m, emit) }) })
-  let s = app.mount_headless(width=1040, height=780)
+  let (mval, s) = mount_self_test_session(init_m)
 
   let url = server + "/mutable_payload.bin"
   type_into(s, "url-input", url)
@@ -508,85 +498,29 @@ async fn run_ifrange_test(server : String, work_dir : String) -> Unit {
     @demos.file_exists(final_p) && !@demos.file_exists(part),
     "ifrange final file missing or .part left",
   )
-  s.free()
-  dl_shutdown()
-  @kit.text_sync()
+  teardown_self_test_session(s)
   println("IFRANGE_SELF_TEST OK")
 }
 
 ///|
-fn has_arg_flag(name : String) -> Bool {
-  for a in @env.args() {
-    if a == name {
-      return true
-    }
-  }
-  false
-}
-
-///|
-fn size_from_args() -> (Int32, Int32) {
-  let base : (Int32, Int32) = (1040, 780)
-  match arg_value("--size") {
-    Some(s) => {
-      let parts = s.split("x")
-      let arr : Array[String] = []
-      for p in parts {
-        arr.push(p.to_owned())
-      }
-      if arr.length() != 2 {
-        return base
-      }
-      let w = parse_small_uint(arr[0])
-      let h = parse_small_uint(arr[1])
-      if w > 0 && h > 0 {
-        (w, h)
-      } else {
-        base
-      }
-    }
-    None => base
-  }
-}
-
-///|
-fn parse_small_uint(s : String) -> Int32 {
-  let t = s.trim().to_owned()
-  if t.is_empty() {
-    return 0
-  }
-  let mut v = 0
-  for c in t {
-    let code = c.to_int()
-    if code < 48 || code > 57 {
-      return 0
-    }
-    if v < 100000 {
-      v = v * 10 + (code - 48)
-    }
-  }
-  v
-}
-
-///|
 async fn main {
-  let dir = normalize_dir(arg_value("--dir").unwrap_or(default_dir()))
-  let pre_url = arg_value("--url").unwrap_or("")
-  let limit_text = arg_value("--limit-mbps").unwrap_or("0")
+  let dir = normalize_dir(@demos.arg("--dir").unwrap_or(default_dir()))
+  let pre_url = @demos.arg("--url").unwrap_or("")
+  let limit_text = @demos.arg("--limit-mbps").unwrap_or("0")
   match parse_limit_kbps(limit_text) {
     Some(kbps) => dl_set_limit_kbps(kbps)
     None => ()
   }
 
-  if arg_value("--self-test-ifrange") is Some(_) ||
-    arg_value("--self-test") is Some(_) {
-    let server = arg_value("--server").unwrap_or("http://127.0.0.1:18080")
+  if @demos.arg("--self-test-ifrange") is Some(_) ||
+    @demos.arg("--self-test") is Some(_) {
+    let server = @demos.arg("--server").unwrap_or("http://127.0.0.1:18080")
     @async.with_task_group(async fn(group : @async.TaskGroup) -> Unit {
       dl_attach_group(group)
-      match arg_value("--self-test-ifrange") {
+      match @demos.arg("--self-test-ifrange") {
         Some(work_dir) => run_ifrange_test(server, work_dir)
         None =>
-          match arg_value("--self-test") {
+          match @demos.arg("--self-test") {
             Some(work_dir) =>
               run_self_test(server, work_dir, pre_url, limit_text)
             None => ()
@@ -601,9 +535,7 @@ async fn main {
   let m0 = { ..init_model(), dir, url_input: pre_url, limit_text, }
   let app = @ui.elmish(model=m0, view~, update~, subscriptions~)
 
-  if has_arg_flag("--screenshot") ||
-    has_arg_flag("--storyboard") ||
-    has_arg_flag("--frames") {
+  if @demos.arg("--screenshot") is Some(_) || @demos.arg("--storyboard") is Some(_) {
     @demos.run_app(
       app,
       title="Aurora Flow",
@@ -620,7 +552,7 @@ async fn main {
   let extloop = WinLoop::new()
   @async.set_external_event_loop(extloop)
   let _ = @kit.wake_init(None)
-  let (w, h) = size_from_args()
+  let (w, h) = @demos.size_arg(1040, 780)
   match
     app.mount_window(
       title="Aurora Flow",

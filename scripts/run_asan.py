@@ -47,12 +47,20 @@ import shutil
 import subprocess
 import sys
 
+from proc_utils import configure_stdio, find_moon_exe, run_guarded, write_text_atomic
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASAN_BUILD = os.path.join(ROOT, "build", "kit-full-asan")
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     print("+ " + " ".join(cmd), flush=True)
+    kw.pop("check", None)
+    if kw.get("capture_output") or kw.get("stdout") is not None:
+        kw.pop("text", None)
+        kw.pop("encoding", None)
+        kw.pop("errors", None)
+        return run_guarded(cmd, cwd=ROOT, **kw)
     return subprocess.run(cmd, cwd=ROOT, **kw)
 
 
@@ -139,18 +147,51 @@ def snapshot_pkgs() -> dict[str, str]:
     return snap
 
 
-def restore_pkgs(snap: dict[str, str]) -> None:
-    # if the snapshot itself carried ASan flags (e.g. a killed earlier run),
-    # never restore those: regenerate the normal link configuration instead
+def restore_pkgs(snap: dict[str, str]) -> bool:
+    """Atomically restore `moon.pkg` snapshots; return False on any failure.
+
+    Never reports success while `fsanitize` flags remain in `src/**/moon.pkg`.
+    """
+    ok = True
     if any("fsanitize" in text for text in snap.values()):
-        run([sys.executable, os.path.join(ROOT, "scripts", "gen_link_config.py"), "--write"])
-        print("Restored normal link configuration (snapshot held ASan flags)")
-        return
-    for p, text in snap.items():
-        cur = open(p, encoding="utf-8").read() if os.path.isfile(p) else None
-        if cur != text:
-            open(p, "w", encoding="utf-8", newline="\n").write(text)
-    print(f"Restored {len(snap)} moon.pkg file(s)")
+        r = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "scripts", "gen_link_config.py"), "--write"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if r.returncode != 0:
+            print("ERROR: gen_link_config.py failed while restoring normal link config:\n" + r.stderr, file=sys.stderr)
+            ok = False
+        else:
+            print("Regenerated normal link configuration (snapshot held ASan flags)")
+    else:
+        errors: list[str] = []
+        for p, text in snap.items():
+            cur = open(p, encoding="utf-8").read() if os.path.isfile(p) else None
+            if cur != text:
+                try:
+                    write_text_atomic(p, text)
+                except Exception as ex:
+                    errors.append(f"{p}: {ex}")
+        if errors:
+            print("ERROR restoring moon.pkg files: " + "; ".join(errors), file=sys.stderr)
+            ok = False
+        else:
+            print(f"Restored {len(snap)} moon.pkg file(s)")
+
+    remaining = []
+    for dp, _dn, fn in os.walk(os.path.join(ROOT, "src")):
+        if "moon.pkg" in fn:
+            p = os.path.join(dp, "moon.pkg")
+            if "fsanitize" in open(p, encoding="utf-8").read():
+                remaining.append(p)
+    if remaining:
+        print("ERROR: fsanitize flags still present after restore: " + ", ".join(remaining), file=sys.stderr)
+        ok = False
+    return ok
 
 
 EXAMPLES = [
@@ -216,30 +257,7 @@ def test_output_dirs() -> list[str]:
 
 
 def find_built_exe(name: str) -> str | None:
-    # Some MoonBit CLI builds name native binaries "<name>.exe" on Linux too.
-    names = {name, name + ".exe"}
-    base = os.path.join(ROOT, "_build", "native", "debug")
-    for sub in ("examples", "src/examples"):
-        for n in sorted(names):
-            p = os.path.join(base, "build", sub, name, n)
-            if os.path.isfile(p):
-                return p
-    candidates: list[str] = []
-    for root_dir in (
-        os.path.join(base, "build"),
-        base,
-    ):
-        if not os.path.isdir(root_dir):
-            continue
-        for dp, dn, fn in os.walk(root_dir):
-            dn[:] = [d for d in dn if d not in ("CMakeFiles", "test", "check")]
-            for n in fn:
-                if n in names:
-                    candidates.append(os.path.join(dp, n))
-        if candidates:
-            break
-    candidates.sort(key=len)
-    return candidates[0] if candidates else None
+    return find_moon_exe(name, release=False)
 
 
 def run_examples(env: dict[str, str], dlls: dict[str, str]) -> int:
@@ -258,7 +276,11 @@ def run_examples(env: dict[str, str], dlls: dict[str, str]) -> int:
             copy_runtime_dlls(dlls, [os.path.dirname(exe)])
         out = os.path.join(out_dir, f"asan_{name}.ppm")
         print(f"+ {exe} --out {out}", flush=True)
-        r = subprocess.run([exe, "--out", out], cwd=ROOT, env=env)
+        try:
+            r = run_guarded([exe, "--out", out], cwd=ROOT, env=env, timeout=300, capture=False)
+        except subprocess.TimeoutExpired:
+            print(f"example {name} timed out under ASan (300s)")
+            return 1
         if r.returncode != 0:
             print(f"example {name} failed under ASan (exit {r.returncode})")
             return r.returncode or 1
@@ -284,6 +306,7 @@ def main() -> int:
         help="also build and run the headless examples under ASan",
     )
     args, extra_args = ap.parse_known_args()
+    configure_stdio()
 
     if not args.no_build and not asan_libs_present():
         if not build_libs():
@@ -325,6 +348,7 @@ def main() -> int:
     dlls = find_runtime_dlls(find_asan_dll_dir()) if os.name == "nt" else {}
 
     rc = 1
+    restore_ok = True
     try:
         gen = run([sys.executable, os.path.join(ROOT, "scripts", "gen_link_config.py"), "--asan", "--write"])
         if gen.returncode != 0:
@@ -335,14 +359,17 @@ def main() -> int:
             print(f"Staged {len(dlls)} runtime DLL(s) into {len(tdirs)} test directories", flush=True)
         cmd = ["moon", "test", "--target", "native"] + extra
         print("+ " + " ".join(cmd), flush=True)
-        r = subprocess.run(cmd, cwd=ROOT, env=env)
+        r = run_guarded(cmd, cwd=ROOT, env=env, capture=False)
         rc = r.returncode
         if rc == 0 and args.with_examples:
             rc = run_examples(env, dlls)
     finally:
         if not args.keep_config:
-            restore_pkgs(snap)
+            restore_ok = restore_pkgs(snap)
 
+    if not restore_ok:
+        print("run_asan: FAILED to restore normal moon.pkg link configuration", file=sys.stderr, flush=True)
+        return 2
     if rc == 0:
         print("run_asan: OK (all tests passed under AddressSanitizer)")
     else:

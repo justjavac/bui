@@ -849,6 +849,23 @@ pub fn CanvasItem::set_effect(self : CanvasItem, v : Int) -> Unit {
 
 ///|
 #borrow(self)
+extern "c" fn ffi_CanvasItem_get_effect_inputs(self : CanvasItem, i : Int) -> Int = "mb_CanvasItem_get_effect_inputs"
+///|
+#borrow(self)
+extern "c" fn ffi_CanvasItem_set_effect_inputs(self : CanvasItem, i : Int, v : Int) -> Unit = "mb_CanvasItem_set_effect_inputs"
+///|
+/// Reads element `i` of array field `effect_inputs` (length 8) of `BKCanvasItem`; out-of-range `i` returns zero.
+pub fn CanvasItem::get_effect_inputs(self : CanvasItem, i : Int) -> Int {
+  ffi_CanvasItem_get_effect_inputs(self, i)
+}
+///|
+/// Sets element `i` of array field `effect_inputs` (length 8) of `BKCanvasItem`; out-of-range `i` is ignored.
+pub fn CanvasItem::set_effect_inputs(self : CanvasItem, i : Int, v : Int) -> Unit {
+  ffi_CanvasItem_set_effect_inputs(self, i, v)
+}
+
+///|
+#borrow(self)
 extern "c" fn ffi_CanvasItem_get_n_effect_floats(self : CanvasItem) -> Int = "mb_CanvasItem_get_n_effect_floats"
 ///|
 #borrow(self)

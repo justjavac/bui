@@ -302,14 +302,33 @@ pub fn Event::decode(
 
 ///|
 /// For `Key` / `KeyRelease`: the key's text and keysym (the `ref` payload is
-/// `"text\tkeysym"`, with an empty text for releases).
+/// `"text\tkeysym"`, with an empty text for releases; split at the LAST tab so
+/// tab characters typed into `text` are preserved).
 pub fn Event::key(self : Event) -> KeyInfo? {
   match self.ref {
     EventRef::RefText(s) => {
-      let parts = s.split("\t").to_array()
-      let text = if parts.length() > 0 { parts[0].to_owned() } else { "" }
-      let keysym = if parts.length() > 1 { parts[1].to_owned() } else { "" }
-      Some({ text, keysym })
+      let chars : Array[Char] = []
+      for c in s {
+        chars.push(c)
+      }
+      let mut sep = -1
+      for i = 0; i < chars.length(); i = i + 1 {
+        if chars[i] == '\t' {
+          sep = i
+        }
+      }
+      if sep < 0 {
+        return Some({ text: s, keysym: "" })
+      }
+      let tb = StringBuilder()
+      for i = 0; i < sep; i = i + 1 {
+        tb.write_char(chars[i])
+      }
+      let kb = StringBuilder()
+      for i = sep + 1; i < chars.length(); i = i + 1 {
+        kb.write_char(chars[i])
+      }
+      Some({ text: tb.to_string(), keysym: kb.to_string() })
     }
     _ => None
   }

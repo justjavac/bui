@@ -96,7 +96,10 @@ pub(all) enum OpCont[T] {
   None
   /// A ready follow-up value (command) to run immediately.
   Ready(T)
-  /// An async continuation to run on the async event loop.
+  /// An async continuation; the synchronous desktop runtime executes it via
+  /// blocking `run_async` on the calling thread. Must not be used from inside an
+  /// already-running `core/async` event loop (spawn a coroutine in the host's
+  /// `TaskGroup` there instead).
   Async(async () -> T)
   /// Work to compute and run after the next layout/render pass.
   AfterLayout(() -> T)
@@ -415,7 +418,11 @@ pub fn custom_cmd(callback : (&Scheduler) -> Unit, kind? : EffectKind) -> Cmd {
 ///
 /// This is a blocking bridge for synchronous hosts (the headless/window
 /// runtime); the runtime calls it when an `OpCont::Async` continuation is
-/// produced. It must not be called from inside another async event loop.
+/// produced. **Never** call `run_async`, `effect`, `perform` or `attempt` from
+/// inside an already-running `core/async` event loop (e.g. from a `WindowHost`
+/// external loop or inside an `async test`): nested `run_async_main` aborts or
+/// consumes the external loop. Spawn work in the host's `TaskGroup` via
+/// `custom_cmd` for `WindowHost`/`core/async` integrations.
 pub fn[A] run_async(f : async () -> A raise) -> A {
   let out : Ref[Result[A, Error]?] = Ref(None)
   @core_async.run_async_main(async fn() {
@@ -436,6 +443,7 @@ pub fn[A] run_async(f : async () -> A raise) -> A {
 ///|
 /// Creates an immediate effect command that runs async `f` to completion.
 /// On the default synchronous host it blocks the calling thread via `run_async`.
+/// Must not run inside an already-active `core/async` event loop.
 pub fn effect(f : async () -> Unit noraise) -> Cmd {
   custom_cmd(fn(_sched) {
     let _ = run_async(async fn() {
@@ -447,6 +455,7 @@ pub fn effect(f : async () -> Unit noraise) -> Cmd {
 ///|
 /// Creates an immediate effect command that runs async `f` via `run_async`
 /// and enqueues `msg(result)` on the scheduler to run when jobs are drained.
+/// Must not run inside an already-active `core/async` event loop.
 pub fn[A] perform(msg : (A) -> Cmd, f : async () -> A noraise) -> Cmd {
   custom_cmd(fn(sched) {
     let a = run_async(async fn() { f() })
@@ -457,6 +466,7 @@ pub fn[A] perform(msg : (A) -> Cmd, f : async () -> A noraise) -> Cmd {
 ///|
 /// Like `perform`, but captures `f`'s outcome as `Result[A, E]` and passes it
 /// to `msg` (errors do not abort the process).
+/// Must not run inside an already-active `core/async` event loop.
 pub fn[A, E : Error] attempt(msg : (Result[A, E]) -> Cmd, f : async () -> A raise E) -> Cmd {
   custom_cmd(fn(sched) {
     let r : Result[A, E] = run_async(async fn() {

@@ -256,7 +256,7 @@ pub fn reset_runtime() -> Unit {
   g_rt.now_ms = 0
   reset_subs()
   reset_canvas_painters()
-  reset_native_overlays()
+  clear_text_metrics_cache()
 }
 
 ///|
@@ -297,6 +297,9 @@ priv struct StateCell[Model, Msg] {
 ///|
 /// Diffs and (re)loads the subscriptions of a state cell after a model change.
 fn[Model, Msg] handle_subs(cell : StateCell[Model, Msg], model : Model) -> Unit {
+  if cell.emit.val is None {
+    return
+  }
   match cell.subscriptions {
     Some(sub_fn) =>
       match cell.emit.val {
@@ -332,6 +335,16 @@ pub fn[Model : Eq, Msg] create_state(
   update~ : (Model, Msg, Emit[Msg]) -> (Model, Cmd),
   subscriptions? : (Model, Emit[Msg]) -> @sub.Sub,
 ) -> (Val[Model], Emit[Msg]) {
+  let (v, emit, _cell) = create_state_cell(model, update=update, subscriptions?=subscriptions)
+  (v, emit)
+}
+
+///|
+fn[Model : Eq, Msg] create_state_cell(
+  model : Model,
+  update~ : (Model, Msg, Emit[Msg]) -> (Model, Cmd),
+  subscriptions? : (Model, Emit[Msg]) -> @sub.Sub,
+) -> (Val[Model], Emit[Msg], StateCell[Model, Msg]) {
   let emit_ref : Ref[Emit[Msg]?] = Ref(None)
   let cell : StateCell[Model, Msg] = {
     model: Ref(model),
@@ -345,7 +358,18 @@ pub fn[Model : Eq, Msg] create_state(
   })
   emit_ref.val = Some(emit)
   handle_subs(cell, model)
-  (val_new(fn() { cell.model.val }), emit)
+  (val_new(fn() { cell.model.val }), emit, cell)
+}
+
+///|
+/// Unloads all running subscriptions of a cell (removing their global listeners)
+/// and detaches its emitter so queued/delayed messages become no-ops and never
+/// re-load subscriptions. Idempotent.
+fn[Model, Msg] dispose_state_cell(cell : StateCell[Model, Msg]) -> Unit {
+  cell.emit.val = None
+  let running = cell.sub_map.val
+  cell.sub_map.val = Map([])
+  running.each(fn(_key, sub) { (sub.unload)(g_sched) })
 }
 
 ///|

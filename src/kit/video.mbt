@@ -225,19 +225,20 @@ pub fn video_backends() -> String? {
 /// C: `void BK_node_set_video(BKNode * node, BKVideo * v, int fit)`
 ///
 /// Shows `video`'s current frame on a node, fitted by `fit`. The player is
-/// borrowed: `@kit` keeps it alive until the node is freed.
+/// borrowed: `@kit` keeps it alive until it is replaced on this node or the
+/// node is freed.
 pub fn Node::set_video(self : Node, video : Video, fit? : Fit) -> Unit {
   keep_video(@bui.node_addr(self.inner), video)
   @bui.node_set_video(self.inner, video.inner, fit.unwrap_or(Fit::Contain).to_int())
 }
 
 ///|
-let borrowed_videos : Map[UInt64, Array[Video]] = Map([])
+/// Keeps the currently borrowed `Video` of each node alive (keyed by C
+/// `BKNode*` address, one slot per node matching `BKNode.image`).
+let borrowed_videos : Map[UInt64, Video] = Map([])
 
 ///|
 fn keep_video(owner_key : UInt64, v : Video) -> Unit {
-  match borrowed_videos.get(owner_key) {
-    Some(list) => list.push(v)
-    None => borrowed_videos[owner_key] = [v]
-  }
+  borrowed_videos[owner_key] = v
+  let _ = borrowed_images.remove(owner_key)
 }

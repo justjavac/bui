@@ -134,6 +134,27 @@ fn card_shadow() -> @style.Shadow {
   )
 }
 
+fn micro_label_st() -> Style {
+  Style::new().fg(c_muted()).font_size(10.0).bold().letter_spacing(0.8).shrink(0.0)
+}
+
+///|
+fn mono_info_span_st() -> Style {
+  Style::new().fg(c_text2()).font_size(11.0).font_family(MONO_FONT).shrink(0.0)
+}
+
+///|
+fn muted_info_span_st() -> Style {
+  Style::new().fg(c_muted()).font_size(11.0).shrink(0.0)
+}
+
+///|
+fn input_focus_attrs(which : String, emit : @cmd.Emit[Msg]) -> @html.Attrs {
+  @html.Attrs::build()
+    .on_focus(fn(_ev) { emit(Msg::InputFocus(Some(which))) })
+    .on_blur(fn(_ev) { emit(Msg::InputFocus(None)) })
+}
+
 // ---- Buttons ---------------------------------------------------------------
 
 ///|
@@ -466,9 +487,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           value=m.url_input,
           placeholder="Paste http:// or https:// link, press Enter to add (Ctrl+V to paste)",
           on_input=@cmd.Emit(fn(s : String) -> @cmd.Cmd { emit(Msg::UrlInput(s)) }),
-          attrs=@html.Attrs::build()
-            .on_focus(fn(_ev) { emit(Msg::InputFocus(Some("url"))) })
-            .on_blur(fn(_ev) { emit(Msg::InputFocus(None)) })
+          attrs=input_focus_attrs("url", emit)
             .on_key("keydown", @cmd.Emit(fn(k : @common.Keyboard) -> @cmd.Cmd {
               if k.key() == "Enter" || k.key() == "Return" {
                 emit(Msg::UrlKey(k.key()))
@@ -494,7 +513,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
       ]),
       div(style=Style::new().flex_row().align(@style.Align::Center).gap(8.0), [
         span(
-          style=Style::new().fg(c_muted()).font_size(10.0).bold().letter_spacing(0.8).shrink(0.0),
+          style=micro_label_st(),
           "SAVE TO",
         ),
         input(
@@ -502,9 +521,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           input_type=@html.InputType::Text,
           value=m.dir,
           on_input=@cmd.Emit(fn(s : String) -> @cmd.Cmd { emit(Msg::DirInput(s)) }),
-          attrs=@html.Attrs::build()
-            .on_focus(fn(_ev) { emit(Msg::InputFocus(Some("dir"))) })
-            .on_blur(fn(_ev) { emit(Msg::InputFocus(None)) }),
+          attrs=input_focus_attrs("dir", emit),
           style=input_base_st()
             .height(30.0)
             .font_size(11.5)
@@ -514,7 +531,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
             .shrink(1.0),
         ),
         span(
-          style=Style::new().fg(c_muted()).font_size(10.0).bold().letter_spacing(0.8).shrink(0.0).margin(Edge::trbl(0.0, 4.0, 0.0, 4.0)),
+          style=micro_label_st().margin(Edge::trbl(0.0, 4.0, 0.0, 4.0)),
           "LIMIT",
         ),
         input(
@@ -522,9 +539,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           input_type=@html.InputType::Text,
           value=m.limit_text,
           on_input=@cmd.Emit(fn(s : String) -> @cmd.Cmd { emit(Msg::LimitInput(s)) }),
-          attrs=@html.Attrs::build()
-            .on_focus(fn(_ev) { emit(Msg::InputFocus(Some("limit"))) })
-            .on_blur(fn(_ev) { emit(Msg::InputFocus(None)) }),
+          attrs=input_focus_attrs("limit", emit),
           style=input_base_st()
             .height(30.0)
             .font_family(MONO_FONT)
@@ -535,7 +550,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
             .shrink(0.0),
         ),
         span(
-          style=Style::new().fg(c_muted()).font_size(11.0).shrink(0.0),
+          style=muted_info_span_st(),
           "MB/s",
         ),
         btn("btn-open-dir", "Open Folder", emit(Msg::OpenFolder), BtnKind::Neutral),
@@ -624,7 +639,7 @@ fn filter_bar(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
       div(style=Style::new().flex_row().align(@style.Align::Center).gap(6.0).shrink(0.0), [
         btn(
           "btn-pause-all",
-          if active_n > 0 { "Pause All" } else if paused_n > 0 { "Resume All" } else { "Pause All" },
+          if active_n > 0 || paused_n == 0 { "Pause All" } else { "Resume All" },
           emit(Msg::TogglePauseAll),
           BtnKind::Ghost,
           enabled=active_n > 0 || paused_n > 0,
@@ -646,15 +661,14 @@ fn filter_bar(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
 ///|
 fn file_badge_spec(t : TaskItem) -> (String, Color, Color) {
   let name = lower_ascii(t.filename)
-  let parts = name.split(".")
   let mut ext = ""
-  // last segment is extension (split collects array)
-  let arr : Array[String] = []
-  for p in parts {
-    arr.push(p.to_owned())
+  let mut seg_n = 0
+  for p in name.split(".") {
+    ext = p.to_owned()
+    seg_n = seg_n + 1
   }
-  if arr.length() >= 2 {
-    ext = arr[arr.length() - 1]
+  if seg_n < 2 {
+    ext = ""
   }
   if name.has_suffix(".tar.zst") || ext == "zst" || ext == "tar" || ext == "gz" {
     return ("ZST", rgba(129, 140, 248, 0.16), rgb(165, 180, 252))
@@ -737,11 +751,11 @@ fn task_info_spans(
           fmt_speed(t.speed_bps),
         ),
         span(
-          style=Style::new().fg(c_text2()).font_size(11.0).font_family(MONO_FONT).shrink(0.0),
+          style=mono_info_span_st(),
           fmt_bytes(t.downloaded) + " / " + total_str,
         ),
         span(
-          style=Style::new().fg(c_muted()).font_size(11.0).shrink(0.0),
+          style=muted_info_span_st(),
           "ETA " + fmt_eta(t.downloaded, t.total, t.speed_bps),
         ),
       ]
@@ -759,18 +773,18 @@ fn task_info_spans(
     RowStatus::Paused =>
       [
         span(
-          style=Style::new().fg(c_text2()).font_size(11.0).font_family(MONO_FONT).shrink(0.0),
+          style=mono_info_span_st(),
           fmt_bytes(t.downloaded) + " / " + total_str,
         ),
         span(
-          style=Style::new().fg(c_muted()).font_size(11.0).shrink(0.0),
+          style=muted_info_span_st(),
           "Paused  ·  resume keeps partial bytes",
         ),
       ]
     RowStatus::Completed =>
       [
         span(
-          style=Style::new().fg(c_text2()).font_size(11.0).font_family(MONO_FONT).shrink(0.0),
+          style=mono_info_span_st(),
           fmt_bytes(t.downloaded),
         ),
         span(
@@ -791,7 +805,7 @@ fn task_info_spans(
           error_text(t),
         ),
         span(
-          style=Style::new().fg(c_muted()).font_size(11.0).shrink(0.0),
+          style=muted_info_span_st(),
           if t.downloaded > 0.0 {
             "· " + fmt_bytes(t.downloaded) + " partial kept"
           } else {
@@ -969,7 +983,7 @@ fn detail_drawer(t : TaskItem, m : Model) -> @ui.Html {
             meta_cell("HTTP", http_s, c_cyan()),
           ]),
           div(style=Style::new().flex_row().gap(14.0).width_dim(@style.Dim::pct(100.0)), [
-            meta_cell("DIR", m.dir, c_text2()),
+            meta_cell("DIR", t.dir, c_text2()),
             meta_cell("MODE", engine_s, c_text2(), mono=false),
           ]),
         ]),
@@ -1064,7 +1078,7 @@ fn task_card(t : TaskItem, m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           ]),
           div(
             style=Style::new().flex_row().align(@style.Align::Center).gap(8.0).min_width(0.0).grow(1.0),
-            task_info_spans(t, m.dir),
+            task_info_spans(t, t.dir),
           ),
         ],
       ),
@@ -1235,7 +1249,7 @@ fn footer_bar(m : Model) -> @ui.Html {
             .width(6.0)
             .height(6.0)
             .radius(3.0)
-            .bg(if has_active_work(m) { c_cyan() } else { c_mint() })
+            .bg(if has_active_work(m.tasks) { c_cyan() } else { c_mint() })
             .shrink(0.0),
           [@html.nothing],
         ),

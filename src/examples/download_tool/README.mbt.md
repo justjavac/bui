@@ -9,8 +9,8 @@ moon run src/examples/download_tool --target native
 moon run src/examples/download_tool --target native -- --url https://example.com/file.zip --dir downloads --limit-mbps 10
 ```
 
-- Flags: `--url URL` (prefill link), `--dir DIR` (save folder, default `downloads`), `--limit-mbps N` (`0` = unlimited), `--size WxH` (default `1040x780`).
-- Paste a link and press **Enter** (or click **Add Download**); **Ctrl+V** pastes natively.
+- Flags: `--url URL` (prefill link), `--dir DIR` (save folder, default `downloads`), `--limit-mbps N` (per-task limit, `0` = unlimited), `--size WxH` (default `1040x780`).
+- Paste a link and press **Enter** (or click **Add Download**); **Ctrl+V** pastes natively. Same-name links in one folder are auto-suffixed (`file (2).zip`) so downloads never share a `.part` file.
 - Filter tasks with **All / Active / Paused / Done / Failed**, toggle **Pause All / Resume All**, or click **Details** on any card for its speed sparkline and transfer metadata.
 - Press **P** (outside text inputs) to pause/resume all transfers; **Sample Preview** loads four offline demo rows.
 

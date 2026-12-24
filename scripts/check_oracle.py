@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import argparse
 import os
-import subprocess
 import sys
+import tempfile
+
+from proc_utils import configure_stdio, find_moon_exe, run_guarded
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "_analysis")
@@ -34,17 +36,9 @@ ORACLES = [
 ]
 
 
-def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    print("+ " + " ".join(cmd))
-    r = subprocess.run(
-        cmd,
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        **kw,
-    )
+def run(cmd: list[str], env: dict[str, str] | None = None):
+    print("+ " + " ".join(cmd), flush=True)
+    r = run_guarded(cmd, cwd=ROOT, env=env, capture=True)
     if r.returncode != 0:
         sys.stdout.write(r.stdout or "")
         sys.stderr.write(r.stderr or "")
@@ -52,42 +46,25 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
 
 
 def find_oracle_exe(name: str) -> str | None:
-    exe_name = name + (".exe" if os.name == "nt" else "")
-    direct = os.path.join(ROOT, "build", "oracle", "Release", exe_name)
-    if os.path.isfile(direct):
-        return direct
-    for dp, _dn, fn in os.walk(os.path.join(ROOT, "build", "oracle")):
+    oracle_dir = os.path.join(ROOT, "build", "oracle")
+    names = {name, name + ".exe"}
+    found: list[tuple[float, str]] = []
+    for dp, _dn, fn in os.walk(oracle_dir):
+        if "CMakeFiles" in dp:
+            continue
         for n in fn:
-            if n.lower() == exe_name.lower() and "CMakeFiles" not in dp:
-                return os.path.join(dp, n)
-    return None
+            if n in names or n.lower() in {x.lower() for x in names}:
+                p = os.path.join(dp, n)
+                if os.path.isfile(p):
+                    found.append((os.path.getmtime(p), p))
+    if not found:
+        return None
+    found.sort(key=lambda t: t[0], reverse=True)
+    return found[0][1]
 
 
 def mb_exe_path(name: str) -> str | None:
-    # MoonBit CLI 0.1.20261218 on Linux emits "<name>.exe"; newer builds may use "<name>".
-    names = {name, name + ".exe"}
-    base = os.path.join(ROOT, "_build", "native", "debug")
-    for sub in ("examples", "src/examples"):
-        for n in sorted(names):
-            p = os.path.join(base, "build", sub, name, n)
-            if os.path.isfile(p):
-                return p
-    candidates: list[str] = []
-    for root_dir in (
-        os.path.join(base, "build"),
-        base,
-    ):
-        if not os.path.isdir(root_dir):
-            continue
-        for dp, dn, fn in os.walk(root_dir):
-            dn[:] = [d for d in dn if d not in ("CMakeFiles", "test", "check")]
-            for n in fn:
-                if n in names:
-                    candidates.append(os.path.join(dp, n))
-        if candidates:
-            break
-    candidates.sort(key=len)
-    return candidates[0] if candidates else None
+    return find_moon_exe(name, release=False, pkg_subdir=f"examples/{name}")
 
 
 def normalize_stdout(text: str, out_path: str) -> str:
@@ -120,50 +97,54 @@ def check_one(name: str, oracle_exe: str, no_build: bool) -> bool:
         print("moon build stderr:", (r.stderr or "")[-2000:] if not no_build else "(no-build)")
         return False
 
-    out_oracle = os.path.join(OUT, f"oracle_{name}.ppm")
-    out_mb = os.path.join(OUT, f"moonbit_{name}.ppm")
-    results: list[tuple[str, str, str]] = []
-    for exe, out, args in (
-        (oracle_exe, out_oracle, [out_oracle]),
-        (mb_exe, out_mb, ["--out", out_mb]),
-    ):
-        r = run([exe] + args)
-        if r.returncode != 0:
-            print(
-                f"{name}: {'oracle' if exe == oracle_exe else 'moonbit'} exited with {r.returncode}"
-            )
-            return False
-        results.append((exe, r.stdout, out))
+    os.makedirs(OUT, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="oracle_check_", dir=OUT) as tmp:
+        out_oracle = os.path.join(tmp, f"oracle_{name}.ppm")
+        out_mb = os.path.join(tmp, f"moonbit_{name}.ppm")
+        results: list[tuple[str, str, str]] = []
+        for exe, out, args in (
+            (oracle_exe, out_oracle, [out_oracle]),
+            (mb_exe, out_mb, ["--out", out_mb]),
+        ):
+            r = run([exe] + args)
+            if r.returncode != 0:
+                print(
+                    f"{name}: {'oracle' if exe == oracle_exe else 'moonbit'} exited with {r.returncode}",
+                    flush=True,
+                )
+                return False
+            results.append((exe, r.stdout, out))
 
-    ok = True
-    suffixes = dict(ORACLES).get(name, [""])
-    for suffix in suffixes:
-        pa = results[0][2] + suffix
-        pb = results[1][2] + suffix
-        if not (os.path.isfile(pa) and os.path.isfile(pb)):
-            print(f"{name}: missing output {suffix or '(main)'}: {pa} / {pb}")
-            ok = False
-            continue
-        a = open(pa, "rb").read()
-        b = open(pb, "rb").read()
-        if a == b:
-            print(f"  {name}{suffix}: file IDENTICAL ({len(a)} bytes)")
+        ok = True
+        suffixes = dict(ORACLES).get(name, [""])
+        for suffix in suffixes:
+            pa = results[0][2] + suffix
+            pb = results[1][2] + suffix
+            if not (os.path.isfile(pa) and os.path.isfile(pb)):
+                print(f"{name}: missing output {suffix or '(main)'}: {pa} / {pb}", flush=True)
+                ok = False
+                continue
+            a = open(pa, "rb").read()
+            b = open(pb, "rb").read()
+            if a == b:
+                print(f"  {name}{suffix}: file IDENTICAL ({len(a)} bytes)", flush=True)
+            else:
+                print(
+                    f"  {name}{suffix}: file DIFFERENT ({len(a)} vs {len(b)} bytes) -- {first_diff(a, b)}",
+                    flush=True,
+                )
+                ok = False
+
+        sa = normalize_stdout(results[0][1], out_oracle)
+        sb = normalize_stdout(results[1][1], out_mb)
+        if sa == sb:
+            print(f"  {name}: stdout IDENTICAL ({sa.splitlines()[0] if sa else 'empty'})", flush=True)
         else:
-            print(
-                f"  {name}{suffix}: file DIFFERENT ({len(a)} vs {len(b)} bytes) -- {first_diff(a, b)}"
-            )
+            print(f"  {name}: stdout DIFFERENT", flush=True)
+            print(f"    oracle:  {sa!r}", flush=True)
+            print(f"    moonbit: {sb!r}", flush=True)
             ok = False
-
-    sa = normalize_stdout(results[0][1], out_oracle)
-    sb = normalize_stdout(results[1][1], out_mb)
-    if sa == sb:
-        print(f"  {name}: stdout IDENTICAL ({sa.splitlines()[0] if sa else 'empty'})")
-    else:
-        print(f"  {name}: stdout DIFFERENT")
-        print(f"    oracle:  {sa!r}")
-        print(f"    moonbit: {sb!r}")
-        ok = False
-    return ok
+        return ok
 
 
 def main() -> int:
@@ -185,14 +166,15 @@ def main() -> int:
         print(f"unknown oracle(s): {', '.join(unknown)}")
         return 2
 
+    configure_stdio()
     os.makedirs(OUT, exist_ok=True)
     if not args.no_build and not args.no_cmake:
         from build_kit import cmake_platform_setup
 
         build_dir = os.path.join(ROOT, "build", "oracle")
-        gen_cfg, config, env, _gen_name = cmake_platform_setup(build_dir, "auto")
+        gen_cfg, config, env, gen_name = cmake_platform_setup(build_dir, "auto")
         cfg_cmd = ["cmake", "-S", os.path.join(ROOT, "oracle"), "-B", build_dir] + gen_cfg
-        if os.name != "nt" and not gen_cfg:
+        if os.name != "nt" and not os.path.isfile(os.path.join(build_dir, "CMakeCache.txt")) and "Ninja" in gen_name:
             cfg_cmd += ["-DCMAKE_BUILD_TYPE=Release"]
         if run(cfg_cmd, env=env).returncode != 0:
             return 1

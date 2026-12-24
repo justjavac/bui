@@ -798,15 +798,13 @@ pub fn stagger(s : Stagger, count : Int) -> Array[Double] {
   let b = @bui.Stagger::new()
   b.set_each(s.each)
   b.set_amount(s.amount)
-  b.set_from_str(s.from)
   b.set_from_index(s.from_index)
   b.set_grid_rows(s.grid_rows)
   b.set_grid_cols(s.grid_cols)
-  b.set_axis_str(s.axis)
   b.set_ease(ease_to_bui(s.ease))
   let n = if count < 0 { 0 } else { count }
   let out : FixedArray[Double] = FixedArray::make(if n == 0 { 1 } else { n }, 0.0)
-  @bui.stagger(b, n, out)
+  @bui.stagger_strings(b, s.from, s.axis, n, out)
   let result : Array[Double] = []
   for i = 0; i < n; i = i + 1 {
     result.push(out[i])
@@ -823,11 +821,12 @@ pub fn stagger(s : Stagger, count : Int) -> Array[Double] {
 pub struct Motion {
   priv inner : @bui.Motion
   priv owned : Bool
+  priv extra : Array[@bui.Motion]
 }
 
 ///|
 fn motion_wrap(inner : @bui.Motion, owned : Bool) -> Motion {
-  { inner, owned }
+  { inner, owned, extra: [] }
 }
 
 ///|
@@ -844,21 +843,37 @@ pub fn Motion::is_owned(self : Motion) -> Bool {
 
 ///|
 /// C: `void BK_motion_retain(BKMotion * m)`
+///
+/// Retains one extra reference on this motion, recorded in a separate owned
+/// box so `release()` can drop it independently (works on borrowed handles too)
+/// and GC finalizers release it even if `release()` is never called.
 pub fn Motion::retain(self : Motion) -> Unit {
-  @bui.motion_retain(self.inner)
+  match @bui.motion_retain_new_box(self.inner) {
+    Some(b) => self.extra.push(b)
+    None => ()
+  }
 }
 
 ///|
 /// C: `void BK_motion_release(BKMotion * m)`
 ///
-/// Drops this handle's reference; the motion is freed when no timeline or
-/// other hold keeps it.
+/// Drops one reference held by this handle: an extra reference from `retain`
+/// first, otherwise this handle's base owned reference (`false` when none
+/// remains, e.g. on a borrowed handle with no pending `retain`). The motion is
+/// freed when no timeline or other hold keeps it.
 pub fn Motion::release(self : Motion) -> Bool {
-  if self.owned && self.inner.is_owned() {
-    @bui.motion_release(self.inner)
-    true
-  } else {
-    false
+  match self.extra.pop() {
+    Some(b) => {
+      @bui.motion_release(b)
+      true
+    }
+    None =>
+      if self.owned && self.inner.is_owned() {
+        @bui.motion_release(self.inner)
+        true
+      } else {
+        false
+      }
   }
 }
 
@@ -866,7 +881,7 @@ pub fn Motion::release(self : Motion) -> Bool {
 /// Builds the flat `BKTrack`/values/times/ease arrays for `tween_node`.
 fn build_tracks(
   tracks : Array[Track]
-) -> (FixedArray[@bui.Track], FixedArray[Float], FixedArray[Float], FixedArray[@bui.Ease], FixedArray[Int], FixedArray[Int], Int, Int, Int) {
+) -> (FixedArray[@bui.Track], FixedArray[Float], FixedArray[Float], FixedArray[@bui.Ease], FixedArray[Int], FixedArray[Int], Int, Int, Int, FixedArray[Int]) {
   let n_tracks = tracks.length()
   let mut vcount = 0
   let mut tcount = 0
@@ -874,6 +889,10 @@ fn build_tracks(
     vcount = vcount + tracks[i].values.length()
     tcount = tcount + tracks[i].key_count()
   }
+  // Per-track presence bits (1=eases, 2=current, 4=rel) mirror mbx_tween_node_ex:
+  // compact buffers contain ONLY tracks with the bit set, and cursors advance
+  // by the same lengths the C loop advances for tracks carrying each bit.
+  let tflags : FixedArray[Int] = FixedArray::make(if n_tracks == 0 { 1 } else { n_tracks }, 0)
   let mut ecount = 0
   let mut ccount = 0
   let mut rcount = 0
@@ -883,33 +902,35 @@ fn build_tracks(
   for i = 0; i < n_tracks; i = i + 1 {
     let t = tracks[i]
     let keys = t.key_count()
+    let mut bits = 0
     match t.eases {
-      Some(es) => {
+      Some(es) =>
         if keys > 1 && es.length() == keys - 1 {
-          ecount = ecount + es.length()
+          bits = bits | 1
+          ecount = ecount + (keys - 1)
           has_eases = 1
         }
-      }
       None => ()
     }
     match t.current {
-      Some(cs) => {
-        if cs.length() == keys {
+      Some(cs) =>
+        if keys >= 1 && cs.length() == keys {
+          bits = bits | 2
           ccount = ccount + keys
           has_current = 1
         }
-      }
       None => ()
     }
     match t.rel {
-      Some(rs) => {
-        if rs.length() == keys {
+      Some(rs) =>
+        if keys >= 1 && rs.length() == keys {
+          bits = bits | 4
           rcount = rcount + keys
           has_rel = 1
         }
-      }
       None => ()
     }
+    tflags[i] = bits
   }
   let boxes : Array[@bui.Track] = []
   let values : FixedArray[Float] = FixedArray::make(if vcount == 0 { 1 } else { vcount }, 0.0)
@@ -954,37 +975,39 @@ fn build_tracks(
       }
     }
     tp = tp + keys
-    if has_eases == 1 && keys > 1 {
+    let bits = tflags[i]
+    if (bits & 1) != 0 {
       match t.eases {
-        Some(es) =>
-          if es.length() == keys - 1 {
-            for k = 0; k < keys - 1; k = k + 1 {
-              eases[ep + k] = ease_to_bui(es[k])
-            }
-            ep = ep + keys - 1
+        Some(es) => {
+          for k = 0; k < keys - 1; k = k + 1 {
+            eases[ep + k] = ease_to_bui(es[k])
           }
+          ep = ep + (keys - 1)
+        }
         None => ()
       }
     }
-    match t.current {
-      Some(cs) =>
-        if has_current == 1 && cs.length() == keys {
+    if (bits & 2) != 0 {
+      match t.current {
+        Some(cs) => {
           for k = 0; k < keys; k = k + 1 {
             current[cp + k] = if cs[k] { 1 } else { 0 }
           }
           cp = cp + keys
         }
-      None => ()
+        None => ()
+      }
     }
-    match t.rel {
-      Some(rs) =>
-        if has_rel == 1 && rs.length() == keys {
+    if (bits & 4) != 0 {
+      match t.rel {
+        Some(rs) => {
           for k = 0; k < keys; k = k + 1 {
             rel[rp + k] = rs[k]
           }
           rp = rp + keys
         }
-      None => ()
+        None => ()
+      }
     }
   }
   let track_arr : FixedArray[@bui.Track] = FixedArray::make(
@@ -994,7 +1017,7 @@ fn build_tracks(
   for i = 0; i < n_tracks; i = i + 1 {
     track_arr[i] = boxes[i]
   }
-  (track_arr, values, times, eases, current, rel, has_eases, has_current, has_rel)
+  (track_arr, values, times, eases, current, rel, has_eases, has_current, has_rel, tflags)
 }
 
 ///|
@@ -1021,7 +1044,7 @@ pub fn tween(
       return None
     }
   }
-  let (tb, values, times, eases, current, rel, he, hc, hr) = build_tracks(tracks)
+  let (tb, values, times, eases, current, rel, he, hc, hr, tf) = build_tracks(tracks)
   let mv = vars.unwrap_or(MotionVars::new())
   let mv2 = if on is Some(_) && mv.events == 0 {
     { ..mv, events: 63 }
@@ -1033,7 +1056,7 @@ pub fn tween(
     Some(f) => Some(fn(m : @bui.Motion, ev : Int) { f(motion_wrap(m, false), ev) })
     None => None
   }
-  match @bui.tween_node(node.inner, tb, values, times, eases, current, rel, he, hc, hr, v, cb) {
+  match @bui.tween_node_ex(node.inner, tb, values, times, eases, current, rel, he, hc, hr, v, cb, tf) {
     Some(inner) => Some(motion_wrap(inner, true))
     None => None
   }

@@ -50,6 +50,18 @@ MOONBIT_FFI_EXPORT uint64_t mbx_node_ptr_addr(void *h) {
   return (uint64_t)(uintptr_t)mb_node_ptr(h);
 }
 
+/* Raw C pointer behind a MoonBit Video handle (opaque registry key). */
+MOONBIT_FFI_EXPORT uint64_t mbx_video_ptr_addr(void *h) {
+  return (uint64_t)(uintptr_t)mb_video_ptr(h);
+}
+
+/* Kit class-name guard for C functions that cast `n->ext` without checking `cls`. */
+static int mbx_node_is_kind(BKNode *n, const char *kind) {
+  if (!n) return 0;
+  const char *t = BK_node_type(n);
+  return t && strcmp(t, kind) == 0;
+}
+
 /* Copies a BKCustomEvent / BKRowIcon (borrowed C structs passed to callbacks)
  * into the boxed MoonBit handle the generated getters expect. */
 MOONBIT_FFI_EXPORT void *mbx_custom_event_from_raw(uint64_t raw) {
@@ -176,7 +188,8 @@ static void shim_window_wake_cb(void) {
 
 static int shim_custom_event(void *d, BKNode *node, const BKCustomEvent *e) {
   if (!g_custom_event) return 0;
-  void *ev = mb_CustomEvent_val(e);
+  void *ev = mbx_custom_event_from_raw((uint64_t)(uintptr_t)e);
+  if (!ev) return 0;
   return g_custom_event((uint64_t)(uintptr_t)d, (uint64_t)(uintptr_t)node, (uint64_t)(uintptr_t)ev);
 }
 static void shim_custom_frame(void *d, BKNode *node) { if (g_custom_frame) g_custom_frame((uint64_t)(uintptr_t)d, (uint64_t)(uintptr_t)node); }
@@ -193,7 +206,8 @@ static void shim_shell_emit(void *d, BKTray *tray, int kind, void *ref, double a
 }
 static void shim_row_icon(void *user, const BKRowIcon *mark) {
   if (!g_row_icon) return;
-  void *box = mb_RowIcon_val(mark);
+  void *box = mbx_row_icon_from_raw((uint64_t)(uintptr_t)mark);
+  if (!box) return;
   g_row_icon((uint64_t)(uintptr_t)user, (uint64_t)(uintptr_t)box);
 }
 static void shim_video_listener(BKVideo *v, int state, void *data) {
@@ -271,7 +285,7 @@ MOONBIT_FFI_EXPORT int32_t mbx_custom_set(void *h_node, uint64_t token, int32_t 
 
 MOONBIT_FFI_EXPORT void mbx_tree_set_row_icon(void *h_tree, uint64_t token) {
   BKNode *tree = mb_node_ptr(h_tree);
-  if (!tree) return;
+  if (!mbx_node_is_kind(tree, "tree")) return;
   if (token == 0) {
     BK_tree_set_row_icon(tree, NULL, NULL);
   } else {
@@ -333,7 +347,7 @@ MOONBIT_FFI_EXPORT void mbx_focus_node(void *h_ctx, uint64_t node_box) {
 
 MOONBIT_FFI_EXPORT void mbx_tree_select(void *h_tree, uint64_t item_box) {
   BKNode *tree = mb_node_ptr(h_tree);
-  if (!tree) return;
+  if (!mbx_node_is_kind(tree, "tree")) return;
   void *h_item = (void *)(uintptr_t)item_box;
   BK_tree_select(tree, h_item ? (BKTreeItem *)mb_treeitem_ptr(h_item) : NULL);
 }
@@ -456,7 +470,7 @@ MOONBIT_FFI_EXPORT void mbx_link_fields(void **handles) {
 
 MOONBIT_FFI_EXPORT void mbx_tree_set_roots(void *h_tree, void **handles) {
   BKNode *tree = mb_node_ptr(h_tree);
-  if (!tree) return;
+  if (!mbx_node_is_kind(tree, "tree")) return;
   int32_t n = handles ? (int32_t)Moonbit_array_length(handles) : 0;
   BKTreeItem **arr = NULL;
   if (n > 0) {
@@ -551,13 +565,25 @@ MOONBIT_FFI_EXPORT void mbx_file_dialog_free_paths(void **paths) {
 
 /* BUI_raster_image with the pixels in a MoonBit Bytes buffer (premultiplied
  * 0xAARRGGBB, rows top-down, stride width). use_src selects a source rect. */
+/* Source byte length needed for a full `iw` x `ih` pixel buffer in `format`
+ * (0 when dimensions are invalid or so large products could overflow). */
+static int64_t mbx_pixmap_byte_size(int32_t iw, int32_t ih, int32_t format) {
+  if (iw <= 0 || ih <= 0 || iw > 100000000 || ih > 100000000) return 0;
+  int64_t area = (int64_t)iw * (int64_t)ih;
+  if (format == BUI_PIXMAP_NV12_BT601 || format == BUI_PIXMAP_NV12_BT709) {
+    return (area * 3 + 1) / 2;
+  }
+  return area * 4;
+}
+
 MOONBIT_FFI_EXPORT void mbx_raster_image_pixels(void *h, float x, float y, float w, float hh,
                                                 moonbit_bytes_t px, int32_t iw, int32_t ih,
                                                 int32_t format, int32_t use_src, float sx,
                                                 float sy, float sw, float sh, uint64_t key,
                                                 uint64_t stream, float alpha, int32_t flags) {
   BuiRaster *r = mb_raster_ptr(h);
-  if (!r || !px || iw <= 0 || ih <= 0) return;
+  int64_t need_bytes = mbx_pixmap_byte_size(iw, ih, format);
+  if (!r || !px || need_bytes <= 0 || (int64_t)Moonbit_array_length(px) < need_bytes) return;
   BuiPixmap img;
   memset(&img, 0, sizeof(img));
   img.px = (const uint32_t *)(const void *)px;
@@ -579,6 +605,11 @@ MOONBIT_FFI_EXPORT void mbx_raster_mesh_arrays(void *h, float *xyuv, int32_t n_v
                                                float ox, float oy) {
   BuiRaster *r = mb_raster_ptr(h);
   if (!r || !xyuv || !cols || !idx || n_vtx <= 0 || n_idx <= 0) return;
+  if ((int64_t)n_vtx * 4 > (int64_t)Moonbit_array_length(xyuv) ||
+      (int64_t)n_vtx > (int64_t)Moonbit_array_length(cols) ||
+      (int64_t)n_idx > (int64_t)Moonbit_array_length(idx)) {
+    return;
+  }
   BuiMeshVertex *v = (BuiMeshVertex *)malloc(sizeof(BuiMeshVertex) * (size_t)n_vtx);
   if (!v) return;
   for (int i = 0; i < n_vtx; i++) {
@@ -598,9 +629,11 @@ MOONBIT_FFI_EXPORT void mbx_raster_mesh_arrays(void *h, float *xyuv, int32_t n_v
 MOONBIT_FFI_EXPORT int32_t mbx_pixmap_read_rgba(moonbit_bytes_t px, int32_t iw, int32_t ih,
                                                 int32_t format, int32_t y0, int32_t rows,
                                                 moonbit_bytes_t out, int32_t cap) {
-  if (!px || iw <= 0 || ih <= 0 || rows <= 0 || y0 < 0 || y0 + rows > ih || !out) return 0;
+  int64_t need_src = mbx_pixmap_byte_size(iw, ih, format);
+  if (!px || !out || need_src <= 0 || rows <= 0 || y0 < 0 || (int64_t)y0 + (int64_t)rows > ih) return 0;
   int64_t need = (int64_t)iw * (int64_t)rows * 4;
-  if ((int64_t)cap < need) return 0;
+  if ((int64_t)Moonbit_array_length(px) < need_src) return 0;
+  if ((int64_t)cap < need || (int64_t)Moonbit_array_length(out) < need) return 0;
   BuiPixmap img;
   memset(&img, 0, sizeof(img));
   img.px = (const uint32_t *)(const void *)px;
@@ -620,6 +653,10 @@ MOONBIT_FFI_EXPORT void mbx_raster_widget_opts(void *h, float x, float y, float 
                                                float *emboss) {
   BuiRaster *r = mb_raster_ptr(h);
   if (!r) return;
+  if ((have & 1) && (!inner_top || Moonbit_array_length(inner_top) < 4)) return;
+  if ((have & 2) && (!inner_bottom || Moonbit_array_length(inner_bottom) < 4)) return;
+  if ((have & 4) && (!outline || Moonbit_array_length(outline) < 4)) return;
+  if ((have & 8) && (!emboss || Moonbit_array_length(emboss) < 4)) return;
   BUI_raster_widget(r, x, y, w, hh, radius, (int)corners, (have & 1) ? inner_top : NULL,
                     (have & 2) ? inner_bottom : NULL, (have & 4) ? outline : NULL, outline_width,
                     (have & 8) ? emboss : NULL);
@@ -661,7 +698,15 @@ MOONBIT_FFI_EXPORT void mbx_canvas_apply(void *h_canvas, int32_t mode, int32_t i
                                          int32_t n_eff_floats) {
   BKNode *canvas = mb_node_ptr(h_canvas);
   BKCanvasItem *tmpl = mb_CanvasItem_ptr(h_item);
-  if (!canvas || !tmpl) return;
+  if (!canvas || !tmpl || !mbx_node_is_kind(canvas, "canvas")) return;
+  if (ncoords < 0 || (coords && ncoords > Moonbit_array_length(coords))) return;
+  if (n_eff_in < 0 || (eff_in && n_eff_in > Moonbit_array_length(eff_in))) return;
+  if (n_eff_floats < 0 || (eff_floats && n_eff_floats > Moonbit_array_length(eff_floats))) return;
+  if (has_rgba) {
+    int64_t px_need = (iw > 0 && ih > 0 && iw <= 100000000 && ih <= 100000000)
+                        ? (int64_t)iw * (int64_t)ih * 4 : 0;
+    if (!rgba || px_need <= 0 || (int64_t)Moonbit_array_length(rgba) < px_need) return;
+  }
   BKCanvasItem it = *tmpl;
   it.coords = (const float *)coords;
   it.ncoords = (int)ncoords;
@@ -681,8 +726,9 @@ MOONBIT_FFI_EXPORT void mbx_canvas_apply(void *h_canvas, int32_t mode, int32_t i
     int n = n_eff_in > BUI_EFFECT_MAX_INPUTS ? BUI_EFFECT_MAX_INPUTS : (int)n_eff_in;
     for (int i = 0; i < n; i++) it.effect_inputs[i] = eff_in[i];
   }
-  it.effect_floats = (n_eff_floats > 0) ? (const float *)eff_floats : NULL;
-  it.n_effect_floats = (n_eff_floats > 0) ? (int)n_eff_floats : 0;
+  int n_fl = n_eff_floats > BUI_EFFECT_MAX_FLOATS ? BUI_EFFECT_MAX_FLOATS : (int)n_eff_floats;
+  it.effect_floats = (n_fl > 0) ? (const float *)eff_floats : NULL;
+  it.n_effect_floats = n_fl > 0 ? n_fl : 0;
   if (mode == 0) {
     BK_canvas_set_item(canvas, &it);
   } else if (mode == 1) {
@@ -1025,10 +1071,19 @@ MOONBIT_FFI_EXPORT void *mbx_a11y_request_copy(uint64_t raw) {
   return b;
 }
 
+/* For A11yNode/A11yRequest boxes whose slots are always NULL or owned copies
+ * (`mbx_a11y_*_owned_*` boxes), where replacing frees our own prior copy. */
 static void mbx_set_cstr_field(const char **slot, moonbit_string_t s) {
   char *d = mb_str_dup(s);
   free((void *)*slot);
   *slot = d;
+}
+
+/* For shallow struct boxes (`mb_<S>_val`) that may hold borrowed C pointers or
+ * string literals in `slot`: never free the prior pointer. */
+static void mbx_set_cstr_field_keep_old(const char **slot, moonbit_string_t s) {
+  if (!slot) return;
+  *slot = mb_str_dup(s);
 }
 
 static moonbit_string_t mbx_get_cstr_field(const char *s) {
@@ -1070,6 +1125,22 @@ MOONBIT_FFI_EXPORT void *mbx_a11y_node_get_widget(void *h) {
   return mb_node_box(p->widget, 0);
 }
 
+MOONBIT_FFI_EXPORT void *mbx_a11y_node_owned_new(void) {
+  MbA11yNode *b = (MbA11yNode *)moonbit_make_external_object(mbx_a11y_node_owned_finalize, sizeof(MbA11yNode));
+  if (!b) return NULL;
+  b->magic = MB_MAGIC_A11yNode;
+  memset(&b->v, 0, sizeof(b->v));
+  return b;
+}
+
+MOONBIT_FFI_EXPORT void *mbx_a11y_request_owned_new(void) {
+  MbA11yRequest *b = (MbA11yRequest *)moonbit_make_external_object(mbx_a11y_request_owned_finalize, sizeof(MbA11yRequest));
+  if (!b) return NULL;
+  b->magic = MB_MAGIC_A11yRequest;
+  memset(&b->v, 0, sizeof(b->v));
+  return b;
+}
+
 MOONBIT_FFI_EXPORT void mbx_a11y_request_set_text(void *h, moonbit_string_t s) {
   BKA11yRequest *p = mb_A11yRequest_ptr(h);
   if (p) mbx_set_cstr_field(&p->text, s);
@@ -1081,7 +1152,7 @@ MOONBIT_FFI_EXPORT moonbit_string_t mbx_a11y_request_get_text(void *h) {
 
 MOONBIT_FFI_EXPORT void mbx_widget_draw_set_text(void *h, moonbit_string_t s) {
   BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
-  if (p) mbx_set_cstr_field(&p->text, s);
+  if (p) mbx_set_cstr_field_keep_old(&p->text, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_widget_draw_get_text(void *h) {
   BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
@@ -1089,18 +1160,34 @@ MOONBIT_FFI_EXPORT moonbit_string_t mbx_widget_draw_get_text(void *h) {
 }
 MOONBIT_FFI_EXPORT void mbx_widget_draw_set_text2(void *h, moonbit_string_t s) {
   BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
-  if (p) mbx_set_cstr_field(&p->text2, s);
+  if (p) mbx_set_cstr_field_keep_old(&p->text2, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_widget_draw_get_text2(void *h) {
   BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
   return mbx_get_cstr_field(p ? p->text2 : NULL);
 }
 
+/* Stack copy with caller-provided UTF-8 strings, freed deterministically on return. */
+MOONBIT_FFI_EXPORT void mbx_draw_widget_strings(void *h_raster, void *h_wd,
+                                                moonbit_string_t text, moonbit_string_t text2) {
+  BuiRaster *r = mb_raster_ptr(h_raster);
+  BKWidgetDraw *p = mb_WidgetDraw_ptr(h_wd);
+  if (!r || !p) return;
+  BKWidgetDraw tmp = *p;
+  char *t1 = mb_str_dup(text);
+  char *t2 = mb_str_dup(text2);
+  tmp.text = t1;
+  tmp.text2 = t2;
+  BK_draw_widget(r, &tmp);
+  free(t1);
+  free(t2);
+}
+
 /* ---- ImeEvent string fields ------------------------------------------------ */
 
 MOONBIT_FFI_EXPORT void mbx_ime_event_set_result(void *h, moonbit_string_t s) {
   BKImeEvent *p = mb_ImeEvent_ptr(h);
-  if (p) mbx_set_cstr_field(&p->result, s);
+  if (p) mbx_set_cstr_field_keep_old(&p->result, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_ime_event_get_result(void *h) {
   BKImeEvent *p = mb_ImeEvent_ptr(h);
@@ -1108,7 +1195,23 @@ MOONBIT_FFI_EXPORT moonbit_string_t mbx_ime_event_get_result(void *h) {
 }
 MOONBIT_FFI_EXPORT void mbx_ime_event_set_composite(void *h, moonbit_string_t s) {
   BKImeEvent *p = mb_ImeEvent_ptr(h);
-  if (p) mbx_set_cstr_field(&p->composite, s);
+  if (p) mbx_set_cstr_field_keep_old(&p->composite, s);
+}
+
+MOONBIT_FFI_EXPORT int32_t mbx_ime_event_strings(void *h_ctx, int32_t type_, void *h_ev,
+                                                 moonbit_string_t result, moonbit_string_t composite) {
+  BKContext *ctx = mb_context_ptr(h_ctx);
+  BKImeEvent *p = mb_ImeEvent_ptr(h_ev);
+  if (!ctx || !p) return 0;
+  BKImeEvent tmp = *p;
+  char *res = mb_str_dup(result);
+  char *comp = mb_str_dup(composite);
+  tmp.result = res;
+  tmp.composite = comp;
+  int rc = BK_ime_event(ctx, (int)type_, &tmp);
+  free(res);
+  free(comp);
+  return (int32_t)rc;
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_ime_event_get_composite(void *h) {
   BKImeEvent *p = mb_ImeEvent_ptr(h);
@@ -1118,8 +1221,48 @@ MOONBIT_FFI_EXPORT moonbit_string_t mbx_ime_event_get_composite(void *h) {
 /* BUI_texture_create with a nullable RGBA pointer (NULL = transparent). */
 MOONBIT_FFI_EXPORT int32_t mbx_texture_create(int32_t w, int32_t h, moonbit_bytes_t rgba,
                                               int32_t has_rgba, int32_t pitch) {
+  if (w <= 0 || h <= 0 || w > 100000000 || h > 100000000) return 0;
+  if (has_rgba && rgba) {
+    int64_t p = pitch > 0 ? (int64_t)pitch : (int64_t)w * 4;
+    if (p < (int64_t)w * 4 || p > 0x7fffffffLL) return 0;
+    int64_t need = (int64_t)(h - 1) * p + (int64_t)w * 4;
+    if ((int64_t)Moonbit_array_length(rgba) < need) return 0;
+  }
   return (int32_t)BUI_texture_create((int)w, (int)h,
                                      (has_rgba && rgba) ? (const void *)rgba : NULL, (int)pitch);
+}
+
+/* Non-owning raster view: BUI_raster_view into malloc'd view storage wrapped in a
+ * box whose finalizer frees ONLY that storage (never the shared source pixels). */
+static void mbx_raster_view_finalize(void *self) {
+  MbBox *b = (MbBox *)self;
+  if (b && b->ptr) {
+    free(b->ptr);
+    b->ptr = NULL;
+  }
+  if (b) b->owned = 0;
+}
+
+MOONBIT_FFI_EXPORT void *mbx_raster_view_create(void *h_src, int32_t x0, int32_t y0,
+                                               int32_t x1, int32_t y1) {
+  BuiRaster *src = mb_raster_ptr(h_src);
+  if (!src) return NULL;
+  BuiRaster *mem = (BuiRaster *)calloc(1, BUI_raster_view_size());
+  if (!mem) return NULL;
+  BUI_raster_view(src, mem, (int)x0, (int)y0, (int)x1, (int)y1);
+  MbBox *b = (MbBox *)moonbit_make_external_object(mbx_raster_view_finalize, sizeof(MbBox));
+  if (!b) {
+    free(mem);
+    return NULL;
+  }
+  b->magic = MB_MAGIC_Raster;
+  b->ptr = mem;
+  b->owned = 0;
+  return b;
+}
+
+MOONBIT_FFI_EXPORT void mbx_cstr_free(uint64_t p) {
+  if (p) free((void *)(uintptr_t)p);
 }
 
 /* ---- animation callbacks (BK_anim_set_clock / set_wake, BKMotionFn) -------- */
@@ -1135,9 +1278,20 @@ MOONBIT_FFI_EXPORT void mb_register_anim_clock(double (*f)(void)) { g_anim_clock
 MOONBIT_FFI_EXPORT void mb_register_anim_wake(void (*f)(void)) { g_anim_wake = f; }
 
 static void shim_motion_on(BKMotion *m, int event, void *data) {
-  if (!g_motion_on) return;
-  void *box = mb_motion_box(m, 0);
-  g_motion_on((uint64_t)(uintptr_t)data, (uint64_t)(uintptr_t)box, event);
+  if (!g_motion_on || !m) return;
+  /* Pass the raw BKMotion*; the MoonBit trampoline boxes it once via
+     mbx_motion_borrow_raw. Passing a pre-boxed MbBox* double-boxed it and made
+     callback Motion handles wrap an MbBox* as a BKMotion*. */
+  g_motion_on((uint64_t)(uintptr_t)data, (uint64_t)(uintptr_t)m, event);
+}
+
+/* Retains one extra C reference and returns a SEPARATE owned Motion box holding
+ * that reference, so releasing either box never disturbs the other. */
+MOONBIT_FFI_EXPORT void *mbx_motion_retain_new_box(void *h_motion) {
+  BKMotion *m = mb_motion_ptr(h_motion);
+  if (!m) return NULL;
+  BK_motion_retain(m);
+  return mb_motion_box(m, 1);
 }
 static void shim_motion_free(void *data) {
   if (g_motion_free) g_motion_free((uint64_t)(uintptr_t)data);
@@ -1159,10 +1313,15 @@ MOONBIT_FFI_EXPORT void mbx_anim_set_wake(uint64_t token) {
 /* BKMotion * BK_tween(const BKAnimClass *cls, void *obj, const BKTrack *tracks, int ntracks,
  *                     const BKMotionVars *vars) for a kit node, with the track data passed as
  * flat arrays (values, times; optional segment eases and per-key current/rel flags). */
-MOONBIT_FFI_EXPORT void *mbx_tween_node(void *h_node, void **track_handles, float *values,
-                                        float *times, void **ease_handles, int32_t *current,
-                                        int32_t *rel, int32_t has_eases, int32_t has_current,
-                                        int32_t has_rel, void *h_vars, uint64_t token) {
+/* Per-track presence bits in `track_flags` (when non-NULL): bit 1 eases, bit 2 current,
+ * bit 4 rel. Tracks without the bit keep `t->eases`/`current`/`rel` NULL so BK_tween
+ * applies its exact defaults, and flat cursors advance only for present tracks. */
+MOONBIT_FFI_EXPORT void *mbx_tween_node_ex(void *h_node, void **track_handles, float *values,
+                                           float *times, void **ease_handles, int32_t *current,
+                                           int32_t *rel, int32_t has_eases, int32_t has_current,
+                                           int32_t has_rel, void *h_vars, uint64_t token,
+                                           int32_t *track_flags) {
+  int32_t n_track_flags = track_flags ? (int32_t)Moonbit_array_length(track_flags) : 0;
   BKNode *node = mb_node_ptr(h_node);
   BKMotionVars *vars = mb_MotionVars_ptr(h_vars);
   if (!node || !vars || !track_handles) {
@@ -1176,6 +1335,10 @@ MOONBIT_FFI_EXPORT void *mbx_tween_node(void *h_node, void **track_handles, floa
   int32_t n_current = current ? (int32_t)Moonbit_array_length(current) : 0;
   int32_t n_rel = rel ? (int32_t)Moonbit_array_length(rel) : 0;
   if (n_tracks <= 0 || n_tracks > 256 || n_values <= 0 || n_times <= 0) {
+    if (token) shim_motion_free((void *)(uintptr_t)token);
+    return NULL;
+  }
+  if (track_flags && (n_track_flags < n_tracks)) {
     if (token) shim_motion_free((void *)(uintptr_t)token);
     return NULL;
   }
@@ -1214,17 +1377,18 @@ MOONBIT_FFI_EXPORT void *mbx_tween_node(void *h_node, void **track_handles, floa
     t->current = NULL;
     t->rel = NULL;
     t->eases = NULL;
-    if (has_current && cur_buf && cpos + src->nkeys <= n_current) {
+    int32_t tf = track_flags ? track_flags[i] : 7;
+    if (has_current && cur_buf && (tf & 2) && cpos + src->nkeys <= n_current) {
       for (int32_t k = 0; k < src->nkeys; k++) cur_buf[cpos + k] = current[cpos + k] ? 1 : 0;
       t->current = cur_buf + cpos;
       cpos += src->nkeys;
     }
-    if (has_rel && rel_buf && rpos + src->nkeys <= n_rel) {
+    if (has_rel && rel_buf && (tf & 4) && rpos + src->nkeys <= n_rel) {
       for (int32_t k = 0; k < src->nkeys; k++) rel_buf[rpos + k] = (int8_t)rel[rpos + k];
       t->rel = rel_buf + rpos;
       rpos += src->nkeys;
     }
-    if (has_eases && src->nkeys > 1) {
+    if (has_eases && src->nkeys > 1 && (tf & 1)) {
       int32_t segs = src->nkeys - 1;
       if (epos + segs > n_eases) {
         ok = 0;
@@ -1260,6 +1424,15 @@ MOONBIT_FFI_EXPORT void *mbx_tween_node(void *h_node, void **track_handles, floa
   return result;
 }
 
+/* Legacy signature: every track is assumed to supply the selected arrays. */
+MOONBIT_FFI_EXPORT void *mbx_tween_node(void *h_node, void **track_handles, float *values,
+                                        float *times, void **ease_handles, int32_t *current,
+                                        int32_t *rel, int32_t has_eases, int32_t has_current,
+                                        int32_t has_rel, void *h_vars, uint64_t token) {
+  return mbx_tween_node_ex(h_node, track_handles, values, times, ease_handles, current, rel,
+                           has_eases, has_current, has_rel, h_vars, token, NULL);
+}
+
 MOONBIT_FFI_EXPORT void *mbx_timeline(void *h_vars, uint64_t token) {
   BKMotionVars *vars = mb_MotionVars_ptr(h_vars);
   if (!vars) return NULL;
@@ -1287,7 +1460,7 @@ MOONBIT_FFI_EXPORT double mbx_timeline_call(void *h_tl, uint64_t token, moonbit_
 
 MOONBIT_FFI_EXPORT void mbx_stagger_set_from(void *h, moonbit_string_t s) {
   BKStagger *p = mb_Stagger_ptr(h);
-  if (p) mbx_set_cstr_field(&p->from, s);
+  if (p) mbx_set_cstr_field_keep_old(&p->from, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_stagger_get_from(void *h) {
   BKStagger *p = mb_Stagger_ptr(h);
@@ -1295,11 +1468,27 @@ MOONBIT_FFI_EXPORT moonbit_string_t mbx_stagger_get_from(void *h) {
 }
 MOONBIT_FFI_EXPORT void mbx_stagger_set_axis(void *h, moonbit_string_t s) {
   BKStagger *p = mb_Stagger_ptr(h);
-  if (p) mbx_set_cstr_field(&p->axis, s);
+  if (p) mbx_set_cstr_field_keep_old(&p->axis, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_stagger_get_axis(void *h) {
   BKStagger *p = mb_Stagger_ptr(h);
   return mbx_get_cstr_field(p ? p->axis : NULL);
+}
+
+MOONBIT_FFI_EXPORT int32_t mbx_stagger_strings(void *h_st, moonbit_string_t from,
+                                               moonbit_string_t axis, int32_t count, double *out) {
+  BKStagger *p = mb_Stagger_ptr(h_st);
+  if (!p || !out || count < 0 || count > Moonbit_array_length(out)) return 0;
+  if (count == 0) return 1;
+  BKStagger tmp = *p;
+  char *cf = mb_str_dup(from);
+  char *ca = mb_str_dup(axis);
+  tmp.from = cf;
+  tmp.axis = ca;
+  BK_stagger(&tmp, (int)count, out);
+  free(cf);
+  free(ca);
+  return 1;
 }
 
 /* Monotonic wall clock in milliseconds for window-loop pacing and timers. */

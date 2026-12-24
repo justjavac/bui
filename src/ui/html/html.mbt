@@ -5,7 +5,7 @@
 /// Payload delivered to an event handler. The runtime converts kit events to
 /// these values; element constructors wrap typed `Emit[T]` emitters around it.
 pub(all) enum EventData {
-  /// Event carries no payload (e.g. `click`, `focus`).
+  /// Event carries no payload (e.g. `focus`, `blur`); `click` and pointer events carry `MouseData`.
   NoData
   /// Pointer/mouse position payload.
   MouseData(@common.Mouse)
@@ -328,7 +328,9 @@ pub fn Attrs::hidden(self : Attrs, value : Bool) -> Attrs {
 }
 
 ///|
-/// Sets raw inner HTML (bypasses escaping; only for trusted input).
+/// Sets raw inner HTML for `render_to_string` (bypasses escaping; only for
+/// trusted input). Serialization-only: the layout/paint/hit-test runtime does
+/// not parse HTML strings into nodes; use element constructors for UI.
 pub fn Attrs::inner_html(self : Attrs, html : String) -> Attrs {
   { ..self, inner_html: Some(html) }
 }
@@ -552,9 +554,25 @@ pub fn Html::render_to_string(self : Html) -> String {
       if attrs.hidden {
         s += " hidden"
       }
+      let emitted : Map[String, Bool] = Map([])
+      if attrs.id is Some(_) {
+        emitted["id"] = true
+      }
+      if attrs.class_name is Some(_) {
+        emitted["class"] = true
+      }
+      if attrs.title is Some(_) {
+        emitted["title"] = true
+      }
+      if attrs.hidden {
+        emitted["hidden"] = true
+      }
       for i = 0; i < attrs.values.length(); i = i + 1 {
         let (k, v) = attrs.values[i]
-        s += " " + k + "=\"" + escape_attr(v) + "\""
+        if !emitted.contains(k) {
+          emitted[k] = true
+          s += " " + k + "=\"" + escape_attr(v) + "\""
+        }
       }
       s += ">"
       if is_void_tag(tag) {

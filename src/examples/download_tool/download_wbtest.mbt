@@ -497,3 +497,167 @@ test "LoadSamples clears previous real rows and engine slots cleanly" {
   assert_eq(m_s.last_poll_s, -1.0)
   assert_eq(m_s.filter, FilterTab::All)
 }
+
+///|
+test "request URL cleaning and redirect fragment/query resolution" {
+  assert_eq(
+    request_url_clean("https://example.com/pkg/file.zip#section"),
+    "https://example.com/pkg/file.zip",
+  )
+  assert_eq(
+    request_url_clean("http://example.com?x=1#top"),
+    "http://example.com/?x=1",
+  )
+  assert_eq(request_url_clean("http://example.com"), "http://example.com/")
+  assert_eq(
+    resolve_location("http://example.com/a/b?x=1#f", "#frag"),
+    Some("http://example.com/a/b?x=1"),
+  )
+  assert_eq(
+    resolve_location("http://example.com/a/b/c.zip", "next.zip#frag"),
+    Some("http://example.com/a/b/next.zip"),
+  )
+  assert_eq(
+    resolve_location("http://example.com", "?q=2"),
+    Some("http://example.com/?q=2"),
+  )
+  assert_eq(
+    parse_content_range_total("bytes */1048576"),
+    1048576L,
+  )
+  assert_eq(parse_content_range_total("bytes */*"), -1L)
+  assert_eq(parse_content_range_total("bad-header"), -1L)
+}
+
+///|
+test "start_new_url deduplicates same-name downloads per directory" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+  let m0 = { ..init_model(), dir: "dl_a", }
+  let (m1, _) = start_new_url(m0, "https://example.com/a/pkg.zip", "dl_a", dummy)
+  assert_eq(m1.tasks[0].filename, "pkg.zip")
+  assert_eq(m1.tasks[0].dir, "dl_a")
+  let (m2, _) = start_new_url(
+    m1, "https://mirror.example.com/b/pkg.zip", "dl_a", dummy,
+  )
+  assert_eq(m2.tasks[1].filename, "pkg (2).zip")
+  let (m3, _) = start_new_url(
+    m2, "https://other.example.com/pkg.zip", "dl_a", dummy,
+  )
+  assert_eq(m3.tasks[2].filename, "pkg (3).zip")
+  // Different directory keeps original filename; a canceled row frees its name.
+  let (m4, _) = start_new_url(
+    m3, "https://example.com/a/pkg.zip", "dl_b", dummy,
+  )
+  assert_eq(m4.tasks[3].filename, "pkg.zip")
+  let m_canc = {
+    ..m1,
+    tasks: [{ ..m1.tasks[0], status: RowStatus::Canceled }],
+  }
+  let (m5, _) = start_new_url(
+    m_canc, "https://example.com/a/pkg.zip", "dl_a", dummy,
+  )
+  assert_eq(m5.tasks[m5.tasks.length() - 1].filename, "pkg.zip")
+}
+
+///|
+test "pending resume survives stale engine Paused snapshot and retry cap settles" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+  let base_task = {
+    ..make_queued_task(1, 5, "http://localhost/a.bin", "a.bin", dir="dl"),
+    status: RowStatus::Paused,
+    downloaded: 1048576.0,
+    total: 4194304.0,
+  }
+  let m0 = { ..init_model(), tasks: [base_task], last_poll_s: 10.0 }
+  // Resume optimistically marks row Queued; snapshot still reporting engine
+  // Paused/Canceled must not revert it to Paused.
+  let (m_res, _) = update(m0, Msg::Resume(1), dummy)
+  assert_eq(m_res.tasks[0].status, RowStatus::Queued)
+  let snap = [
+    {
+      slot: 5,
+      state: ST_PAUSED,
+      http_status: 200,
+      err_code: 0,
+      win32_err: 0,
+      downloaded: 1048576.0,
+      total: 4194304.0,
+    },
+  ]
+  let m_snap = merge_snapshot(m_res, snap, 10.15)
+  assert_eq(m_snap.tasks[0].status, RowStatus::Queued)
+
+  // Retry exhaustion settles back to Paused instead of stranding in Queued.
+  let (m_capped, _) = update(
+    m_snap,
+    Msg::ResumeAttempt(1, false, MAX_RESUME_ATTEMPTS + 1),
+    dummy,
+  )
+  assert_eq(m_capped.tasks[0].status, RowStatus::Paused)
+  assert_true(m_capped.notice.contains("engine busy"))
+
+  // Within-cap attempt stays Queued; user pause during pending resume wins.
+  let (m_within, _) = update(m_snap, Msg::ResumeAttempt(1, false, 1), dummy)
+  assert_eq(m_within.tasks[0].status, RowStatus::Queued)
+  let (m_user_pause, _) = update(m_snap, Msg::Pause(1), dummy)
+  assert_eq(m_user_pause.tasks[0].status, RowStatus::Paused)
+  let (m_after_stale, _) = update(
+    m_user_pause,
+    Msg::ResumeAttempt(1, false, 1),
+    dummy,
+  )
+  assert_eq(m_after_stale.tasks[0].status, RowStatus::Paused)
+}
+
+///|
+test "task histories and expanded key are pruned when rows disappear" {
+  let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
+  let t1 = {
+    ..make_queued_task(1, 5, "http://localhost/a.bin", "a.bin"),
+    status: RowStatus::Completed,
+  }
+  let m0 = {
+    ..init_model(),
+    tasks: [t1],
+    task_hists: [(1, [1.0, 2.0]), (99, [3.0, 4.0])],
+    expanded_key: Some(99),
+  }
+  // merge_snapshot prunes stale history/expansion entries even without Remove.
+  let m_merged = merge_snapshot(m0, [], 20.0)
+  assert_eq(m_merged.task_hists.length(), 1)
+  assert_eq(m_merged.task_hists[0].0, 1)
+  assert_true(m_merged.expanded_key is None)
+
+  // Remove and ClearCompleted prune histories immediately.
+  let (m_rm, _) = update(m_merged, Msg::Remove(1), dummy)
+  assert_eq(m_rm.tasks.length(), 0)
+  assert_eq(m_rm.task_hists.length(), 0)
+  let m_exp1 = { ..m_merged, expanded_key: Some(1) }
+  let (m_clear, _) = update(m_exp1, Msg::ClearCompleted, dummy)
+  assert_eq(m_clear.tasks.length(), 0)
+  assert_eq(m_clear.task_hists.length(), 0)
+  assert_true(m_clear.expanded_key is None)
+}
+
+///|
+test "detail drawer DIR shows task directory not live dir-input edits" {
+  @ui.reset_runtime()
+  let app = @ui.elmish(model=init_model(), view~, update~, subscriptions~)
+  let s = app.mount_headless(width=1040, height=780)
+  dl_click_id(s, "btn-samples")
+  // Completed sample (key 3) shows 'Saved to' line and drawer DIR value.
+  dl_click_id(s, "dir-input")
+  for c in "zzz_changed_dir" {
+    let ks = c.to_string()
+    let _ = s.key(ks, ks, 0)
+  }
+  s.tick(4)
+  dl_click_id(s, "detail-3")
+  assert_true(s.has_text("DIR"))
+  assert_true(!s.has_text("zzz_changed_dir"))
+  assert_true(s.has_text("Saved to downloads"))
+  s.free()
+  dl_shutdown()
+  @ui.reset_runtime()
+  @kit.text_sync()
+}

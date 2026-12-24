@@ -37,10 +37,10 @@ pub(all) struct CustomClassOps {
   /// still attached (not by `custom_forget` or by re-calling `custom_set`). The
   /// module's registry entry for the node is removed before `free` runs.
   free : ((Node) -> Unit)?
-  /// Natural width in widget units passed to `BKCustomClass.natural_w`
-  /// (`0` selects the kit default: `8` widget units).
+  /// Natural width in pixels passed to `BKCustomClass.natural_w` (`<= 0` selects
+  /// the kit default: `8` widget units).
   natural_w : Int
-  /// Natural height in widget units passed to `BKCustomClass.natural_h` (`0`
+  /// Natural height in pixels passed to `BKCustomClass.natural_h` (`<= 0`
   /// selects the kit default: `8` widget units).
   natural_h : Int
 }
@@ -153,16 +153,24 @@ fn custom_ensure_tramps() -> Unit {
 ///
 /// Attaches custom draw/event callbacks to a `"custom"` node (`natural_w` and
 /// `natural_h` are copied into the C class). Returns `1` on success, `0` when
-/// `node` is not a custom node (the registry entry is still inserted before the
-/// C call, so call `custom_forget` on failure to drop it if needed). Callbacks
-/// are stored in a module registry keyed by `node`'s handle identity; re-calling
+/// `node` is not a custom node or null (failed calls clean up their registry
+/// entry immediately). Callbacks are keyed in a module registry by `node`'s C
+/// `BKNode*` address, so different MoonBit wrappers around the same C node share
+/// one entry and `custom_forget` / `free` clean it up reliably; re-calling
 /// `custom_set` on the same node overwrites the previous entry without running
 /// its `free` callback.
 pub fn custom_set(node : Node, ops : CustomClassOps) -> Int {
   custom_ensure_tramps()
-  let token = node_handle_id(node)
+  let token = node_addr(node)
+  if token == 0UL {
+    return 0
+  }
   custom_registry[token] = ops
-  mbx_custom_set_ffi(node, token, ops.natural_w, ops.natural_h)
+  let rc = mbx_custom_set_ffi(node, token, ops.natural_w, ops.natural_h)
+  if rc == 0 {
+    custom_registry.remove(token)
+  }
+  rc
 }
 
 ///|
@@ -171,8 +179,10 @@ pub fn custom_set(node : Node, ops : CustomClassOps) -> Int {
 /// invoking `ops.free` (`free` only runs on node destruction while still
 /// attached). Safe to call even if `custom_set` failed.
 pub fn custom_forget(node : Node) -> Unit {
-  let token = node_handle_id(node)
-  custom_registry.remove(token)
+  let token = node_addr(node)
+  if token != 0UL {
+    custom_registry.remove(token)
+  }
   let _ = mbx_custom_set_ffi(node, 0UL, 0, 0)
 }
 

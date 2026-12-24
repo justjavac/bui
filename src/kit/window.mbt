@@ -355,7 +355,7 @@ pub fn run_event_loop() -> Unit {
 ///|
 /// C: `int BK_window_pump(void)`
 ///
-/// Pumps pending events once; returns how many were handled.
+/// Pumps pending messages once; returns the number of currently open windows.
 pub fn pump() -> Int {
   @bui.window_pump()
 }
@@ -377,8 +377,11 @@ pub fn set_stop_check(cb : (() -> Bool)?) -> Unit {
 ///|
 /// C: `int BK_window_wake_init(void (*cb)(void))`
 ///
-/// Installs the wake-up initialiser the message loop calls on platforms
-/// that need one; returns the platform value.
+/// Installs (`Some(cb)`) or removes (`None`) the cross-thread wake callback:
+/// after `BK_window_wake()` is called from another thread, the message loop
+/// invokes `cb` on the loop thread soon (calls are coalesced, also during modal
+/// move/resize loops). C stores `cb` as `void (*)(void)`, so `cb`'s `Int` return
+/// value is ignored. Returns C `BK_window_wake_init`'s platform status value.
 pub fn wake_init(cb : (() -> Int)?) -> Int {
   @bui.window_wake_init(cb.map(fn(f) { fn() -> Int { f() } }))
 }

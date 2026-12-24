@@ -83,8 +83,8 @@ pub fn raster_image_pixels(
   flags : Int
 ) -> Unit {
   let (use_src, sx, sy, sw, sh) = match src {
-    Some(s) => (1, s[0], s[1], s[2], s[3])
-    None => (0, 0.0, 0.0, 0.0, 0.0)
+    Some(s) if s.length() >= 4 => (1, s[0], s[1], s[2], s[3])
+    _ => (0, 0.0, 0.0, 0.0, 0.0)
   }
   mbx_raster_image_pixels_ffi(
     r, x, y, w, h, px, iw, ih, format, use_src, sx, sy, sw, sh, key, stream, alpha, flags,
@@ -137,8 +137,8 @@ pub fn raster_mesh_arrays(
   oy : Float
 ) -> Unit {
   let (use_clip, cx0, cy0, cx1, cy1) = match clip {
-    Some(c) => (1, c[0], c[1], c[2], c[3])
-    None => (0, 0.0, 0.0, 0.0, 0.0)
+    Some(c) if c.length() >= 4 => (1, c[0], c[1], c[2], c[3])
+    _ => (0, 0.0, 0.0, 0.0, 0.0)
   }
   mbx_raster_mesh_arrays_ffi(
     r, xyuv, n_vtx, cols, idx, n_idx, flags, tex, use_clip, cx0, cy0, cx1, cy1, ox, oy,
@@ -182,9 +182,10 @@ extern "c" fn mbx_raster_widget_opts_ffi(
 /// Rows `y0` up to (not including) `y0 + rows` of `px` (`iw` x `ih` pixels in
 /// `format`, a `BUI_PIXMAP_*` value) converted/copied to premultiplied
 /// `0xAARRGGBB` (`iw * rows * 4` bytes), or `None` for bad arguments
-/// (`iw <= 0`, `ih <= 0`, `rows <= 0`, `y0 < 0` or `y0 + rows > ih`) or a short
-/// C write. NV12 input is converted the way drawing converts it. `px` is
-/// borrowed only for the duration of the call.
+/// (`iw <= 0`, `ih <= 0`, `rows <= 0`, `y0 < 0`, `y0 + rows > ih` (computed
+/// overflow-safely), or a `px` buffer shorter than a full `iw` x `ih` frame)
+/// or a short C write. NV12 input is converted the way drawing converts it.
+/// `px` is borrowed only for the duration of the call.
 pub fn pixmap_read_rgba(
   px : Bytes,
   iw : Int,
@@ -193,16 +194,49 @@ pub fn pixmap_read_rgba(
   y0 : Int,
   rows : Int
 ) -> Bytes? {
-  if iw <= 0 || ih <= 0 || rows <= 0 || y0 < 0 || y0 + rows > ih {
+  if iw <= 0 || ih <= 0 || rows <= 0 || y0 < 0 ||
+    iw > 100000000 || ih > 100000000 ||
+    y0.to_int64() + rows.to_int64() > ih.to_int64() {
     return None
   }
-  let need = iw * rows * 4
+  let need64 = iw.to_int64() * rows.to_int64() * 4L
+  if need64 > 2147483647L {
+    return None
+  }
+  let need = need64.to_int()
   let out = Bytes::make(need, b'\x00')
   if mbx_pixmap_read_rgba_ffi(px, iw, ih, format, y0, rows, out, need) == need {
     Some(out)
   } else {
     None
   }
+}
+
+///|
+#borrow(src)
+extern "c" fn mbx_raster_view_create_ffi(
+  src : Raster,
+  x0 : Int,
+  y0 : Int,
+  x1 : Int,
+  y1 : Int
+) -> Raster = "mbx_raster_view_create"
+
+///|
+/// Allocates non-owning view storage (`BUI_raster_view_size()` bytes), calls
+/// `BUI_raster_view(src, view, x0, y0, x1, y1)` and returns a handle box whose
+/// GC finalizer frees only the view struct storage (never `src`'s pixels or
+/// sub-buffers). The returned handle has `is_owned() == false`; drawing into
+/// it draws into the view rectangle of `src`. `None` on allocation failure or
+/// null `src`.
+pub fn raster_view_create(
+  src : Raster,
+  x0 : Int,
+  y0 : Int,
+  x1 : Int,
+  y1 : Int
+) -> Raster? {
+  raster_opt(mbx_raster_view_create_ffi(src, x0, y0, x1, y1))
 }
 
 ///|

@@ -31,7 +31,7 @@ Other hard rules:
 
 | Output(s) | Edit this | Regenerate | Read-only check |
 |---|---|---|---|
-| `src/wrapper_gen.c`, `ffi_gen.mbt`, `bindings_gen.mbt`, `structs_gen.mbt`, `constants_gen.mbt` | `scripts/gen_bindings.py` (+ `api_spec.json` / `structs_spec.json`; `extract_structs.py` refreshes `structs_spec.json`) | `python -B scripts/gen_bindings.py` | `python -B scripts/gen_bindings.py --check` |
+| `src/wrapper_gen.c`, `ffi_gen.mbt`, `bindings_gen.mbt`, `structs_gen.mbt`, `constants_gen.mbt` | `scripts/gen_bindings.py` (+ `api_spec.json` / `structs_spec.json`; `extract_structs.py` refreshes `structs_spec.json`) | `python -B scripts/gen_bindings.py` | `python -B scripts/gen_bindings.py --check` (`python -B scripts/extract_structs.py --check` for `structs_spec.json`) |
 | `src/ui/html/elements_gen.mbt`, `attrs_gen.mbt` | `scripts/gen_html.py` (from `scripts/rabbita_html.mbti`) | `python -B scripts/gen_html.py` | `python -B scripts/gen_html.py --check` |
 | `src/ui/val_gen.mbt` | `scripts/gen_val.py` | `python -B scripts/gen_val.py` | Re-run generator and verify `git diff` unchanged (byte-identical) |
 | `docs/kit-coverage.md` | `scripts/check_kit_coverage.py` | `python -B scripts/check_kit_coverage.py --write` | `... --check` |
