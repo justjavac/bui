@@ -1,0 +1,24 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/ui/async_window"
+
+import {
+  "justjavac/bui/ui",
+  "justjavac/bui/ui/style",
+  "moonbitlang/core/async",
+}
+
+// Values
+pub async fn run_window(@ui.App, title? : String, width? : Int32, height? : Int32, theme? : @style.Theme, on_start? : (@async.TaskGroup) -> Unit, on_close? : () -> Unit) -> Unit
+
+// Errors
+
+// Types and methods
+type WindowEventLoop
+pub fn WindowEventLoop::attach_host(Self, @ui.WindowHost) -> Unit
+pub fn WindowEventLoop::new() -> Self
+pub fn WindowEventLoop::poll(Self, timeout? : Int32) -> Unit
+pub fn WindowEventLoop::terminate(Self) -> Unit
+
+// Type aliases
+
+// Traits

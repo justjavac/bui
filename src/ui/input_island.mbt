@@ -1590,6 +1590,36 @@ pub fn Session::native_input_count(self : Session) -> Int32 {
 }
 
 ///|
+/// Whether a text-like native control (`text`, `search`, `password`, `number`,
+/// `textarea`) currently holds the native input island's real keyboard focus.
+///
+/// Unlike tracking `focused` from `on_focus`/`on_blur` or reading the DOM
+/// `focus_path` (which can linger after Return/submit), this queries
+/// `IslandHost::focused()` directly, so imperative handlers and headless tests
+/// can decide reliably whether single-letter shortcuts should be suppressed.
+///
+/// ```mbt nocheck
+/// session.click_id("url-input")
+/// assert_true(session.text_input_focused())
+/// session.click_id("btn-add")
+/// assert_false(session.text_input_focused())
+/// ```
+pub fn Session::text_input_focused(self : Session) -> Bool {
+  match self.island.val {
+    Some(st) =>
+      match st.host.focused() {
+        Some(key) =>
+          match st.controls.get(key) {
+            Some(c) => is_text_like(c.kind)
+            None => false
+          }
+        None => false
+      }
+    None => false
+  }
+}
+
+///|
 /// The current value/text of the native control mapped to element `id`.
 pub fn Session::native_input_text(self : Session, id : String) -> String? {
   match self.island.val {

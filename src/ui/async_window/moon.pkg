@@ -1,0 +1,19 @@
+import {
+  "justjavac/bui/ui" @ui,
+  "justjavac/bui/kit" @kit,
+  "justjavac/bui/ui/style" @style,
+  "moonbitlang/core/async" @async,
+  "moonbitlang/core/async/external_loop_integration" @external_loop,
+}
+
+pkgtype(kind: "library")
+
+// BEGIN gen-link-config
+options(
+  link: {
+    "native": {
+      "cc-link-flags": "build/kit-full/kit/Release/bui_kit.lib build/kit-full/api/Release/bui_api.lib build/kit-full/gpu/Release/bui_gpu.lib build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
+    },
+  },
+)
+// END gen-link-config

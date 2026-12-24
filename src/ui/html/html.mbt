@@ -152,6 +152,27 @@ pub fn Attrs::stop_propagation(self : Attrs, stop? : Bool) -> Attrs {
 }
 
 ///|
+/// Stops plain single-character `keydown` events (letters, digits, space and
+/// punctuation without `Ctrl`/`Alt`/`Meta`) from bubbling past this element to
+/// ancestor handlers, after this element's own `keydown` handlers run.
+///
+/// Put this on `<input>` / `<textarea>` elements so typing does not trigger
+/// single-letter global shortcuts on a root container, without maintaining
+/// `focused_input` state or `on_focus`/`on_blur` mirrors. `Enter`, `Escape`,
+/// `Tab`, arrow keys, modified chords and non-keydown events (such as native
+/// `input`/`change` or clicks) still bubble normally.
+///
+/// ```mbt nocheck
+/// @html.input(
+///   id="url",
+///   attrs=@html.Attrs::build().stop_plain_keydown(),
+/// )
+/// ```
+pub fn Attrs::stop_plain_keydown(self : Attrs, stop? : Bool) -> Attrs {
+  self.set_bool("stop_plain_keydown", stop.unwrap_or(true))
+}
+
+///|
 /// Sets string attribute `key` to the decimal string of `value`.
 pub fn Attrs::set_int(self : Attrs, key : String, value : Int) -> Attrs {
   self.set_str(key, value.to_string())

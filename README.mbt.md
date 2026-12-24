@@ -5,6 +5,7 @@
 - **`@ui`** (`justjavac/bui/ui`): high-level TEA (`model`/`Msg`/`update`/`view`) with typed `@style` and `@html` builders. Use it for most apps.
 - **`@kit`** (`justjavac/bui/kit`): shallow wrappers (`Node`, `Context`, `Window`, `Raster`) used directly without TEA.
 - **`@bui`** (`justjavac/bui`): 1:1 C bindings. **`@ext`** (`justjavac/bui/ext`) adds native widget islands, shaders and shell features.
+- **`@async_window`** (`justjavac/bui/ui/async_window`): hosts `@ui` windows inside `moonbitlang/core/async` coroutines via `run_window` for apps with async network/file IO.
 
 Native executables and tests must link the C kit libraries in `moon.pkg` (`cc-link-flags`); see [README.md](README.md) for generating flags.
 

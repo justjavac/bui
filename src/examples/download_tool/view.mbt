@@ -149,10 +149,10 @@ fn muted_info_span_st() -> Style {
 }
 
 ///|
-fn input_focus_attrs(which : String, emit : @cmd.Emit[Msg]) -> @html.Attrs {
-  @html.Attrs::build()
-    .on_focus(fn(_ev) { emit(Msg::InputFocus(Some(which))) })
-    .on_blur(fn(_ev) { emit(Msg::InputFocus(None)) })
+/// Text inputs keep plain character `keydown` from bubbling into root hotkeys
+/// while Enter and other non-plain keys continue to bubble normally.
+fn text_input_attrs() -> @html.Attrs {
+  @html.Attrs::build().stop_plain_keydown()
 }
 
 // ---- Buttons ---------------------------------------------------------------
@@ -487,7 +487,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           value=m.url_input,
           placeholder="Paste http:// or https:// link, press Enter to add (Ctrl+V to paste)",
           on_input=@cmd.Emit(fn(s : String) -> @cmd.Cmd { emit(Msg::UrlInput(s)) }),
-          attrs=input_focus_attrs("url", emit)
+          attrs=text_input_attrs()
             .on_key("keydown", @cmd.Emit(fn(k : @common.Keyboard) -> @cmd.Cmd {
               if k.key() == "Enter" || k.key() == "Return" {
                 emit(Msg::UrlKey(k.key()))
@@ -521,7 +521,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           input_type=@html.InputType::Text,
           value=m.dir,
           on_input=@cmd.Emit(fn(s : String) -> @cmd.Cmd { emit(Msg::DirInput(s)) }),
-          attrs=input_focus_attrs("dir", emit),
+          attrs=text_input_attrs(),
           style=input_base_st()
             .height(30.0)
             .font_size(11.5)
@@ -539,7 +539,7 @@ fn capture_card(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
           input_type=@html.InputType::Text,
           value=m.limit_text,
           on_input=@cmd.Emit(fn(s : String) -> @cmd.Cmd { emit(Msg::LimitInput(s)) }),
-          attrs=input_focus_attrs("limit", emit),
+          attrs=text_input_attrs(),
           style=input_base_st()
             .height(30.0)
             .font_family(MONO_FONT)
@@ -929,8 +929,8 @@ fn meta_cell(label : String, value : String, value_c : Color, mono? : Bool) -> @
 }
 
 ///|
-fn detail_drawer(t : TaskItem, m : Model) -> @ui.Html {
-  let h0 = hist_for(m.task_hists, t.key)
+fn detail_drawer(t : TaskItem) -> @ui.Html {
+  let h0 = t.speed_hist
   let hist = if h0.is_empty() { synth_hist(t.speed_bps, t.key.to_double()) } else { h0 }
   let http_s = if t.http_status > 0 { t.http_status.to_string() } else { "n/a" }
   let engine_s = if t.simulated {
@@ -1090,7 +1090,7 @@ fn task_card(t : TaskItem, m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
   )
   let children : Array[@ui.Html] = [main_row]
   if expanded {
-    children.push(detail_drawer(t, m))
+    children.push(detail_drawer(t))
   }
   div(
     id="task-" + t.key.to_string(),
@@ -1294,11 +1294,7 @@ fn view(m : Model, emit : @cmd.Emit[Msg]) -> @ui.Html {
       .border_box()
       .overflow(@style.Overflow::Hidden),
     on_keydown=@cmd.Emit(fn(k : @common.Keyboard) -> @cmd.Cmd {
-      if (k.key() == "p" || k.key() == "P") &&
-        !k.ctrl_key() &&
-        !k.alt_key() &&
-        !k.meta_key() &&
-        !k.repeat() {
+      if @ui.is_plain_shortcut(k, "p") || @ui.is_plain_shortcut(k, "P") {
         emit(Msg::HotKey(k.key()))
       } else {
         @cmd.none

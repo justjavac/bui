@@ -12,6 +12,8 @@ metadata:
 
 `@ui` headless sessions mount the real layout, paint and input pipeline into an offscreen `Raster` — no window, no display server, no DOM. `@kit` apps can render a `Context` directly into `@kit.Raster` (`bui-kit-ffi`).
 
+For the snippets below, import `"justjavac/bui/ui" @ui`, `"justjavac/bui/ui/html" @html` and `"justjavac/bui/ui/cmd" @cmd` in the test package's `moon.pkg` (plus `"justjavac/bui/kit" @kit` where `@kit.text_sync()` is called).
+
 Tests need `cc-link-flags` in the test package's `moon.pkg` `link.native` section (same flags as executables — `python <BUI>/scripts/gen_link_config.py --print-flags` for external apps, or `python -B scripts/gen_link_config.py --write` inside the `bui` repo). Always pass `--target native`.
 
 ## 1. Test file naming: `*_test.mbt` vs `*_wbtest.mbt` (first pitfall to avoid)
@@ -23,6 +25,8 @@ MoonBit file suffixes decide package visibility:
 
 For `pkgtype(kind: "executable")` (`main`) packages, prefer `*_wbtest.mbt` for whitebox tests, or expose `pub fn my_app() -> @ui.App` and use blackbox `*_test.mbt` (MoonBit warns `Main package ... uses blackbox-only test inputs` when a main package has `.mbt.md` or blackbox test inputs — `*_wbtest.mbt` avoids that warning). Also `moon test` counts `README.mbt.md` blocks fenced with ```` ```mbt check ```` as tests — use ```` ```mbt nocheck ```` for untested illustrative blocks.
 
+**Never name regular (non-test) source modules `*_test.mbt` or `*_wbtest.mbt`** (e.g. `self_test.mbt`): MoonBit compiles those suffixes only into test targets, so `main.mbt` fails with `unbound` for functions defined in them. Use names like `selftest.mbt` or `testkit_helpers.mbt`.
+
 Run targeted tests so you do not accidentally test all `bui` workspace members:
 
 ```bash
@@ -32,27 +36,46 @@ moon test --target native -p yourname/desktop_app -f "*counter*"   # filter test
 moon test --target native -j 4                        # cap parallel test executables (inside bui repo)
 ```
 
+Inside the `bui` repository itself, `python -B scripts/dev.py test [PATH ...]` is the safe local wrapper around `moon test --target native -j 4`: it auto-touches `src/wrapper.c` when `wrapper_manual.c`/`bui_common.h` changed, serializes concurrent builds with an OS lock, checks no `fsanitize` flags remain in `moon.pkg`, and preserves `moon`'s real exit code (never pipe `moon test` into `| tail`, which returns `tail`'s `0` and masks failures). Never run two `moon` commands concurrently against the same checkout's `_build`.
+
 ## 2. `Session` lifecycle and virtual clock
 
 Standard pattern (this exact flow was compiled and run in an external `bui` consumer module):
 
 ```mbt
+enum DemoMsg {
+  Inc
+}
+
+fn counter_app() -> @ui.App {
+  @ui.elmish(
+    model=0,
+    view=fn(n : Int, emit : @cmd.Emit[DemoMsg]) {
+      @html.div([
+        @html.span(n.to_string()),
+        @html.button(id="inc", on_click=emit(Inc), "+"),
+      ])
+    },
+    update=fn(n : Int, msg : DemoMsg, _emit : @cmd.Emit[DemoMsg]) {
+      match msg {
+        Inc => (n + 1, @cmd.none)
+      }
+    },
+  )
+}
+
 test "counter increments and updates text" {
   let session = counter_app().mount_headless(width=400, height=300)
   assert_true(session.has_text("0"))
-  match session.bounds("inc") {
-    Some((x, y, w, h)) => {
-      assert_true(session.click(x + w / 2.0, y + h / 2.0))
-      session.tick(16)
-      assert_true(session.has_text("1"))
-      assert_true(!session.has_text("0"))
-    }
-    None => assert_true(false)
-  }
+  assert_true(session.click_id("inc", tick_ms=16))
+  assert_true(session.has_text("1"))
+  assert_false(session.has_text("0"))
   session.free()
   @kit.text_sync()
 }
 ```
+
+`click_id(id, tick_ms?)` clicks the center of `bounds(id)` and returns `true` iff `id` had bounds and was clicked (`false` only when the element has no bounds — unlike `session.click(x, y)`, whose `Bool` means whether a handler handled the event and is often `false` on native inputs). `type_text(text, into?)` optionally clicks and focuses `into` (an element `id`) and sends each character through `session.key` (mapping space to the `"space"` keysym).
 
 Rules that keep `Session` tests reliable:
 
@@ -68,7 +91,8 @@ All from `src/ui/pkg.generated.mbti` and `src/ui/input_island.mbt`:
 | Purpose | Method and return type |
 |---|---|
 | Pointer | `press(x, y) -> Bool`, `release(x, y) -> Bool`, `click(x, y) -> Bool`, `context_menu(x, y) -> Bool`, `mouse_move(x, y) -> Bool`, `wheel(x, y, dx, dy) -> Bool` (`Double` coords/deltas) |
-| Keyboard | `key(text : String, keysym : String, mods : Int32) -> Bool`, `key_up(text : String, keysym : String, mods : Int32) -> Bool` |
+| Keyboard | `key(text : String, keysym : String, mods : Int32) -> Bool`, `key_up(text : String, keysym : String, mods : Int32) -> Bool`, `type_text(text : String, into? : String) -> Unit` |
+| By id helpers | `click_id(id : String, tick_ms? : Int32) -> Bool`, `text_input_focused() -> Bool` (real native island focus, not stale `focus_path`) |
 | Focus / resize | `focus_id(id : String) -> Bool`, `resize(width : Int32, height : Int32)`, `set_hidden(hidden : Bool)` |
 | Scroll | `scroll_to(id, sx, sy) -> Bool`, `scroll_offset(id, dx, dy) -> Bool`, `scroll_of(id) -> (Double, Double)?` |
 | Time | `tick(ms : Int32)` (also written `Int` literals — `Int32` accepts integer literals), `flush()`, `has_active_animations() -> Bool` |
@@ -76,13 +100,14 @@ All from `src/ui/pkg.generated.mbti` and `src/ui/input_island.mbt`:
 | Style & state | `style_of(id : String) -> @style.ComputedStyle?`, `state_flags(id : String) -> @style.StateFlags?`, `hovered() -> String?`, `active() -> String?`, `focused() -> String?` |
 | Tree inspection | `markup() -> String` (serialized markup snapshot), `html() -> @html.Html`, `node_count() -> Int32` |
 | Native islands | `native_input_count() -> Int32`, `native_input_text(id) -> String?`, `native_input_checked(id) -> Bool?`, `native_select_index(id) -> Int32?` |
-| Pixels & lifetime | `pixels() -> Bytes?`, `width() -> Int32`, `height() -> Int32`, `free()` |
+| Pixels & lifetime | `pixels() -> Bytes?`, `save_png(path : String) -> Bool` (writes RGB PNG directly), `width() -> Int32`, `height() -> Int32`, `free()` |
 
 Typing characters and named keys with `session.key(text, keysym, mods)` (from `src/demos/support/support.mbt`):
 
 - Named keys: `session.key("", "Return", 0)`, `session.key("", "Tab", 0)`, `session.key("", "Escape", 0)`, `session.key("", "Down", 0)`.
-- Typing one character `c`: `text = c.to_string()`, `keysym = if c == ' ' { "space" } else { text }`, `session.key(text, keysym, 0)`. For text fields click the input first (or `focus_id`) so it has focus.
-- `mods` bitmask verified in `Story::ctrl`: `0` = none, `2` = Ctrl (`ctrl(s, shift=true)` passes `3` = Ctrl+Shift, so bit `1` is Shift and bit `2` is Ctrl). Check `src/ui/app.mbt` `keyboard_from` for Alt/Meta bit positions if needed.
+- For typing whole strings into an input, prefer `session.type_text(text, into="input-id")` — it clicks/focuses the input and sends each character with the right `"space"` keysym. Use `session.key` directly for named/control keys.
+- `mods` bitmask (from `src/ui/app.mbt` `keyboard_from`): bit `1` = Shift, `2` = Ctrl, `4` = Alt, `8` = Meta (`0` = none, `3` = Ctrl+Shift, `6` = Ctrl+Alt).
+- `session.key` notifies **both** DOM `keydown` handlers (`on_keydown` bubbling) and `@sub.on_key_down` subscriptions (`emit_key_down`). Do not put the same app shortcut in both places — it will fire twice. For global single-letter shortcuts on root `on_keydown`, put `.stop_plain_keydown()` on text input `attrs` and check `@ui.is_plain_shortcut(k, key)` in the handler.
 
 ## 4. Exporting screenshots from a headless session
 
@@ -115,7 +140,35 @@ PPM is the simplest dependency-free file format (`P6\n<w> <h>\n255\n` header + R
 - `src/demos/support/support.mbt`: `save_png(path, w, h, pixels)` encodes PNG via `mizchi/image` after converting BGRA to RGBA — and `@demos.run_app(app, ...)` gives every demo **`--screenshot FILE`**, **`--storyboard DIR`**, **`--frames DIR`**, **`--size WxH`** CLI flags out of the box.
 - `src/examples/support/support.mbt`: `pixels_ppm(px, w, h)` (PPM `P6` encoder) and `raster_ppm(r)`.
 
-For user apps, either write a tiny CLI branch in `main` checking `@env.args()` (`"moonbitlang/core/env"`) for `--screenshot` / `--storyboard` and call `app.mount_headless(...)` yourself, or run inside the repo's demo support package. `@ui.App` itself does **not** parse `--screenshot` — `App::run` ignores CLI args and opens a window.
+`App::run` itself ignores CLI args and always opens a window, but `@ui` ships **`app.run_cli(...)`** and **`session.save_png(path)`** directly — user apps need no `demos/support` import and no `native-stub` (file writes use root `wrapper_manual.c` helpers; PNG encoding is pure-MoonBit `mizchi/image`).
+
+In `moon.pkg` import `"justjavac/bui/ui" @ui` and `"justjavac/bui/ui/html" @html`. Self-contained `main.mbt` (writes PNGs with `run_cli` and exits instead of opening a window when `--screenshot` or `--storyboard` is passed):
+
+```mbt
+fn main {
+  let app = @ui.elmish(
+    model=0,
+    view=fn(n : Int, _emit : @cmd.Emit[Int]) {
+      @html.div([@html.span(n.to_string())])
+    },
+    update=fn(n : Int, _msg : Int, _emit : @cmd.Emit[Int]) {
+      (n + 1, @cmd.none)
+    },
+  )
+  app.run_cli(
+    title="Counter",
+    width=400,
+    height=300,
+    story=fn(s : @ui.Session, dir : String) {
+      let _ = s.save_png(dir + "/00-start.png")
+      let _ = s.click_id("inc")
+      let _ = s.save_png(dir + "/01-next.png")
+    },
+  )
+}
+```
+
+Run with `moon run --target native <pkg> -- --screenshot out/frame.png --size 800x600` or `--storyboard shots`. `@ui.arg(flag)`, `@ui.has_flag(flag)`, `@ui.parse_size(text, default)` and `@ui.size_arg(w, h)` are also available for your own custom flags. With `App::run_cli`, `--frames DIR` is a no-op that prints an explicit warning when you do not pass a `frames` callback (unlike legacy helpers that could silently write zero files). Inside the `bui` repo, `@demos.save_png` / `@demos.encode_png_rgb` / `@demos.arg` now delegate to `@ui` equivalents.
 
 ## 5. Storyboards and golden baselines (repository demos)
 
@@ -144,6 +197,8 @@ Read [references/golden-and-determinism.md](references/golden-and-determinism.md
 | Symptom | Cause and fix |
 |---|---|
 | `The value identifier my_app is unbound` in `foo_test.mbt` | `foo_test.mbt` is a blackbox package and `my_app` is private. Rename to `foo_wbtest.mbt` or make the constructor `pub`. |
+| Function in `self_test.mbt` is `unbound` in `main.mbt` | `self_test.mbt` ends in `_test.mbt`, so it is only compiled as a blackbox test target. Rename the module to `selftest.mbt` (no `_test` suffix). |
+| Hotkey fires twice for one key press, or fires while typing in `<input>` | `Session::key` feeds both DOM `on_keydown` and `@sub.on_key_down` — keep the hotkey in only one. Put `.stop_plain_keydown()` on text input `attrs` and use `@ui.is_plain_shortcut` on root `on_keydown` (or check `session.text_input_focused()` in imperative code). |
 | Test sees old text after `session.click(...)` | Message/callback processed asynchronously or queued; call `session.tick(16)` (or larger `ms` for timers) after input before asserting. |
 | Timer animation never advances in test | Used wall-clock time or forgot `session.tick(ms)`. Drive virtual time via `session.tick(ms)` and use `@ui.now_ms()` for timestamps. |
 | Test crashes at process exit | Forgot `session.free()` and/or `@kit.text_sync()` before exit while font index thread still running. |

@@ -629,9 +629,21 @@ fn Session::dispatch_from(
         run_cmd(cmds[k])
       }
     }
-    let stop = match n.attrs.get("stop_propagation") {
+    let mut stop = match n.attrs.get("stop_propagation") {
       Some(v) => v == "true"
       None => false
+    }
+    if !stop && name == "keydown" {
+      let plain_stop = match n.attrs.get("stop_plain_keydown") {
+        Some(v) => v == "true"
+        None => false
+      }
+      if plain_stop {
+        match data {
+          KeyData(k) => stop = is_plain_text_key(k)
+          _ => ()
+        }
+      }
     }
     if stop {
       break
@@ -1194,6 +1206,55 @@ pub fn Session::click(self : Session, x : Double, y : Double) -> Bool {
   let a = self.press(x, y)
   let b = self.release(x, y)
   a || b
+}
+
+///|
+/// Clicks the center of the element with `id` (via [`Session::click`]). When
+/// `tick_ms` is positive, advances the virtual clock by that amount afterwards.
+/// Returns `true` when `id` had layout bounds and was clicked, and `false` only
+/// when `id` has no layout bounds (independent of whether handlers marked the
+/// click handled).
+///
+/// ```mbt nocheck
+/// assert_true(session.click_id("btn-add", tick_ms=16))
+/// ```
+pub fn Session::click_id(self : Session, id : String, tick_ms? : Int32) -> Bool {
+  match self.bounds(id) {
+    Some((x, y, w, h)) => {
+      let _ = self.click(x + w / 2.0, y + h / 2.0)
+      let ms = tick_ms.unwrap_or(0)
+      if ms > 0 {
+        self.tick(ms)
+      }
+      true
+    }
+    None => false
+  }
+}
+
+///|
+/// Types `text` through [`Session::key`] as individual key events. When `into`
+/// (an element `id`) is given, clicks that element and sets focus first. Spaces
+/// use the `"space"` keysym. Each character goes through normal key dispatch
+/// (DOM `keydown`, native island edit, `input` events, `flush`).
+///
+/// ```mbt nocheck
+/// session.type_text("https://example.com/a.zip", into="url-input")
+/// assert_eq(session.native_input_text("url-input"), Some("https://example.com/a.zip"))
+/// ```
+pub fn Session::type_text(self : Session, text : String, into? : String) -> Unit {
+  match into {
+    Some(id) => {
+      let _ = self.click_id(id)
+      let _ = self.focus_id(id)
+    }
+    None => ()
+  }
+  for c in text {
+    let s = c.to_string()
+    let ks = if c == ' ' { "space" } else { s }
+    let _ = self.key(s, ks, 0)
+  }
 }
 
 ///|

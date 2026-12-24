@@ -7,6 +7,8 @@ import {
   "justjavac/bui/ui/cmd",
   "justjavac/bui/ui/sub",
   "justjavac/bui/ui/common",
+  "mizchi/image" @image,
+  "moonbitlang/core/env",
   "moonbitlang/core/immut/vector",
   "moonbitlang/core/math",
   "moonbit-community/unicode-segmentation" @segmentation,
@@ -18,7 +20,7 @@ pkgtype(kind: "library")
 options(
   link: {
     "native": {
-      "cc-link-flags": "D:/Code/bui/build/kit-full/kit/Release/bui_kit.lib D:/Code/bui/build/kit-full/api/Release/bui_api.lib D:/Code/bui/build/kit-full/gpu/Release/bui_gpu.lib D:/Code/bui/build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
+      "cc-link-flags": "build/kit-full/kit/Release/bui_kit.lib build/kit-full/api/Release/bui_api.lib build/kit-full/gpu/Release/bui_gpu.lib build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
     },
   },
 )

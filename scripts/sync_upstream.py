@@ -9,7 +9,9 @@ Usage:
 
 --source defaults to ./upstream_bui (a clone of the pinned upstream commit).
 --check verifies that `third_party/bui` has no Rust/Cargo files and matches the
-recorded header hashes, file count, and aggregate content digest in `upstream.lock`
+recorded header hashes, file count, and aggregate content digest in `upstream.lock`.
+Text files are hashed with CRLF normalized to LF (matching `.gitattributes`
+`* text=auto eol=lf` and fresh CI checkouts); files containing NUL bytes are hashed
 byte for byte (any edited, added, or deleted snapshot file fails the check).
 """
 
@@ -51,12 +53,17 @@ LOCK_HEADERS = [
 FORBIDDEN_EXT = (".rs", ".toml")
 
 
-def sha256(path: str) -> str:
-    h = hashlib.sha256()
+def normalize_text_bytes(data: bytes) -> bytes:
+    """Normalize CRLF to LF for text payloads so hashes match LF git blobs on every OS."""
+    if b"\0" in data:
+        return data
+    return data.replace(b"\r\n", b"\n")
+
+
+def file_sha256(path: str) -> str:
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        data = f.read()
+    return hashlib.sha256(normalize_text_bytes(data)).hexdigest()
 
 
 def is_forbidden_rel(rel: str) -> bool:
@@ -79,7 +86,7 @@ def snapshot_digest(base_dir: str) -> tuple[int, str]:
     for rel in rels:
         h.update(rel.encode("utf-8"))
         h.update(b"\0")
-        h.update(sha256(os.path.join(base_dir, rel.replace("/", os.sep))).encode("ascii"))
+        h.update(file_sha256(os.path.join(base_dir, rel.replace("/", os.sep))).encode("ascii"))
         h.update(b"\n")
     return len(rels), h.hexdigest()
 
@@ -117,7 +124,7 @@ def check_snapshot() -> int:
         if not os.path.isfile(p):
             print(f"snapshot header missing: {h}")
             return 1
-        if sha256(p) != expected:
+        if file_sha256(p) != expected:
             print(f"snapshot header hash mismatch vs upstream.lock: {h}")
             return 1
 
@@ -130,6 +137,16 @@ def check_snapshot() -> int:
             "third_party/bui content differs from upstream.lock "
             f"(files {count} vs {lock['file_count']}, digest match={digest == lock['snapshot_sha256']})"
         )
+        crlf_files: list[str] = []
+        for dp, _dn, fn in os.walk(DEST):
+            for name in fn:
+                full = os.path.join(dp, name)
+                with open(full, "rb") as f:
+                    raw = f.read()
+                if b"\0" not in raw and b"\r\n" in raw:
+                    crlf_files.append(os.path.relpath(full, DEST).replace("\\", "/"))
+        if crlf_files:
+            print(f"note: {len(crlf_files)} file(s) still contain CRLF line endings (hashes normalize them), e.g. {crlf_files[:5]}")
         return 1
 
     print(f"third_party/bui: ok ({count} files match upstream.lock, no Rust files)")
@@ -200,9 +217,17 @@ def sync_from_source(src: str) -> int:
         removed = 0
         for dp, _dn, fn in os.walk(tmp_dest):
             for name in list(fn):
-                if is_forbidden_rel(os.path.relpath(os.path.join(dp, name), tmp_dest)):
-                    os.remove(os.path.join(dp, name))
+                full = os.path.join(dp, name)
+                if is_forbidden_rel(os.path.relpath(full, tmp_dest)):
+                    os.remove(full)
                     removed += 1
+                    continue
+                with open(full, "rb") as fh:
+                    raw = fh.read()
+                norm = normalize_text_bytes(raw)
+                if norm != raw:
+                    with open(full, "wb") as fh:
+                        fh.write(norm)
 
         count, digest = snapshot_digest(tmp_dest)
         lock = {
@@ -211,7 +236,7 @@ def sync_from_source(src: str) -> int:
             "version": version,
             "license": prev_lock.get("license", "GPL-3.0-or-later"),
             "headers_sha256": {
-                h: sha256(os.path.join(tmp_dest, h.replace("/", os.sep))) for h in LOCK_HEADERS
+                h: file_sha256(os.path.join(tmp_dest, h.replace("/", os.sep))) for h in LOCK_HEADERS
             },
             "file_count": count,
             "snapshot_sha256": digest,
@@ -247,7 +272,7 @@ def refresh_lock_from_snapshot() -> int:
         print("third_party/bui missing")
         return 1
     lock = load_lock()
-    lock["headers_sha256"] = {h: sha256(os.path.join(DEST, h.replace("/", os.sep))) for h in LOCK_HEADERS}
+    lock["headers_sha256"] = {h: file_sha256(os.path.join(DEST, h.replace("/", os.sep))) for h in LOCK_HEADERS}
     count, digest = snapshot_digest(DEST)
     lock["file_count"] = count
     lock["snapshot_sha256"] = digest

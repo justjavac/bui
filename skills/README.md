@@ -21,11 +21,11 @@ Local installs into `.agents/`, `.claude/` and `skills-lock.json` are gitignored
 
 | Skill | Use it when | Main tools / entry points |
 |---|---|---|
-| [`bui-app`](./bui-app/SKILL.md) | Creating an app, wiring a local `bui` dependency with `moon.work`, linking native C libs, designing `model`/`Msg`/`update`/`view`, choosing a window vs headless host, porting from Rabbita | `moon work init`, `gen_link_config.py --print-flags`, `@ui.elmish`, `App::run` |
+| [`bui-app`](./bui-app/SKILL.md) | Creating an app, wiring a local `bui` dependency with `moon.work`, linking native C libs, designing `model`/`Msg`/`update`/`view`, choosing a window vs coroutine-async vs headless host, porting from Rabbita | `moon work init`, `gen_link_config.py --print-flags`, `@ui.elmish`, `App::run`, `App::run_cli`, `@async_window.run_window` |
 | [`bui-ui-html-style`](./bui-ui-html-style/SKILL.md) | Building views with `@html` and typed `@style`, layouts, colors, hover/focus states, transitions/keyframes, form controls, scrolling, custom paint callbacks | `@html`, `@style.Style`, `@ui.canvas`, `Attrs` |
 | [`bui-kit-ffi`](./bui-kit-ffi/SKILL.md) | Using `@kit` directly without TEA (node trees, windows, `Host` events, `Raster`), dropping to `@bui` via `.raw()`, handle ownership and callback lifetimes | `@kit.Node/Context/Window/Raster`, `@bui`, `.raw()`, `.free()` |
 | [`bui-ext-canvas-shell`](./bui-ext-canvas-shell/SKILL.md) | Native control islands outside `@ui`, display-list `Canvas` / `Painter`, shader effects with fallback, render targets, docking screens, tray/notifications/dialogs/clipboard | `@ext.IslandHost`, `Canvas`, `Painter`, `Fx`, `ShaderEffect`, `Screen`, `Shell` |
-| [`bui-testing`](./bui-testing/SKILL.md) | Headless `Session` tests, virtual-clock timers and input, storyboards/screenshots without a display, deterministic visual baselines | `mount_headless`, `Session::tick/click/key/bounds`, `golden.py` |
+| [`bui-testing`](./bui-testing/SKILL.md) | Headless `Session` tests, virtual-clock timers and input, storyboards/screenshots without a display, deterministic visual baselines | `mount_headless`, `Session::click_id/type_text/tick`, `Session::save_png`, `App::run_cli`, `golden.py` |
 | [`bui-debug`](./bui-debug/SKILL.md) | Build/link errors (`LNK2019`, `-lbui_*`), MoonBit dependency/visibility errors, `0xc0000139` ASan startup failures, missing/boxed/wrong glyphs, non-deterministic pixels | `moon check/test`, `gen_link_config.py`, `build_kit.py`, `run_asan.py` |
 | [`bui-framework`](./bui-framework/SKILL.md) | Modifying `bui` itself: layering rules, upstream C snapshot sync, code generators, `gen-link-config` blocks, all release quality gates, CI | `verify_all.py`, `gen_*.py --check`, `sync_upstream.py --check` |
 

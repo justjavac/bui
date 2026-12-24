@@ -14,6 +14,10 @@ import {
 // Values
 pub fn active_subscriptions() -> Int32
 
+pub fn arg(String) -> String?
+
+pub fn arg_from(Array[String], String) -> String?
+
 pub fn[A, E : Error] attempt((Result[A, E]) -> @cmd.Cmd, async () -> A raise E) -> @cmd.Cmd
 
 pub fn batch(Array[@cmd.Cmd]) -> @cmd.Cmd
@@ -56,7 +60,15 @@ pub fn emit_scroll(@common.Scroll) -> Bool
 
 pub fn emit_visibility_change(Bool) -> Bool
 
+pub fn encode_png_rgb(Bytes, Int32, Int32) -> Bytes
+
+pub fn has_flag(String) -> Bool
+
+pub fn has_flag_from(Array[String], String) -> Bool
+
 pub fn install_sub_driver() -> Unit
+
+pub fn is_plain_shortcut(@common.Keyboard, String) -> Bool
 
 pub fn layout_text(String, @style.ComputedStyle, max_width? : Double, max_height? : Double) -> LaidOutText
 
@@ -68,11 +80,17 @@ pub let none : @cmd.Cmd
 
 pub fn now_ms() -> Int32
 
+pub fn parse_size(String, (Int32, Int32)) -> (Int32, Int32)
+
 pub fn pending_timers() -> Int32
 
 pub fn[A] perform((A) -> @cmd.Cmd, async () -> A noraise) -> @cmd.Cmd
 
 pub fn reset_runtime() -> Unit
+
+pub fn size_arg(Int32, Int32) -> (Int32, Int32)
+
+pub fn size_arg_from(Array[String], Int32, Int32) -> (Int32, Int32)
 
 pub fn tick(Int32) -> Int32
 
@@ -90,6 +108,7 @@ pub fn App::mount_headless(Self, width? : Int32, height? : Int32, theme? : @styl
 pub fn App::mount_window(Self, title? : String, width? : Int32, height? : Int32, gpu? : Bool, resizable? : Bool, theme? : @style.Theme, scale? : Double) -> WindowHost?
 pub fn App::new(() -> Val[@html.Html]) -> Self
 pub fn App::run(Self, title? : String, width? : Int32, height? : Int32, gpu? : Bool, resizable? : Bool, theme? : @style.Theme, scale? : Double) -> Unit
+pub fn App::run_cli(Self, title? : String, width? : Int32, height? : Int32, theme? : @style.Theme, story? : (Session, String) -> Unit, frames? : (String) -> Unit) -> Unit
 
 pub(all) struct LaidOutText {
   lines : Array[TextLine]
@@ -105,6 +124,7 @@ pub fn Session::active(Self) -> String?
 pub fn Session::bounds(Self, String) -> (Double, Double, Double, Double)?
 pub fn Session::bounds_by_text(Self, String) -> (Double, Double, Double, Double)?
 pub fn Session::click(Self, Double, Double) -> Bool
+pub fn Session::click_id(Self, String, tick_ms? : Int32) -> Bool
 pub fn Session::context_menu(Self, Double, Double) -> Bool
 pub fn Session::flush(Self) -> Unit
 pub fn Session::focus_id(Self, String) -> Bool
@@ -129,6 +149,7 @@ pub fn Session::pixels(Self) -> Bytes?
 pub fn Session::press(Self, Double, Double) -> Bool
 pub fn Session::release(Self, Double, Double) -> Bool
 pub fn Session::resize(Self, Int32, Int32) -> Unit
+pub fn Session::save_png(Self, String) -> Bool
 pub fn Session::scroll_bounds(Self, String) -> (Double, Double, Double, Double)?
 pub fn Session::scroll_of(Self, String) -> (Double, Double)?
 pub fn Session::scroll_offset(Self, String, Double, Double) -> Bool
@@ -136,8 +157,10 @@ pub fn Session::scroll_to(Self, String, Double, Double) -> Bool
 pub fn Session::set_hidden(Self, Bool) -> Unit
 pub fn Session::state_flags(Self, String) -> @style.StateFlags?
 pub fn Session::style_of(Self, String) -> @style.ComputedStyle?
+pub fn Session::text_input_focused(Self) -> Bool
 pub fn Session::texts(Self) -> Array[String]
 pub fn Session::tick(Self, Int32) -> Unit
+pub fn Session::type_text(Self, String, into? : String) -> Unit
 pub fn Session::wheel(Self, Double, Double, Double, Double) -> Bool
 pub fn Session::width(Self) -> Int32
 

@@ -203,7 +203,6 @@ fn remove_task(m : Model, key : Int32) -> (Model, @cmd.Cmd) {
       let m1 = {
         ..m,
         tasks,
-        task_hists: prune_hists_for(m.task_hists, tasks),
         expanded_key: next_exp,
         notice: "Removed " + t.filename + " from list (partials cleaned, completed files kept)",
       }
@@ -419,7 +418,6 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
         {
           ..m,
           tasks: keep,
-          task_hists: prune_hists_for(m.task_hists, keep),
           expanded_key: next_exp,
           notice: "Cleared " + n.to_string() + " completed entries",
         },
@@ -460,7 +458,6 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
           filter: FilterTab::All,
           expanded_key: None,
           last_poll_s: -1.0,
-          task_hists: sample_histories(samples),
           global_hist: synth_hist(26.0 * 1024.0 * 1024.0, 0.0),
           notice: "Sample preview rows loaded (no network traffic)",
         },
@@ -476,9 +473,8 @@ fn update(m : Model, msg : Msg, emit : @cmd.Emit[Msg]) -> (Model, @cmd.Cmd) {
       ({ ..m, expanded_key: next, }, @cmd.none)
     }
     Msg::TogglePauseAll => toggle_pause_all(m, emit)
-    Msg::InputFocus(which) => ({ ..m, focused_input: which, }, @cmd.none)
     Msg::HotKey(key) =>
-      if m.focused_input is None && (key == "p" || key == "P") {
+      if key == "p" || key == "P" {
         toggle_pause_all(m, emit)
       } else {
         (m, @cmd.none)

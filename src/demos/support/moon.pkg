@@ -6,10 +6,13 @@ import {
   "justjavac/bui/ui/html" @html,
   "justjavac/bui/ui/cmd" @cmd,
   "justjavac/bui/ui/common" @common,
-  "mizchi/image" @image,
   "moonbitlang/core/math" @math,
   "moonbitlang/core/env",
 }
+
+import {
+  "mizchi/image" @image,
+} for "test"
 
 pkgtype(kind: "library")
 
@@ -18,7 +21,7 @@ options(
   "native-stub": [ "stub.c" ],
   link: {
     "native": {
-      "cc-link-flags": "D:/Code/bui/build/kit-full/kit/Release/bui_kit.lib D:/Code/bui/build/kit-full/api/Release/bui_api.lib D:/Code/bui/build/kit-full/gpu/Release/bui_gpu.lib D:/Code/bui/build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
+      "cc-link-flags": "build/kit-full/kit/Release/bui_kit.lib build/kit-full/api/Release/bui_api.lib build/kit-full/gpu/Release/bui_gpu.lib build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
     },
   },
 )

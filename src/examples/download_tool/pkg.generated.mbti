@@ -29,8 +29,6 @@ type RowStatus
 #derive(Eq, @debug.Debug)
 type TaskItem
 
-type WinLoop
-
 // Type aliases
 
 // Traits

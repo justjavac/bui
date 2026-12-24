@@ -9,13 +9,18 @@
  * handler closures up in a registry and drops calls for unknown tokens.
  */
 #include "bui_common.h"
+#include <stdio.h>
+#include <errno.h>
+#include <sys/stat.h>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <direct.h>
 #else
 #include <time.h>
+#include <sys/types.h>
 #endif
 
 /* ---- wrap raw C pointers into borrowed MoonBit handles -------------------- */
@@ -1500,4 +1505,53 @@ MOONBIT_FFI_EXPORT int32_t mb_ui_monotonic_ms(void) {
   clock_gettime(CLOCK_MONOTONIC, &ts);
   return (int32_t)(((int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000) & 0x7fffffffLL);
 #endif
+}
+
+/* Writes `len` bytes to UTF-8 `path`; returns 0 on success. Lives in the root
+ * package stub so `@ui` CLI capture helpers need no `native-stub` of their own. */
+MOONBIT_FFI_EXPORT int32_t mb_ui_write_file(moonbit_string_t path, moonbit_bytes_t data, int32_t len) {
+  if (!path || len < 0 || (data == NULL && len > 0)) return -1;
+  if (data != NULL && len > Moonbit_array_length(data)) return -1;
+  char *p = mb_str_dup(path);
+  if (!p) return -1;
+  FILE *f = fopen(p, "wb");
+  free(p);
+  if (!f) return -1;
+  size_t w = len > 0 ? fwrite(data, 1, (size_t)len, f) : 0;
+  int c = fclose(f);
+  return (w == (size_t)len && c == 0) ? 0 : -1;
+}
+
+/* Creates UTF-8 `path` and missing parents; returns 0 when it exists afterwards. */
+MOONBIT_FFI_EXPORT int32_t mb_ui_mkdirs(moonbit_string_t path) {
+  if (!path) return -1;
+  char *p = mb_str_dup(path);
+  if (!p) return -1;
+  size_t n = strlen(p);
+  if (n == 0) {
+    free(p);
+    return -1;
+  }
+  int last = 0;
+  for (size_t i = 1; i <= n; i++) {
+    char c = p[i];
+    if (c == '/' || c == '\\' || c == 0) {
+      char saved = p[i];
+      p[i] = 0;
+      int skip = (i == 2 && p[1] == ':');
+      if (!skip && p[0] != 0) {
+#ifdef _WIN32
+        last = _mkdir(p);
+#else
+        last = mkdir(p, 0755);
+#endif
+        if (last != 0 && errno == EEXIST) last = 0;
+      }
+      p[i] = saved;
+    }
+  }
+  struct stat st;
+  int ok = (stat(p, &st) == 0);
+  free(p);
+  return ok ? 0 : (last == 0 ? 0 : -1);
 }

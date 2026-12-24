@@ -47,81 +47,26 @@ pub fn file_exists(path : String) -> Bool {
 
 ///|
 fn find_arg(args : Array[String], flag : String) -> String? {
-  for i = 0; i < args.length() - 1; i = i + 1 {
-    if args[i] == flag {
-      return Some(args[i + 1])
-    }
-  }
-  None
-}
-
-///|
-fn has_arg(args : Array[String], flag : String) -> Bool {
-  for i = 0; i < args.length(); i = i + 1 {
-    if args[i] == flag {
-      return true
-    }
-  }
-  false
+  @ui.arg_from(args, flag)
 }
 
 ///|
 /// The value after `flag` on the command line (e.g. `--screenshot out.png`).
 pub fn arg(flag : String) -> String? {
-  find_arg(@env.args(), flag)
+  @ui.arg(flag)
 }
 
 ///|
 /// Whether `flag` appears anywhere on the command line.
 pub fn has_flag(flag : String) -> Bool {
-  has_arg(@env.args(), flag)
-}
-
-///|
-fn parse_uint(s : String) -> Int {
-  if s.is_empty() {
-    return -1
-  }
-  let mut n = 0L
-  for c in s {
-    let d = c.to_int() - 48
-    if d < 0 || d > 9 {
-      return -1
-    }
-    n = n * 10L + d.to_int64()
-    if n > 2147483647L {
-      return -1
-    }
-  }
-  n.to_int()
+  @ui.has_flag(flag)
 }
 
 ///|
 /// Parses `"WxH"` (positive integers separated by `x` or `X`, e.g. `"800x600"`);
 /// returns `default` when malformed or either dimension is not positive.
 pub fn parse_size(text : String, default : (Int, Int)) -> (Int, Int) {
-  let left = StringBuilder()
-  let right = StringBuilder()
-  let mut seen_sep = false
-  for c in text {
-    if c == 'x' || c == 'X' {
-      if seen_sep {
-        return default
-      }
-      seen_sep = true
-    } else if seen_sep {
-      right.write_char(c)
-    } else {
-      left.write_char(c)
-    }
-  }
-  let a = parse_uint(left.to_string())
-  let b = parse_uint(right.to_string())
-  if a > 0 && b > 0 {
-    (a, b)
-  } else {
-    default
-  }
+  @ui.parse_size(text, default)
 }
 
 ///|
@@ -136,10 +81,7 @@ fn parent_dir(path : String) -> String {
 ///|
 /// The window size from `--size WxH`, else `(default_width, default_height)`.
 pub fn size_arg(default_width : Int, default_height : Int) -> (Int, Int) {
-  match arg("--size") {
-    Some(s) => parse_size(s, (default_width, default_height))
-    None => (default_width, default_height)
-  }
+  @ui.size_arg(default_width, default_height)
 }
 
 // ---- virtual clock ---------------------------------------------------------
@@ -163,39 +105,7 @@ pub fn advance(session : @ui.Session, ms : Int) -> Unit {
 /// Encodes premultiplied `0xAARRGGBB` pixels (bytes B, G, R, A) as an opaque
 /// RGB PNG, compositing any alpha over the dark demo background (29,29,29).
 pub fn encode_png_rgb(pixels : Bytes, w : Int, h : Int) -> Bytes {
-  let bg = 29
-  // mizchi/image always reads RGBA input; alpha 255 is dropped by Rgb mode.
-  let rgba = Bytes::makei(w * h * 4, fn(i) {
-    let base = i / 4 * 4
-    let ch = i % 4
-    if ch == 3 {
-      b'\xff'
-    } else if base + 3 >= pixels.length() {
-      b'\x00'
-    } else {
-      let bl = pixels[base].to_int()
-      let g = pixels[base + 1].to_int()
-      let r = pixels[base + 2].to_int()
-      let a = pixels[base + 3].to_int()
-      let inv = 255 - a
-      let v = if ch == 0 {
-        r
-      } else if ch == 1 {
-        g
-      } else {
-        bl
-      }
-      (v + bg * inv / 255).clamp(min=0, max=255).to_byte()
-    }
-  })
-  let img : @image.ImageData = { width: w, height: h, data: rgba }
-  @image.encode_png(
-    img,
-    color=@image.PngColorMode::Rgb,
-    compression=@image.PngCompression::Fast,
-  ) catch {
-    _ => b""
-  }
+  @ui.encode_png_rgb(pixels, w, h)
 }
 
 ///|

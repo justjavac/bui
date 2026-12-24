@@ -188,13 +188,7 @@ test "headless UI renders sample cards and reacts to real button clicks" {
   let app = @ui.elmish(model=m0, view~, update~, subscriptions~)
   let s = app.mount_headless(width=1040, height=780)
   assert_true(s.has_text("No downloads yet"))
-  match s.bounds("btn-samples") {
-    Some((x, y, w, h)) => {
-      assert_true(s.click(x + w / 2.0, y + h / 2.0))
-      s.tick(1)
-    }
-    None => fail("btn-samples bounds not found")
-  }
+  assert_true(s.click_id("btn-samples", tick_ms=1))
   assert_true(s.has_text("ubuntu-24.04-desktop.iso"))
   assert_true(s.has_text("DOWNLOADING"))
   assert_true(s.has_text("PAUSED"))
@@ -202,35 +196,13 @@ test "headless UI renders sample cards and reacts to real button clicks" {
   assert_true(s.has_text("HTTP 404"))
 
   // Pause first sample row through its own Pause button.
-  match s.bounds("pause-1") {
-    Some((x, y, w, h)) => {
-      let _ = s.click(x + w / 2.0, y + h / 2.0)
-      s.tick(1)
-    }
-    None => fail("pause-1 bounds not found")
-  }
+  assert_true(s.click_id("pause-1", tick_ms=1))
   assert_true(s.has_text("Paused ubuntu"))
 
   // Typing an invalid URL into the real input and clicking Add keeps tasks pure.
-  match s.bounds("url-input") {
-    Some((x, y, w, h)) => {
-      let _ = s.click(x + w / 2.0, y + h / 2.0)
-    }
-    None => fail("url-input bounds not found")
-  }
-  ignore(s.focus_id("url-input"))
-  for c in "ftp://bad" {
-    let ks = c.to_string()
-    let _ = s.key(ks, ks, 0)
-  }
+  s.type_text("ftp://bad", into="url-input")
   s.tick(1)
-  match s.bounds("btn-add") {
-    Some((x, y, w, h)) => {
-      let _ = s.click(x + w / 2.0, y + h / 2.0)
-      s.tick(1)
-    }
-    None => fail("btn-add bounds not found")
-  }
+  assert_true(s.click_id("btn-add", tick_ms=1))
   assert_true(
     s.has_text("Invalid URL: please enter a valid http:// or https:// address"),
   )
@@ -244,12 +216,8 @@ test "headless UI renders sample cards and reacts to real button clicks" {
 
 ///|
 fn dl_click_id(s : @ui.Session, id : String) -> Unit raise Failure {
-  match s.bounds(id) {
-    Some((x, y, w, h)) => {
-      let _ = s.click(x + w / 2.0, y + h / 2.0)
-      s.tick(4)
-    }
-    None => fail("missing clickable element: " + id)
+  if !s.click_id(id, tick_ms=4) {
+    fail("missing clickable element: " + id)
   }
 }
 
@@ -304,6 +272,7 @@ test "P hotkey toggles pause-all globally but stays quiet inside inputs" {
 
   // Focus the URL input: pressing `p` types into the field and must not pause.
   dl_click_id(s, "url-input")
+  assert_true(s.text_input_focused())
   assert_true(s.key("p", "p", 0))
   s.tick(4)
   assert_true(s.bounds("pause-1") is Some(_))
@@ -423,10 +392,8 @@ test "LoadSamples keys stay stable and speed histories stay bounded" {
     m = merge_snapshot(m, snap, 10.0 + i.to_double() * 0.25)
   }
   assert_eq(m.global_hist.length(), HIST_LEN)
-  assert_true(m.task_hists.length() > 0)
-  for (_k, h) in m.task_hists {
-    assert_eq(h.length(), HIST_LEN)
-  }
+  assert_eq(m.tasks.length(), 1)
+  assert_eq(m.tasks[0].speed_hist.length(), HIST_LEN)
 }
 
 ///|
@@ -610,32 +577,38 @@ test "pending resume survives stale engine Paused snapshot and retry cap settles
 }
 
 ///|
-test "task histories and expanded key are pruned when rows disappear" {
+test "per-row speed histories die with their rows and expanded key is pruned" {
   let dummy = @cmd.Emit(fn(_msg : Msg) -> @cmd.Cmd { @cmd.none })
   let t1 = {
     ..make_queued_task(1, 5, "http://localhost/a.bin", "a.bin"),
     status: RowStatus::Completed,
+    speed_hist: [1.0, 2.0],
   }
-  let m0 = {
-    ..init_model(),
-    tasks: [t1],
-    task_hists: [(1, [1.0, 2.0]), (99, [3.0, 4.0])],
-    expanded_key: Some(99),
+  let t2 = {
+    ..make_queued_task(2, 6, "http://localhost/b.bin", "b.bin"),
+    status: RowStatus::Completed,
+    speed_hist: [5.0],
   }
-  // merge_snapshot prunes stale history/expansion entries even without Remove.
+  let m0 = { ..init_model(), tasks: [t1, t2], expanded_key: Some(99) }
+  // merge_snapshot keeps each row's own history and prunes stale expansion.
   let m_merged = merge_snapshot(m0, [], 20.0)
-  assert_eq(m_merged.task_hists.length(), 1)
-  assert_eq(m_merged.task_hists[0].0, 1)
+  assert_eq(m_merged.tasks.length(), 2)
+  assert_eq(m_merged.tasks[0].speed_hist, [1.0, 2.0])
+  assert_eq(m_merged.tasks[1].speed_hist, [5.0])
   assert_true(m_merged.expanded_key is None)
 
-  // Remove and ClearCompleted prune histories immediately.
+  // Removing one row drops only that row's history automatically.
   let (m_rm, _) = update(m_merged, Msg::Remove(1), dummy)
-  assert_eq(m_rm.tasks.length(), 0)
-  assert_eq(m_rm.task_hists.length(), 0)
-  let m_exp1 = { ..m_merged, expanded_key: Some(1) }
-  let (m_clear, _) = update(m_exp1, Msg::ClearCompleted, dummy)
+  assert_eq(m_rm.tasks.length(), 1)
+  assert_eq(m_rm.tasks[0].key, 2)
+  assert_eq(m_rm.tasks[0].speed_hist, [5.0])
+
+  let (m_clear, _) = update(
+    { ..m_merged, expanded_key: Some(1) },
+    Msg::ClearCompleted,
+    dummy,
+  )
   assert_eq(m_clear.tasks.length(), 0)
-  assert_eq(m_clear.task_hists.length(), 0)
   assert_true(m_clear.expanded_key is None)
 }
 

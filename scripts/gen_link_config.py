@@ -10,13 +10,24 @@ containing a `// BEGIN gen-link-config` ... `// END gen-link-config` block
 (see src/kit/moon.pkg, src/examples/*/moon.pkg), which this script rewrites.
 
 Usage:
-  python scripts/gen_link_config.py --write [--build-dir DIR] [--asan]
+  python scripts/gen_link_config.py --write [--build-dir DIR] [--asan] [--local-stub]
   python scripts/gen_link_config.py --print-flags [--build-dir DIR] [--asan]
 
-`--print-flags` only prints the native `cc-link-flags` value on stdout (absolute
-library paths for this checkout) and writes no files, so external applications
-linking against this checkout can paste it into their own `moon.pkg` `link`
-section.
+In-repo `--write` writes **repo-root-relative** library paths into `moon.pkg`
+`cc-link-flags` (linker cwd is the repo root), so `moon.pkg` never carries
+machine-local `D:/...` paths and `--write` is idempotent on the same OS. Use
+`--print-flags` for external applications: it prints absolute `cc-link-flags`
+library paths on one line and writes no files, for pasting into the consumer
+package's own `moon.pkg` `link.native.cc-link-flags`.
+
+`stub-cc-flags` in committed `src/moon.pkg` uses relative `-I` candidates
+resolved from workspace cwd (works in this repo, `.mooncakes/justjavac/bui`
+mooncakes installs, and sibling `./bui` or `../bui` checkouts). For `moon.work`
+consumers whose checkout of this repo lives at an arbitrary path, run
+`python <BUI>/scripts/gen_link_config.py --write --local-stub` once inside
+`<BUI>`: it also appends this checkout's absolute `third_party/bui` include
+directories to `src/moon.pkg` `stub-cc-flags`. Run plain `--write` afterwards to
+restore the portable relative-only flags before committing `<BUI>` changes.
 
 With `--asan` the link configuration points at the AddressSanitizer build of
 the kit libraries (`build/kit-full-asan` by default, made by
@@ -36,18 +47,22 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYS_LIBS_WIN = ["user32.lib", "gdi32.lib", "imm32.lib"]
 SYS_LIBS_UNIX = ["-lm", "-lpthread", "-ldl"]
+STUB_SUBDIRS = ["kit/include", "gpu/include", "core/include", "api"]
 BEGIN = "// BEGIN gen-link-config"
 END = "// END gen-link-config"
 
 
-def rel_or_abs(p: str) -> str:
+def rel_or_abs(p: str, absolute: bool = False) -> str:
+    ap = os.path.abspath(p)
+    if absolute:
+        return ap.replace("\\", "/")
     try:
-        r = os.path.relpath(p, os.path.join(ROOT, "src")).replace("\\", "/")
+        r = os.path.relpath(ap, ROOT)
         if not r.startswith(".."):
-            return r
+            return r.replace("\\", "/")
     except ValueError:
         pass
-    return p.replace("\\", "/")
+    return ap.replace("\\", "/")
 
 
 def quote_if_space(token: str) -> str:
@@ -97,15 +112,14 @@ def stub_include_dirs() -> list[str]:
         "bui/third_party/bui",
         "../bui/third_party/bui",
     ]
-    subdirs = ["kit/include", "gpu/include", "core/include", "api"]
-    return [b + "/" + s for b in bases for s in subdirs]
+    return [b + "/" + s for b in bases for s in STUB_SUBDIRS]
 
 
-def compute_flags(plat: str, libs: list[str], asan: bool) -> tuple[str, str, str, str]:
+def compute_flags(plat: str, libs: list[str], asan: bool, absolute: bool = False) -> tuple[str, str, str, str]:
     """Returns (stub_flags, link_flags, cc_flags, platform_label) for the target OS."""
     if plat == "windows":
         stub_flags = "/utf-8 " + " ".join("/I" + d for d in stub_include_dirs())
-        link_flags = " ".join(quote_if_space(rel_or_abs(l)) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
+        link_flags = " ".join(quote_if_space(rel_or_abs(l, absolute=absolute)) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
         platform = "windows-msvc"
         cc_flags = ""
         if asan:
@@ -122,7 +136,7 @@ def compute_flags(plat: str, libs: list[str], asan: bool) -> tuple[str, str, str
 
     stub_flags = " ".join("-I" + d for d in stub_include_dirs())
     cc_flags = ""
-    dirs = " ".join("-L" + quote_if_space(rel_or_abs(os.path.dirname(l))) for l in libs)
+    dirs = " ".join("-L" + quote_if_space(rel_or_abs(os.path.dirname(l), absolute=absolute)) for l in libs)
     lnames = ["-l" + os.path.basename(l).replace("lib", "").replace(".a", "") for l in libs]
     if plat == "linux":
         # bui_core/bui_jxl contain C++ object files; X11/GL are dlopen()ed at run
@@ -155,6 +169,7 @@ def main() -> int:
     ap.add_argument("--print-flags", action="store_true", help="print native cc-link-flags to stdout and write nothing")
     ap.add_argument("--asan", action="store_true", help="link the ASan build and pass sanitizer flags")
     ap.add_argument("--platform", choices=["auto", "windows", "linux", "macos"], default="auto", help="target OS for link flags (default: host OS)")
+    ap.add_argument("--local-stub", action="store_true", help="also append this checkout's absolute third_party/bui include dirs to src/moon.pkg stub-cc-flags (for moon.work consumers with non-standard checkout paths)")
     args = ap.parse_args()
     plat = args.platform
     if plat == "auto":
@@ -163,7 +178,12 @@ def main() -> int:
         args.build_dir = os.path.join(ROOT, "build", "kit-full-asan" if args.asan else "kit-full")
 
     libs = find_libs(args.build_dir, plat)
-    stub_flags, link_flags, cc_flags, platform = compute_flags(plat, libs, args.asan)
+    stub_flags, link_flags, cc_flags, platform = compute_flags(plat, libs, args.asan, absolute=args.print_flags)
+    if args.local_stub:
+        local_dirs = [os.path.join(ROOT, "third_party", "bui", s).replace("\\", "/") for s in STUB_SUBDIRS]
+        prefix = "/I" if plat == "windows" else "-I"
+        local_flags = " ".join(prefix + (p if plat == "windows" else quote_if_space(p)) for p in local_dirs)
+        stub_flags = stub_flags + " " + local_flags
     if args.print_flags:
         print(link_flags)
         return 0

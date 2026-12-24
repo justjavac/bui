@@ -69,10 +69,54 @@ Key `Val` methods (`src/ui/val.mbt`, generated `val_gen.mbt` — all are `Val` m
 
 Under default `App::run` and headless `mount_headless`, `effect`/`perform`/`attempt` run `f` through `run_async` → `moonbitlang/core/async` `run_async_main`, **blocking the calling thread until `f` completes**. A slow download written as one long `perform` callback blocks window repaints.
 
-For concurrent network I/O without blocking the UI thread (the pattern proven in `src/examples/download_tool`):
+For concurrent network I/O without blocking the UI thread (the pattern proven in `src/examples/download_tool`), use the **`justjavac/bui/ui/async_window`** subpackage (`@async_window`). It bundles `WindowEventLoop` (an official `moonbitlang/core/async` `ExternalEventLoop` implementation over `WindowHost`), `@kit.wake_init`, `@async.set_external_event_loop` and the window-close `TaskGroup` lifecycle into one call — no per-app `MsgWaitForMultipleObjectsEx` or `ExternalEventLoop` boilerplate.
 
-- Pair `app.mount_window(title=..., width=..., height=..., theme?=...)` (`WindowHost`) with a main-thread `moonbitlang/core/async` event loop / `TaskGroup` (external event loop integration; see `src/ui/window_host.mbt` and `docs/rabbita-parity.md` row `Command runtime`).
-- Spawn coroutines for HTTP streams in the `TaskGroup` and emit messages into the loop (or poll progress from a `@sub.every(ms, emit(Tick))` subscription), so window frames pump via `host.pump()` while downloads make progress.
+In `moon.pkg` import `"justjavac/bui/ui" @ui`, `"justjavac/bui/ui/html" @html`, `"justjavac/bui/ui/cmd" @cmd`, `"justjavac/bui/ui/async_window" @async_window` and `"moonbitlang/core/async" @async` (keep `cc-link-flags` from `gen_link_config.py --print-flags`). Self-contained example (compiles as a native executable):
+
+```mbt
+enum Msg {
+  Tick
+}
+
+fn async_counter_app() -> @ui.App {
+  @ui.elmish(
+    model=0,
+    view=fn(n : Int, _emit : @cmd.Emit[Msg]) {
+      @html.div([@html.span("count: " + n.to_string())])
+    },
+    update=fn(n : Int, msg : Msg, _emit : @cmd.Emit[Msg]) {
+      match msg {
+        Tick => (n + 1, @cmd.none)
+      }
+    },
+  )
+}
+
+async fn main {
+  // Synchronous before any async suspension: installs the external event loop
+  // on the main thread, then hosts the window until closed.
+  @async_window.run_window(
+    async_counter_app(),
+    title="Async Counter",
+    width=400,
+    height=240,
+    on_start=fn(group) {
+      // Runs synchronously on the main thread inside a TaskGroup. Spawn HTTP,
+      // socket or file coroutines here (`group.spawn_bg` / `group.spawn`).
+      group.spawn_bg(async fn() -> Unit { @async.sleep(1000) })
+    },
+    on_close=fn() {
+      // Runs on window close before group cancellation joins child tasks.
+      println("window closed")
+    },
+  )
+}
+```
+
+- `run_window` keeps **all MoonBit coroutines and UI callbacks on the main thread**; `core/async` only uses C threads to wait for IO and wake the main thread via `@kit.wake()`. Never call blocking OS `Sleep` in coroutines — use `@async.sleep`.
+- Closing the window ends `run_window` after `on_close` and cancellation/join of remaining `group` tasks; `host.free()` runs later in `ExternalEventLoop::terminate` after `async fn main` returns (do not call `host.free()` manually).
+- Keep coroutine/TEA communication via thread-safe-in-model `emit(Msg)` (e.g. from polled progress or coroutine callbacks marshaled onto the main thread) or `@sub.every(ms, emit(Tick))` state polling, never raw OS threads touching MoonBit refs.
+- Lower-level `app.mount_window(...)` (`WindowHost`) is still available when you drive your own external event loop (`src/ui/window_host.mbt`); in that custom case follow `ExternalEventLoop` rules in `AGENTS.md` §7.
 
 `WindowHost` lifecycle methods (`src/ui/window_host.mbt`):
 
@@ -90,7 +134,7 @@ Subscriptions are returned from `elmish(subscriptions=...)` or `create_state` as
 | `@sub.none`, `@sub.batch([...])` | — | Combine or disable groups of subscriptions. |
 | `@sub.every(ms, cmd)` | `cmd : @cmd.Cmd` (pass `emit(Tick)`) | Keyed by `"every(<ms>)"`: changing `cmd` updates in place; changing `ms` unloads and restarts the timer. `ms <= 0` clamps to 1. |
 | `@sub.on_animation_frame(emit)` | `Emit[Double]` (virtual timestamp ms) | Drives 60 Hz-style view updates; only active while mounted. |
-| `@sub.on_key_down` / `@sub.on_key_up` | `Emit[@common.Keyboard]` | Wrap with `@cmd.Emit(fn(k : @common.Keyboard) { emit(Key(k.key())) })`. `k.key()`, `k.ctrl_key()`, `k.shift_key()`, `k.alt_key()` available. |
+| `@sub.on_key_down` / `@sub.on_key_up` | `Emit[@common.Keyboard]` | Wrap with `@cmd.Emit(fn(k : @common.Keyboard) { emit(Key(k.key())) })`. `k.key()`, `k.ctrl_key()`, `k.shift_key()`, `k.alt_key()` available. `Session::key` delivers each key to BOTH DOM `on_keydown` bubbling and `on_key_down` subscriptions — bind a hotkey in one place only. |
 | `@sub.on_mouse_move` | `Emit[@common.Mouse]` | Pointer payload `m.client_pos()` (`Pos` with `x`, `y` `Double`). |
 | `@sub.on_resize` | `Emit[@common.Viewport]` | `Viewport` has public `width` and `height`. |
 | `@sub.on_scroll` | `Emit[@common.Scroll]` | `s.offset_pos()` (`Pos`). |

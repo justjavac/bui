@@ -1,6 +1,6 @@
 # Aurora Flow (`download_tool`)
 
-Aurora Flow is a dark-themed desktop download manager built with TEA `@ui` and a pure MoonBit coroutine engine (`moonbitlang/core/async`, no `.c` files in this package). It supports HTTP Range resume with `If-Range` validators (strong ETag or `Last-Modified`, automatic restart on `200`), 3xx redirects, speed limiting, and `.part` files renamed on completion.
+Aurora Flow is a dark-themed desktop download manager built with TEA `@ui` (window hosted via `justjavac/bui/ui/async_window`, headless flags via `App::run_cli`) and a pure MoonBit coroutine engine (`moonbitlang/core/async`, no `.c` files in this package). It supports HTTP Range resume with `If-Range` validators (strong ETag or `Last-Modified`, automatic restart on `200`), 3xx redirects, speed limiting, and `.part` files renamed on completion.
 
 ## Run
 

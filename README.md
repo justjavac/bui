@@ -23,6 +23,7 @@ Everything runs on the native MoonBit target with no Rust in the library, tests 
 | `@cmd` | `justjavac/bui/ui/cmd` | `Cmd` effects, `delay`, `custom_cmd`, `Emit` message emitters | [src/ui/cmd/README.mbt.md](src/ui/cmd/README.mbt.md) |
 | `@sub` | `justjavac/bui/ui/sub` | `Sub` subscriptions (`every`, keyboard, mouse, animation frame, visibility, …) | [src/ui/sub/README.mbt.md](src/ui/sub/README.mbt.md) |
 | `@common` | `justjavac/bui/ui/common` | Shared event types (`Keyboard`, `Mouse`, `Scroll`, `Enumerate`) | [src/ui/common/README.mbt.md](src/ui/common/README.mbt.md) |
+| `@async_window` | `justjavac/bui/ui/async_window` | Optional bridge that hosts `@ui` native windows inside `moonbitlang/core/async` coroutines (`@async_window.run_window`) so async HTTP/socket/file work overlaps UI frames without hand-written event-loop glue | [src/ui/async_window/README.mbt.md](src/ui/async_window/README.mbt.md) |
 | `@ext` | `justjavac/bui/ext` | Native widget islands, `Canvas`, `ShaderEffect`/`Fx`, docking `Screen`, desktop `Shell` | [src/ext/README.mbt.md](src/ext/README.mbt.md) |
 
 ## Using `bui` from your own module
@@ -75,7 +76,8 @@ Package page: https://mooncakes.io/packages/justjavac/bui
 
 1. Clone `https://github.com/justjavac/bui` and link it into your module with a workspace: `moon work init app /path/to/bui` (or write `moon.work` with `members` containing your app and the checkout) and run `moon update`.
 2. Build the four C libraries with `python /path/to/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core`.
-3. Put the output of `python /path/to/bui/scripts/gen_link_config.py --print-flags` into your app's `moon.pkg` `link.native.cc-link-flags` as above. Inside the `bui` checkout itself, run `python scripts/gen_link_config.py --write` to update the repository's marked `gen-link-config` blocks, and re-run it after moving the checkout or rebuilding `build/`.
+3. Run `python /path/to/bui/scripts/gen_link_config.py --write --local-stub` inside `/path/to/bui` once. This pins `/path/to/bui`'s absolute `third_party/bui` include directories into `src/moon.pkg` `stub-cc-flags` so `wrapper.c` compiles no matter where your checkout lives (for checkouts at `./bui` or `../bui` relative to your workspace root, plain committed `src/moon.pkg` already works without this step). Restore portable relative flags with plain `--write` inside `<BUI>` before committing any `<BUI>` edits.
+4. Put the output of `python /path/to/bui/scripts/gen_link_config.py --print-flags` (absolute paths for your machine) into your app's `moon.pkg` `link.native.cc-link-flags` as above. Inside the `bui` checkout itself, run `python scripts/gen_link_config.py --write` to update the repository's marked `gen-link-config` blocks (it writes repo-root-relative `cc-link-flags` so `moon.pkg` files stay free of machine-specific absolute paths), and re-run it after moving the checkout or rebuilding `build/`.
 
 ### A minimal TEA counter with `@ui`
 

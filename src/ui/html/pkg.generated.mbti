@@ -508,6 +508,7 @@ pub fn Attrs::srclang(Self, String) -> Self
 pub fn Attrs::srcset(Self, String) -> Self
 pub fn Attrs::start(Self, Int32) -> Self
 pub fn Attrs::step(Self, Int32) -> Self
+pub fn Attrs::stop_plain_keydown(Self, stop? : Bool) -> Self
 pub fn Attrs::stop_propagation(Self, stop? : Bool) -> Self
 pub fn Attrs::style(Self, String, String) -> Self
 pub fn Attrs::style_attr(Self, String) -> Self

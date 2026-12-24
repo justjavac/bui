@@ -42,6 +42,7 @@ struct TaskItem {
   downloaded : Double
   total : Double
   speed_bps : Double
+  speed_hist : Array[Double]
 }
 
 ///|
@@ -66,9 +67,7 @@ struct Model {
   notice : String
   filter : FilterTab
   expanded_key : Int32?
-  focused_input : String?
   global_hist : Array[Double]
-  task_hists : Array[(Int32, Array[Double])]
 }
 
 ///|
@@ -96,7 +95,6 @@ enum Msg {
   SetFilter(FilterTab)
   ToggleDetail(Int32)
   TogglePauseAll
-  InputFocus(String?)
   HotKey(String)
 }
 
@@ -127,9 +125,7 @@ fn init_model() -> Model {
     notice: "Ready. Paste an http:// or https:// URL and press Enter.",
     filter: FilterTab::All,
     expanded_key: None,
-    focused_input: None,
     global_hist: [],
-    task_hists: [],
   }
 }
 
@@ -492,6 +488,7 @@ fn make_queued_task(
     downloaded: 0.0,
     total: 0.0,
     speed_bps: 0.0,
+    speed_hist: [],
   }
 }
 
@@ -501,51 +498,6 @@ fn push_bounded(arr : Array[Double], v : Double) -> Array[Double] {
   out.push(v)
   while out.length() > HIST_LEN {
     let _ = out.remove(0)
-  }
-  out
-}
-
-///|
-fn hist_for(hists : Array[(Int32, Array[Double])], key : Int32) -> Array[Double] {
-  for (k, h) in hists {
-    if k == key {
-      return h
-    }
-  }
-  []
-}
-
-///|
-fn set_hist_for(
-  hists : Array[(Int32, Array[Double])],
-  key : Int32,
-  h : Array[Double],
-) -> Array[(Int32, Array[Double])] {
-  let out = hists.copy()
-  for i = 0; i < out.length(); i = i + 1 {
-    let (k, _) = out[i]
-    if k == key {
-      out[i] = (key, h)
-      return out
-    }
-  }
-  out.push((key, h))
-  out
-}
-
-///|
-/// Merges an engine snapshot into the model and computes smoothed per-task
-/// transfer speeds from `last_poll_s` -> `now_s`. Pure and deterministic.
-/// Keeps histories only for task keys still present in `tasks`.
-fn prune_hists_for(
-  hists : Array[(Int32, Array[Double])],
-  tasks : Array[TaskItem],
-) -> Array[(Int32, Array[Double])] {
-  let out : Array[(Int32, Array[Double])] = []
-  for (hk, h) in hists {
-    if find_item(tasks, hk) is Some(_) {
-      out.push((hk, h))
-    }
   }
   out
 }
@@ -595,6 +547,10 @@ fn dedup_filename(fname : String, dir : String, tasks : Array[TaskItem]) -> Stri
 }
 
 ///|
+/// Merges an engine snapshot into the model and computes smoothed per-task
+/// transfer speeds from `last_poll_s` -> `now_s`. Pure and deterministic.
+/// Each row's bounded speed history lives on `TaskItem.speed_hist`, so removing
+/// or replacing a row automatically drops its history.
 fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
   let dt = if m.last_poll_s >= 0.0 && now_s > m.last_poll_s {
     now_s - m.last_poll_s
@@ -606,7 +562,6 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
     by_slot[r.slot] = r
   }
   let mut total_speed = 0.0
-  let mut task_hists = m.task_hists.copy()
   let tasks = m.tasks.map(fn(t : TaskItem) {
     if t.simulated || t.slot < 0 {
       total_speed = total_speed + t.speed_bps
@@ -636,12 +591,11 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
           0.0
         }
         total_speed = total_speed + speed
-        if st == RowStatus::Downloading || t.status == RowStatus::Downloading {
-          task_hists = set_hist_for(
-            task_hists,
-            t.key,
-            push_bounded(hist_for(task_hists, t.key), speed),
-          )
+        let next_hist = if st == RowStatus::Downloading ||
+          t.status == RowStatus::Downloading {
+          push_bounded(t.speed_hist, speed)
+        } else {
+          t.speed_hist
         }
         {
           ..t,
@@ -652,6 +606,7 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
           downloaded: r.downloaded,
           total: r.total,
           speed_bps: speed,
+          speed_hist: next_hist,
         }
       }
     }
@@ -666,7 +621,6 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
     ..m,
     tasks,
     last_poll_s: now_s,
-    task_hists: prune_hists_for(task_hists, tasks),
     expanded_key: prune_expanded_for(m.expanded_key, tasks),
     global_hist: next_global,
   }
@@ -675,7 +629,7 @@ fn merge_snapshot(m : Model, snap : Array[RawTask], now_s : Double) -> Model {
 ///|
 /// Sample rows for storyboard / UI preview (purely in-model, no network).
 fn sample_tasks(base_key : Int32) -> Array[TaskItem] {
-  [
+  let rows = [
     {
       ..make_queued_task(
         base_key, -1, "http://127.0.0.1/ubuntu-24.04-desktop.iso", "ubuntu-24.04-desktop.iso",
@@ -727,6 +681,9 @@ fn sample_tasks(base_key : Int32) -> Array[TaskItem] {
       downloaded: 0.0,
     },
   ]
+  rows.map(fn(t : TaskItem) {
+    { ..t, speed_hist: synth_hist(t.speed_bps, t.key.to_double() * 0.9) }
+  })
 }
 
 ///|
@@ -781,11 +738,3 @@ fn synth_hist(peak_bps : Double, phase : Double) -> Array[Double] {
   out
 }
 
-///|
-fn sample_histories(tasks : Array[TaskItem]) -> Array[(Int32, Array[Double])] {
-  let out : Array[(Int32, Array[Double])] = []
-  for t in tasks {
-    out.push((t.key, synth_hist(t.speed_bps, t.key.to_double() * 0.9)))
-  }
-  out
-}
