@@ -60,7 +60,7 @@ name = "yourname/desktop_app"
 version = "0.1.0"
 
 import {
-  "justjavac/bui@0.1.1",
+  "justjavac/bui@0.1.2",
 }
 
 preferred_target = "native"
@@ -70,7 +70,7 @@ supported_targets = "native"
 source = "."
 ```
 
-Match the `@0.1.1` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
+Match the `@0.1.2` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
 
 ```bash
 moon work init app <BUI>
@@ -222,7 +222,7 @@ Form controls: `@html.input` (text, search, number, password, checkbox, radio, r
 
 | Symptom | Cause and fix |
 |---|---|
-| `moon.mod only supports versioned registry dependencies in import` | Wrote `"justjavac/bui"` without `@version` by hand in `moon.mod` `import`. Run `moon add justjavac/bui` (mooncakes) or write `"justjavac/bui@0.1.1"` plus `moon.work` members for a local checkout. |
+| `moon.mod only supports versioned registry dependencies in import` | Wrote `"justjavac/bui"` without `@version` by hand in `moon.mod` `import`. Run `moon add justjavac/bui` (mooncakes) or write `"justjavac/bui@0.1.2"` plus `moon.work` members for a local checkout. |
 | `Failed to find moon.mod ... .mooncakes/justjavac/bui` during package discovery | Tried to add `.mooncakes/justjavac/bui` as a `moon.work` local member. Keep registry dependencies managed by `moon add`/`moon update` (do not put them in `moon.work`); reserve `moon.work` for real checkouts outside `.mooncakes`. |
 | `moon work init` rejects `app` saying no `moon.mod` | `app/moon.mod` is missing or failed to parse (e.g. unversioned `import`). Fix `moon.mod` first, then run `moon work init`. |
 | `LNK2019 unresolved external symbol` for `BK_*`/`BUI_*` or `-lbui_kit` not found | Executable or test package `moon.pkg` lacks `cc-link-flags`. Fill it from `python <BUI>/scripts/gen_link_config.py --print-flags`. Do not hardcode `Release/` subpaths (Ninja builds place `.lib` directly under `<dir>`). |
