@@ -1140,12 +1140,18 @@ fn crop_bytes(
   cw : Int32,
   ch : Int32,
 ) -> Bytes {
-  Bytes::makei(cw * ch * 4, fn(k) {
-    let p = k / 4
-    let x = sx + p % cw
-    let y = sy + p / cw
-    src[(y * sw + x) * 4 + k % 4]
-  })
+  // Contiguous row copy avoids per-byte `k / cw` and `k % cw` divisions and
+  // closure calls; `FixedArray[Byte]` converts to `Bytes` in O(1).
+  let out : FixedArray[Byte] = FixedArray::make(cw * ch * 4, b'\x00')
+  let row_bytes = cw * 4
+  for row = 0; row < ch; row = row + 1 {
+    let src_off = ((sy + row) * sw + sx) * 4
+    let dst_off = row * row_bytes
+    for b = 0; b < row_bytes; b = b + 1 {
+      out[dst_off + b] = src[src_off + b]
+    }
+  }
+  FixedArray::unsafe_reinterpret_as_bytes(out)
 }
 
 ///|
@@ -1181,24 +1187,44 @@ fn capture_native_overlays(
     if cw <= 0 || ch <= 0 {
       continue
     }
-    let pixels = Bytes::makei(cw * ch * 4, fn(k) {
-      let p = k / 4
-      let x = sx + p % cw
-      let y = sy + p / cw
-      let mut masked = false
-      for j = 0; j < popups.length(); j = j + 1 {
-        let pr = popups[j]
-        if in_rect(x, y, pr.0, pr.1, pr.2, pr.3) {
-          masked = true
-          break
+    let out_arr : FixedArray[Byte] = FixedArray::make(cw * ch * 4, b'\x00')
+    let row_bytes = cw * 4
+    if popups.is_empty() {
+      // Common case: no popup to mask, copy contiguous source rows directly.
+      for row = 0; row < ch; row = row + 1 {
+        let src_off = ((sy + row) * w + sx) * 4
+        let dst_off = row * row_bytes
+        for b = 0; b < row_bytes; b = b + 1 {
+          out_arr[dst_off + b] = src[src_off + b]
         }
       }
-      if masked {
-        b'\x00'
-      } else {
-        src[(y * w + x) * 4 + k % 4]
+    } else {
+      // Mask check runs once per pixel (masked pixels stay 0) instead of once
+      // per byte channel inside a `makei` closure.
+      for y = 0; y < ch; y = y + 1 {
+        let gy = sy + y
+        for x = 0; x < cw; x = x + 1 {
+          let gx = sx + x
+          let mut masked = false
+          for j = 0; j < popups.length(); j = j + 1 {
+            let pr = popups[j]
+            if in_rect(gx, gy, pr.0, pr.1, pr.2, pr.3) {
+              masked = true
+              break
+            }
+          }
+          if !masked {
+            let so = (gy * w + gx) * 4
+            let doff = y * row_bytes + x * 4
+            out_arr[doff] = src[so]
+            out_arr[doff + 1] = src[so + 1]
+            out_arr[doff + 2] = src[so + 2]
+            out_arr[doff + 3] = src[so + 3]
+          }
+        }
       }
-    })
+    }
+    let pixels = FixedArray::unsafe_reinterpret_as_bytes(out_arr)
     st.overlays[key] = {
       w: cw,
       h: ch,

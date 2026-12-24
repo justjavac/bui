@@ -743,3 +743,68 @@ Compiling the new skill snippets inside a fresh external `moon.work` module (che
    - Fix: committed `src/moon.pkg` keeps only portable relative `-I` candidates (repo root, `.mooncakes/justjavac/bui/...`, sibling `./bui`/`../bui`), and `gen_link_config.py --write --local-stub` appends this checkout's absolute `third_party/bui` include dirs (`kit/include`, `gpu/include`, `core/include`, `api`) to `src/moon.pkg` `stub-cc-flags` for local `moon.work` consumers with arbitrary checkout paths. Plain `--write` restores the clean relative-only flags before committing. Documented in `README.md` local-checkout setup, `skills/bui-app` Option B and pitfalls, `skills/bui-debug` `C1083` row, `skills/bui-framework`, and `AGENTS.md` §4.
    - `verify_skill_snippets.py` also caught that the prose `moon.pkg` import lists next to the new snippets omitted `"justjavac/bui/ui/cmd" @cmd` even though the snippets use `@cmd.Emit`/`@cmd.none`; both snippets and their prose import instructions were updated and re-verified.
    - In-repo repo-root-relative `cc-link-flags` check: after running `gen_link_config.py --write` (rewriting all 41 `moon.pkg` + `src/moon.pkg` `cc-link-flags` from `D:/Code/bui/...` to `build/kit-full/...`), `moon test --target native src/examples/download_tool src/ui -j 4` passed **129/129** (`MOON_RC=0`). `--print-flags` output remained absolute (`D:/Code/bui/build/kit-full/...lib ...`).
+
+---
+
+## 17. Performance and binary-size optimization round (2026-12-25)
+
+Goal: improve runtime performance across `bui` packages/features and reduce final executable size, without breaking layer boundaries (`@kit` stays thin), `third_party/bui` integrity, zero Rust, public `.mbti` compatibility, pixel goldens, or C oracle byte parity. User did not request a release in this round: `moon.mod` version stays `0.1.2`, no `moon publish`, no tag changes.
+
+### 17.1 Measurement-first size analysis
+
+1. Built release baselines with `moon build --target native --release`:
+   - `kit_hello` 6,950,912 B (`.text` 3,809,792 B, `.rdata` 2,858,496 B)
+   - `download_tool` 9,615,872 B (`.text` 6,208,000 B, `.rdata` 3,034,624 B)
+   - `rabbit_counter_styled` 8,599,040 B, `kit_headless` 6,938,624 B
+2. Tested naive linker/compiler size flags in isolated manual `link.exe` relinks (`_analysis/lnk_exp*`):
+   - Explicit `/OPT:REF` or `/OPT:ICF` on top of `moon`'s release link: **0 byte difference** (already default when `/DEBUG` is absent).
+   - Compiling `wrapper.c` or `moonc`-generated package C with `/Gy` (function-level COMDATs): **0 byte difference** in clean controlled links.
+   - `/GL` + `/LTCG` (`/OPT:REF /OPT:ICF`): `kit_hello` only -512 B; `download_tool` -86,016 B (0.89%) at ~17.5s link cost — not worth forcing into normal debug/test/ASan builds. Not enabled.
+3. Parsed linker `.map` files (both `Publics by Value` and `Static symbols`, handling `H` length suffix and section `CODE`/`DATA` classes; symbol-delta sums cross-checked to match PE `.text`/`.rdata` raw sizes within <1%):
+   - `bui_kit` contributed ~2,785.6 KiB (2.72 MB) of `.text` even in tiny `kit_hello` (`kit_hello.obj` MoonBit code was only ~21.9 KiB of `.text`).
+   - Top code contributors in `bui_kit` were **JPEG XL** decoder stages (`dec_group.obj` 150 KiB, `decode.obj` 140 KiB, `recon_tmpl`, `mc_tmpl`, `stage_*`, `looprestoration_tmpl` etc.), plus TIFF/AVIF objects; top `.rdata` items included **OpenEXR B44 and DWA tables of 256 KiB each** and AVIF CDF tables.
+   - Cause: `build_kit.py` default profile was `full` (upstream's JavaScript-runtime profile), which enables `BUI_IMAGE_EXR`, `BUI_IMAGE_AVIF`, `BUI_IMAGE_JXL` — features that upstream `features.json` itself marks `"default": false, "cargo_default": false`. Format dispatch tables reference their decoders, pulling their code and lookup tables into every executable.
+4. Confirmed safety of upstream's per-feature OFF switches:
+   - `features.json` states: off parts cost no binary size, **API stays and reports the part missing**.
+   - `features.cmake` passes `BUI_IMAGE_*` macros as `PRIVATE` target compile definitions — public headers and struct ABI unchanged (`grep BUI_IMAGE_ *.h` = 0 matches).
+   - No repo tests, demos (except a mock filename string `"frame_0420.exr"` in `bui_mail` list data), or `oracle/*.c` decode `.exr`/`.avif`/`.jxl`.
+   - `@ui` screenshots use pure-MoonBit `mizchi/image` PNG encoding, independent of C PNG decode features.
+
+### 17.2 Size and C build-time results
+
+- `scripts/build_kit.py` gained `--profile default` (**new default**) using `features.json` `default: true` + `always: true` features with `COMMON` overrides applied last; `base`, `media`, `full` profiles' option maps verified byte-identical to previous logic via Python asserts.
+- Both `default` and `full` output to `build/kit-full` (`build/kit-full-asan` for `--asan`), so `gen_link_config.py` default search path, `oracle/CMakeLists.txt` `KIT_BUILD`, and `run_asan.py` needed zero path changes. Updated `.github/workflows/ci.yml` and `scripts/run_asan.py` explicit `--profile full` calls to `--profile default`.
+- Rebuilt `build/kit-full` clean with Ninja (`11.8s` script wall time) and re-ran `gen_link_config.py --write` (all `moon.pkg` `cc-link-flags` point at `build/kit-full/<sub>/bui_*.lib` repo-relative paths — zero `D:/` paths, zero `fsanitize`). Cleared stale MSBuild `build/oracle` cache and re-ran `python -B scripts/check_oracle.py` -> **6/6 oracles byte-identical**.
+- Real `moon build --target native --release` sizes after optimization (all 4 binaries):
+  - `kit_hello`: 6,950,912 -> **4,954,112 B** (**-28.73%**, 4.72 MiB)
+  - `kit_headless`: 6,938,624 -> **4,940,288 B** (**-28.80%**, 4.71 MiB)
+  - `rabbit_counter_styled`: 8,599,040 -> **6,601,728 B** (**-23.23%**, 6.30 MiB)
+  - `download_tool`: 9,615,872 -> **7,617,536 B** (**-20.78%**, 7.26 MiB)
+- Back-to-back clean Ninja C builds on same machine: `default` 12.06s / 13.96s vs `full` 35.00s (~2.7x faster average); 4 static `.lib` combined 13.41 MiB vs 34.47 MiB (-61%); `bui_kit.lib` 8.59 MiB vs ~29.63 MiB (-71%).
+
+### 17.3 Runtime optimizations (byte-identical output)
+
+1. `Session::compute_nodes` (`src/ui/app.mbt`): reuses `probe_nodes` when `overrides.is_empty()` instead of calling `layout_html` a second time. Verified `flatten_nodes` only reads `scroll_map` and `style_sink` is only written into (`sink[path] = cs`), and `wraps` is local fresh per `layout_html` call — so the second call with `overrides = empty` was provably identical. Cuts internal layout iterations in half on non-transition frames.
+2. `fx_bytes` (`src/ui/paint_fx.mbt`): `FixedArray::unsafe_reinterpret_as_bytes(arr)` O(1) view instead of `Bytes::makei` per-byte closure copy. Audited all 11 call sites (`canvas.mbt`, `runtime.mbt`, `paint_p5.mbt`, `app.mbt`): each converts freshly produced local buffer and immediately passes to `raster.image` or returns it, never mutating afterwards.
+3. `Session::pixels` (`src/ui/app.mbt` + `mb_ui_raster_pixels_copy` in `src/wrapper_manual.c`): single C `memcpy` into freshly allocated `Bytes::make(n, 0)` plus C loop setting alpha byte 3 to `0xff` when target raster is non-alpha — eliminates `r.pixels()` intermediate `Bytes` + `to_fixedarray()` copy + MoonBit alpha loop (and touches `src/wrapper.c` mtime so C stub recompiles cleanly). Signature unchanged.
+4. `crop_bytes` and `capture_native_overlays` (`src/ui/input_island.mbt`): contiguous row byte loops into `FixedArray[Byte]` + zero-copy reinterpret; overlay mask loop checks popup containment once per pixel (or fast row-copy path when `popups.is_empty()`) instead of 4 times per pixel inside a `makei` closure. Masked pixels remain `0x00` exactly as before.
+5. `encode_png_rgb` (`src/ui/cli.mbt`): per-pixel `FixedArray[Byte]` loop with O(1) `Bytes` conversion instead of per-byte `i/4` and `i%4` closure. Same compression settings and pixel values -> byte-identical PNG output.
+
+Checked but deliberately not changed:
+- Borrowed handle `mb_node_box` finalizers (`owned=0`): inspected `D:/App/.moon/lib/runtime/runtime.c` lines 453-458 — runtime dereferences and calls the external finalizer pointer **unconditionally** (`(**addr_of_finalize)(obj)`), so passing `NULL` would crash. Left `MbBox` allocation/finalizers untouched.
+- `@kit` package: remains a thin wrapper with no new logic, no `native-stub`, no `extern "c"` added. Benefits come from C libraries and shared helpers.
+
+Measured microbenchmarks (`moon test --target native --release`, min across trials, temporary whitebox harness removed after measurement):
+- `Session::flush()` (30-card tree, no transitions): **13.65 ms -> 7.025 ms** (~1.94x faster).
+- `Session::pixels()` (1040x780): **4.70 ms -> 1.55 ms** (~3.03x faster).
+- `encode_png_rgb` (1040x780): **58.75 ms -> 50.75 ms** (~1.16x faster); PNG length 69,008 B and FNV-1a 64-bit hash `-1029701078663870666` identical before/after.
+- `crop_bytes` (400x300): **1.03 ms -> 0.50 ms** (~2.07x faster); FNV-1a hash `5851265818947303179` identical.
+- `fx_bytes` (1.92 MB buffer): **1.55 ms -> O(1)** (below 1 ms clock resolution).
+
+### 17.4 Verification of this round
+
+- `moon check --target native`: **0 errors, 263 warnings** (unchanged baseline; `#unsafe` reinterpret call emits zero warnings). `moon info --target native`: **zero `pkg.generated.mbti` diffs** (public API unchanged).
+- Full `moon test --target native -j 4`: **415/415 passed** (test count unchanged; temporary benchmark file removed before run).
+- Download tool network E2E (`run_download_tool_e2e.py`): **all 4 scenarios passed** with SHA-256 verification on the lean C libraries.
+- C oracle byte parity: rebuilt C oracle against lean `build/kit-full` libraries -> **6/6 byte-identical**.
+- `verify_all.py --with-oracle`: ran cleanly end-to-end on the exact tree to commit: **11/11 gates `[OK]`, `verify_all: ALL GATES PASSED`, exit code 0, total wall time 481.0s** (`VERBOSE=1`): `moon tests` **43.7s** (down from 80.7s the previous round on this machine — faster C stub/library link and half layout passes), C API coverage 448/448 (0.1s), `@kit` coverage 435/13/0 (0.2s), zero Rust (0.1s), upstream snapshot 1809 files vs `upstream.lock` (1.0s), html/attrs drift (0.1s), rabbita parity (0.1s), style coverage (0.2s), golden self-test 58 entries / 29 demos / 706 PNGs sha256+IHDR (0.9s), `golden compare --strict` **58/58 entries all P0** (433.1s — zero pixel diff on all 706 baseline comparisons), `C oracle byte parity` **6/6 byte-identical** (1.2s); post-run restored and verified all 48 `moon.pkg` files with zero `fsanitize`. Public `pkg.generated.mbti` diffs: **0**.

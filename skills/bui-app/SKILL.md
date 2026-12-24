@@ -33,11 +33,13 @@ Run `moon add justjavac/bui` in your module root (it writes `"justjavac/bui@<ver
 
 ```bash
 moon add justjavac/bui
-python .mooncakes/justjavac/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+python .mooncakes/justjavac/bui/scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
 python .mooncakes/justjavac/bui/scripts/gen_link_config.py --print-flags
 ```
 
 Use `python3` instead of `python` on systems where Python is `python3`. Use `<BUI> = .mooncakes/justjavac/bui` in the following steps (`.mooncakes/justjavac/bui` is a registry-managed directory — do not list it in `moon.work` `members` and do not run `moon.work` `sync` against it; `moon.pkg` imports reference `justjavac/bui/...` normally).
+
+**About `--profile default`**: the default C feature profile follows upstream's own default features — PNG, JPEG, WebP, GIF, BMP, TGA, QOI, TIFF, HDR, PNM, HEIC, SVG, video, GPU, FreeType, anim, shell and filebrowser are enabled, while the optional EXR, AVIF and JPEG XL codecs (upstream-disabled by default too) are skipped. Skipping them makes executables ~21–29% smaller and C kit builds much faster, while keeping every C API symbol present (they report the missing part at runtime). Only if the app actually decodes `.exr`, `.avif` or `.jxl` files, build with `--profile full` instead.
 
 ### Option B: From a local checkout (`moon.work`)
 
@@ -75,7 +77,7 @@ Match the `@0.1.2` constraint to the `version` field in `<BUI>/moon.mod`. Then, 
 ```bash
 moon work init app <BUI>
 moon update
-python <BUI>/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+python <BUI>/scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
 python <BUI>/scripts/gen_link_config.py --write --local-stub
 ```
 

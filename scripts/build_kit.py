@@ -1,11 +1,22 @@
 #!/usr/bin/env python3
-"""Build the BUI C runtime static libraries (bui_kit / bui_gpu / bui_core).
+"""Build the BUI C runtime static libraries (bui_kit / bui_api / bui_gpu / bui_core).
 
 Requires CMake and a C/C++ compiler (MSVC on Windows, gcc/clang elsewhere).
 On Windows the CRT must be static (/MT) so it matches MoonBit's native runtime.
 
+Profiles (upstream `features.json` options; a disabled part compiles no sources
+and keeps its C API, which reports the missing part at runtime):
+    default  Upstream default features (`features.json` `default: true` plus
+             `always`); excludes EXR/AVIF/JXL decoders. Cuts ~2 MB from typical
+             release executables and skips JXL/Highway/Brotli/dav1d/OpenEXR C++
+             builds. Outputs into `build/kit-full` (`build/kit-full-asan` with
+             `--asan`) so `gen_link_config.py` and C oracle paths stay unchanged.
+    base     Upstream `base` runtime (SVG + text + anim; outputs `build/kit-base`).
+    media    Upstream `media` runtime (adds image formats/video; `build/kit-media`).
+    full     Everything including EXR/AVIF/JXL (outputs `build/kit-full`).
+
 Usage:
-    python scripts/build_kit.py [--profile full|media|base] [--clean] [--jobs N]
+    python scripts/build_kit.py [--profile default|base|media|full] [--clean] [--jobs N]
     python scripts/build_kit.py --generator Ninja   # or "Visual Studio 17 2022"
     python scripts/build_kit.py --asan      # AddressSanitizer build (build/kit-<profile>-asan)
 
@@ -52,13 +63,23 @@ def profile_options(profile: str) -> dict[str, str]:
     with open(os.path.join(SRC, "features.json"), encoding="utf-8") as f:
         data = json.load(f)
     runtimes = {r["name"]: set(r["features"]) for r in data["runtimes"]}
-    if profile not in runtimes:
-        raise SystemExit(f"unknown profile: {profile} (choose from {', '.join(runtimes)})")
-    enabled = runtimes[profile]
-    opts = dict(COMMON)
+    if profile == "default":
+        enabled = {
+            feat["name"]
+            for feat in data["features"]
+            if feat.get("default", False) or feat.get("always", False)
+        }
+    elif profile in runtimes:
+        enabled = runtimes[profile]
+    else:
+        choices = ["default"] + sorted(runtimes)
+        raise SystemExit(f"unknown profile: {profile} (choose from {', '.join(choices)})")
+    opts = {}
     for feat in data["features"]:
         on = feat["name"] in enabled or feat.get("always", False)
         opts[feat["option"]] = "ON" if on else "OFF"
+    # Embedding/language-binding and test switches in COMMON always win.
+    opts.update(COMMON)
     return opts
 
 
@@ -267,7 +288,12 @@ def cmake_platform_setup(
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--profile", default="full", choices=["base", "media", "full"])
+    ap.add_argument(
+        "--profile",
+        default="default",
+        choices=["default", "base", "media", "full"],
+        help="feature profile (default: upstream default features without EXR/AVIF/JXL; full adds them)",
+    )
     ap.add_argument("--build-dir", default=None)
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--jobs", type=int, default=0)
@@ -283,7 +309,8 @@ def main() -> int:
     if not os.path.isdir(SRC):
         print("third_party/bui missing; run scripts/sync_upstream.py first", file=sys.stderr)
         return 1
-    default_dir = f"kit-{args.profile}" + ("-asan" if args.asan else "")
+    dir_profile = "full" if args.profile == "default" else args.profile
+    default_dir = f"kit-{dir_profile}" + ("-asan" if args.asan else "")
     build_dir = os.path.abspath(args.build_dir or os.path.join(ROOT, "build", default_dir))
     if args.clean and os.path.isdir(build_dir):
         build_root = os.path.realpath(os.path.join(ROOT, "build"))

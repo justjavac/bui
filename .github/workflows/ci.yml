@@ -70,7 +70,7 @@ jobs:
           moon update
 
       - name: Build BUI C kit static libraries (CMake)
-        run: python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+        run: python scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
 
       - name: Generate native link configuration
         run: python scripts/gen_link_config.py --write
@@ -197,7 +197,7 @@ jobs:
         run: moon update
 
       - name: Build BUI C kit static libraries
-        run: python scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+        run: python scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
 
       - name: Generate native link configuration
         run: python scripts/gen_link_config.py --write

@@ -185,29 +185,25 @@ pub fn encode_png_rgb(pixels : Bytes, w : Int, h : Int) -> Bytes {
     return b""
   }
   let bg = 29
-  let rgba = Bytes::makei(w * h * 4, fn(i) {
-    let base = i / 4 * 4
-    let ch = i % 4
-    if ch == 3 {
-      b'\xff'
-    } else if base + 3 >= pixels.length() {
-      b'\x00'
-    } else {
+  let n = w * h * 4
+  let buf : FixedArray[Byte] = FixedArray::make(n, b'\x00')
+  let plen = pixels.length()
+  let npix = w * h
+  for p = 0; p < npix; p = p + 1 {
+    let base = p * 4
+    buf[base + 3] = b'\xff'
+    if base + 3 < plen {
       let bl = pixels[base].to_int()
       let g = pixels[base + 1].to_int()
       let r = pixels[base + 2].to_int()
       let a = pixels[base + 3].to_int()
       let inv = 255 - a
-      let v = if ch == 0 {
-        r
-      } else if ch == 1 {
-        g
-      } else {
-        bl
-      }
-      (v + bg * inv / 255).clamp(min=0, max=255).to_byte()
+      buf[base] = (r + bg * inv / 255).clamp(min=0, max=255).to_byte()
+      buf[base + 1] = (g + bg * inv / 255).clamp(min=0, max=255).to_byte()
+      buf[base + 2] = (bl + bg * inv / 255).clamp(min=0, max=255).to_byte()
     }
-  })
+  }
+  let rgba = FixedArray::unsafe_reinterpret_as_bytes(buf)
   let img : @image.ImageData = { width: w, height: h, data: rgba }
   @image.encode_png(
     img,

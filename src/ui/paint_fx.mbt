@@ -71,7 +71,11 @@ fn fx_round_int(v : Double) -> Int32 {
 
 ///|
 fn fx_bytes(arr : FixedArray[Byte]) -> Bytes {
-  Bytes::makei(arr.length(), fn(i) { arr[i] })
+  // All call sites hand ownership to `raster.image` (or `Session::pixels` return)
+  // and never mutate `arr` afterwards; `FixedArray[Byte]` and `Bytes` share the
+  // exact runtime representation (same primitive `Bytes::makei` uses), so this
+  // is an O(1) view conversion instead of a per-byte closure copy.
+  FixedArray::unsafe_reinterpret_as_bytes(arr)
 }
 
 ///|

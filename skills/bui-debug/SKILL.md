@@ -28,7 +28,7 @@ moon check --target native
 For an **external app** linking a local `bui` checkout (`<BUI>`):
 
 ```bash
-python <BUI>/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+python <BUI>/scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
 python <BUI>/scripts/gen_link_config.py --print-flags   # copy output into moon.pkg cc-link-flags
 moon work init app <BUI>     # if moon.work does not yet link bui
 moon update
@@ -49,6 +49,7 @@ When `moon build` fails, filter noise first: warnings like `C4530` (`__msvc_ostr
 | `Failed to find moon.mod ... .mooncakes/justjavac/bui` in workspace discovery | `.mooncakes/justjavac/bui` was listed in `moon.work` `members` as a local source member. | Remove it from `moon.work`; let `moon add` / `moon update` manage `.mooncakes` packages. Use `moon.work` only for checkouts outside `.mooncakes`. |
 | `moon test --target native` builds with `wasm` errors or `extern "c"` unsupported target errors | Forgot `--target native`. `bui` sets `preferred_target = "native"` and `supported_targets = "native"`. | Always pass `--target native` (or set `"supported_targets": "native"` in consumer manifests). |
 | Builds fail trying to fetch `mizchi/crater-layout` or `rabbita` | Transitive registry dependencies not yet fetched into `.mooncakes`. | Run `moon update` from workspace root. |
+| EXR, AVIF or JPEG XL image fails to decode / API reports part missing | The default C kit `--profile default` omits those three upstream-optional codecs (C API symbols are still bound by design). | Rebuild the C libraries with `--profile full` (into the same `build/kit-full`), re-run `gen_link_config.py --write` (repo) or `--print-flags` (consumer), then relink (`touch src/wrapper.c` / `python -B scripts/dev.py build ...`). |
 
 ## 3. Native link and CMake errors
 
@@ -61,7 +62,7 @@ When `moon build` fails, filter noise first: warnings like `C4530` (`__msvc_ostr
 | `LNK2019 main` on your own package | Executable package `moon.pkg` missing `pkgtype(kind: "executable")` or `main` function signature mismatch (MoonBit entry is `fn main { ... }` without `fn main()` parens — `fn main {` is canonical in this repo). | Ensure `pkgtype(kind: "executable")` and `fn main { ... }`. |
 | CMake error `Generator Visual Studio 17 2022 could not find any instance` (VS 18 installed) | Script or manual cmake command hardcoded VS 2022 generator while machine has Visual Studio 18 (`14.44` / `14.52` MSVC tools). | Use `python -B scripts/build_kit.py --generator auto ...` (default `auto` prefers Ninja and imports MSVC toolset environment via `vswhere` + `VC/Tools/MSVC/<ver>` paths — never rely on calling `vcvars64.bat` from non-interactive shells). |
 | Linux `moon build` succeeded (rc 0) but `kit_hello` binary not found | MoonBit `0.1.20261218` on Linux emits `<name>.exe` even on Linux (e.g. `kit_hello.exe`), and `Artifacts:` prefixes vary by moon build. | Parse/read `moon build` stdout `Artifacts:` line or search `_build/native/debug/build` recursively matching both `name` and `name.exe` (skip `test`/`check`/`CMakeFiles` directories). Repo `check_oracle.py` already does this. |
-| Executable linked but Windows fails to find C++ runtime DLLs in normal (non-ASan) run | Static libraries built `/MT` (default `build_kit.py` non-ASan) or `/MD` mismatch. Default `build_kit.py` uses static CRT for normal builds so exe needs no VC redist DLL; hand-built CMake with `/MD` changes that. | Use `build_kit.py --profile full` default flags (documented in `AGENTS.md`); do not mix `/MT` and `/MD` objects. |
+| Executable linked but Windows fails to find C++ runtime DLLs in normal (non-ASan) run | Static libraries built `/MT` (default `build_kit.py` non-ASan) or `/MD` mismatch. Default `build_kit.py` uses static CRT for normal builds so exe needs no VC redist DLL; hand-built CMake with `/MD` changes that. | Use `build_kit.py --profile default` default flags (documented in `AGENTS.md`); do not mix `/MT` and `/MD` objects. |
 
 ## 4. MoonBit compile errors specific to `bui` / `@ui` / `@kit`
 

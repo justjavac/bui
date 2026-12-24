@@ -57,10 +57,10 @@ Source filename trap: never name non-test source modules `*_test.mbt` or `*_wbte
 
 During local iteration, `python -B scripts/dev.py check|info|build|test [PATH ...]` wraps `moon` safely: touches `src/wrapper.c` when included stub files changed, takes an OS advisory lock (`_build/.dev-build.lock`) so parallel `dev.py` runs serialize instead of corrupting `_build`, refuses to run when `moon.pkg` contains leftover ASan `fsanitize` flags, and exits with `moon`'s exact code. Never run `moon test ... | tail` without `set -o pipefail` (masks failures with `0`), never run two `moon` commands concurrently against the same checkout, and run long suites (`verify_all.py`) in the background without short timeouts that kill `moon` mid-link.
 
-Run from repository root with `python -B`:
+Run from repository root with `python -B` (`build_kit.py` default profile `default` follows upstream default codecs without EXR/AVIF/JXL and outputs into `build/kit-full` so `gen_link_config.py` and C oracle paths stay unchanged; use `--profile full` only when testing EXR/AVIF/JXL; if generator or `.lib` layout changes in `build/kit-full`, clear `build/oracle` before `check_oracle.py` because CMake caches old `.lib` paths):
 
 ```bash
-python -B scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+python -B scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
 python -B scripts/gen_link_config.py --write
 moon check --target native
 moon test --target native -j 4

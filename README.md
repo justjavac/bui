@@ -44,7 +44,7 @@ Package page: https://mooncakes.io/packages/justjavac/bui
 
    ```sh
    # Use python3 instead of python on systems where Python is named python3.
-   python .mooncakes/justjavac/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+   python .mooncakes/justjavac/bui/scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
    python .mooncakes/justjavac/bui/scripts/gen_link_config.py --print-flags
    ```
 
@@ -75,7 +75,7 @@ Package page: https://mooncakes.io/packages/justjavac/bui
 ### From a local git checkout (for working on `bui` itself)
 
 1. Clone `https://github.com/justjavac/bui` and link it into your module with a workspace: `moon work init app /path/to/bui` (or write `moon.work` with `members` containing your app and the checkout) and run `moon update`.
-2. Build the four C libraries with `python /path/to/bui/scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core`.
+2. Build the four C libraries with `python /path/to/bui/scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core`.
 3. Run `python /path/to/bui/scripts/gen_link_config.py --write --local-stub` inside `/path/to/bui` once. This pins `/path/to/bui`'s absolute `third_party/bui` include directories into `src/moon.pkg` `stub-cc-flags` so `wrapper.c` compiles no matter where your checkout lives (for checkouts at `./bui` or `../bui` relative to your workspace root, plain committed `src/moon.pkg` already works without this step). Restore portable relative flags with plain `--write` inside `<BUI>` before committing any `<BUI>` edits.
 4. Put the output of `python /path/to/bui/scripts/gen_link_config.py --print-flags` (absolute paths for your machine) into your app's `moon.pkg` `link.native.cc-link-flags` as above. Inside the `bui` checkout itself, run `python scripts/gen_link_config.py --write` to update the repository's marked `gen-link-config` blocks (it writes repo-root-relative `cc-link-flags` so `moon.pkg` files stay free of machine-specific absolute paths), and re-run it after moving the checkout or rebuilding `build/`.
 
@@ -174,6 +174,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 | [docs/demos-parity.md](docs/demos-parity.md) | Demo features, style mapping and known degradation notes |
 | [goldens/README.md](goldens/README.md) | Pixel baseline layout and `golden.py` commands |
 | [docs/testing.md](docs/testing.md) | Reference for the verification commands and test suites |
+| [docs/performance.md](docs/performance.md) | C build feature profiles, binary size trade-offs and runtime performance notes |
 | [skills/README.md](skills/README.md) | Agent skills for building apps with `bui` and for contributors (`npx skills add justjavac/bui`) |
 
 ## Platform support and notes
@@ -181,6 +182,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 - **Windows (MSVC, native target)** is the primary tested platform: unit tests, C-vs-MoonBit oracle byte parity, ASan, strict pixel goldens, download network E2E and native desktop windows are verified here.
 - **Linux** has native build/link configuration and CI jobs for unit tests, static gates and same-machine C-vs-MoonBit oracle byte parity (X11/GL are loaded at runtime by BUI, while linking needs `-lstdc++` and `--start-group`). Full pixel goldens are font-metric sensitive and run in CI on Windows only.
 - **GPU shader effects (`Fx`)** compile on GPU-capable runtimes; on a plain software raster they render through deterministic fallback colors/images by design (some demos paint a CPU preview so screenshots remain expressive).
+- **C feature profiles and binary size**: `build_kit.py` defaults to `--profile default`, which follows upstream's own default features (`features.json` `default: true`) and omits the optional EXR, AVIF and JPEG XL decoders. Their C API symbols remain bound (448/448) and report the missing codec at runtime; pass `--profile full` to `build_kit.py` if your app decodes EXR, AVIF or JPEG XL images. Measured release executables are roughly 21–29% smaller with the default profile. Details: [docs/performance.md](docs/performance.md).
 - The download manager uses `moonbitlang/core/async` HTTP and TLS (Schannel with system root certificates on Windows). It connects directly unless you pass an explicit proxy in code, and validates server certificates against the system root store.
 
 ## License

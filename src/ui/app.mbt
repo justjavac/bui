@@ -176,7 +176,7 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
   // Discovery pass: compute base (unanimated) styles for every element path.
   let base_styles : Map[String, @style.ComputedStyle] = Map([])
   let empty : Map[String, @style.ComputedStyle] = Map([])
-  let _probe = layout_html(
+  let probe_nodes = layout_html(
     html,
     w,
     h,
@@ -271,7 +271,15 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
   self.transitions.val = next_t
   self.keyframes.val = next_k
   self.kf_active.val = any_kf_playing
-  layout_html(html, w, h, self.theme, flags, overrides, None, self.scroll.val)
+  if overrides.is_empty() {
+    // No transition or keyframe overrides: the second layout pass would receive
+    // identical inputs (`style_sink` is write-only and `wraps` restarts empty
+    // inside each `layout_html` call), so `probe_nodes` already is the exact
+    // render tree. Skipping it avoids re-running layout and text-wrap iterations.
+    probe_nodes
+  } else {
+    layout_html(html, w, h, self.theme, flags, overrides, None, self.scroll.val)
+  }
 }
 
 ///|
@@ -354,29 +362,32 @@ pub fn Session::height(self : Session) -> Int32 {
 }
 
 ///|
+#borrow(r, out)
+extern "c" fn ui_raster_pixels_copy_ffi(r : @bui.Raster, out : Bytes, cap : Int, set_alpha : Int) -> Int = "mb_ui_raster_pixels_copy"
+
+///|
 /// RGBA pixels of the headless raster (premultiplied, `0xAARRGGBB` little
-/// endian: bytes B, G, R, A).
+/// endian: bytes B, G, R, A). Copies directly from C into a freshly allocated
+/// `Bytes` buffer; when the target raster is opaque, alpha bytes are set to 255
+/// in the same native pass so callers get exact straight RGB without a second
+/// MoonBit-side buffer copy.
 pub fn Session::pixels(self : Session) -> Bytes? {
   match self.raster.val {
-    Some(r) =>
-      match r.pixels() {
-        Some(p) =>
-          if r.alpha() {
-            Some(p)
-          } else {
-            // Opaque target raster does not keep an alpha channel (bytes are 0);
-            // report opaque alpha 255 with exact straight RGB bytes so PNG and
-            // premultiplied-over compositing consumers see true colours.
-            let a = p.to_fixedarray()
-            let mut i = 3
-            while i < a.length() {
-              a[i] = (255).to_byte()
-              i = i + 4
-            }
-            Some(fx_bytes(a))
-          }
-        None => None
+    Some(r) => {
+      let w = r.width()
+      let h = r.height()
+      if w <= 0 || h <= 0 {
+        return None
       }
+      let n = w * h * 4
+      let buf = Bytes::make(n, b'\x00')
+      let set_alpha = if r.alpha() { 0 } else { 1 }
+      if ui_raster_pixels_copy_ffi(r.raw(), buf, n, set_alpha) == n {
+        Some(buf)
+      } else {
+        None
+      }
+    }
     None => None
   }
 }

@@ -83,7 +83,7 @@ Run everything from the repository root. Use `python` with `-B` (`python -B ...`
 - Build normal C kit static libraries and generate native link flags:
 
   ```bash
-  python -B scripts/build_kit.py --profile full --target bui_kit bui_api bui_gpu bui_core
+  python -B scripts/build_kit.py --profile default --target bui_kit bui_api bui_gpu bui_core
   python -B scripts/gen_link_config.py --write
   moon update
   ```
@@ -107,6 +107,7 @@ Run everything from the repository root. Use `python` with `-B` (`python -B ...`
 - **mooncakes versions are immutable**: never attempt to republish an existing `version` — bump `version` in `moon.mod` (e.g. `0.1.2`) and use matching Git tag `v<version>`. `moon.mod` strict-rejects unknown keys (`homepage`, `exclude`, etc. are not valid keys; valid metadata keys are `name`, `version`, `description`, `repository`, `license`, `readme`, `keywords`, `preferred_target`, `supported_targets`, `source`, `import`, `private`).
 - Release flow: commit & push `main` (English commit message), run `moon publish --dry-run` then `moon publish` from repo root (mooncakes auth via `moon whoami`/`moon login`, account `justjavac`), verify `moon view justjavac/bui` and install into a fresh external test module (`moon add justjavac/bui` → build C libs in `.mooncakes/justjavac/bui` → `gen_link_config.py --print-flags` → `moon test` green). Then push annotated tag `v<version>` so CI creates GitHub Release `bui v<version>` and uploads `download_tool-v<version>-windows-x86_64.zip`. GitHub repository `homepage` points to `https://mooncakes.io/packages/justjavac/bui` while `moon.mod` `repository` is the canonical `https://github.com/justjavac/bui`.
 - Windows CMake generator: `build_kit.py --generator auto` (default) resolves MSVC via `vswhere` and imports `PATH`/`INCLUDE`/`LIB` directly from the `VC/Tools/MSVC/<ver>` and `Windows Kits/10` directory layouts (never rely on calling `vcvars64.bat` from non-interactive shells). It prefers `Ninja` (passes `-DCMAKE_BUILD_TYPE=Release`, no MSBuild `/m`, `.lib` files under `<build_dir>/<sub>/`) and falls back to a `vswhere`-derived Visual Studio generator only when Ninja is unavailable. `check_oracle.py` uses the same setup helper, and `run_asan.py` finds ASan `.lib` files recursively (do not hardcode `Release/` subdirectories — Ninja single-config builds do not create them). Keep `.gitattributes` LF normalization so Windows CI checkouts pass `--check` byte comparisons.
+- **`build_kit.py` feature profiles and default output dirs**: default `--profile` is `default` (upstream `features.json` `default: true` plus `always: true` features, with `COMMON` embedding/test options forced OFF — omits optional `BUI_IMAGE_EXR`, `BUI_IMAGE_AVIF`, `BUI_IMAGE_JXL` codecs). Disabled parts compile no sources and keep all C API symbols (`check_coverage` stays 448/448; callers get upstream's runtime missing-part result), feature macros are `PRIVATE` so public headers and FFI ABI do not change, and no file in `third_party/bui` is modified. `base`, `media` and `full` profiles keep their upstream runtime definitions unchanged (`full` includes EXR/AVIF/JXL). Both `default` and `full` write to `build/kit-full` (and `build/kit-full-asan` with `--asan`) so `gen_link_config.py`, `run_asan.py` and `oracle/CMakeLists.txt` (`KIT_BUILD=build/kit-full`) find libraries in the same location. Never edit `third_party/bui/features.json` to change defaults — use `build_kit.py --profile` (`--build-dir` to isolate). If a build dir switches CMake generator or `Release/` vs Ninja library layout, clear `build/oracle` (CMake `find_library` caches old `.lib` paths) and re-run `python -B scripts/check_oracle.py` before `verify_all.py --with-oracle`.
 - Built example executables: locate `moon build` outputs by direct path first and recursive search under `_build/native/debug/build` as fallback (like `golden.py` `find_exe`), never a single hardcoded path — different MoonBit CLI builds (e.g. `0.1.20261218` installed via `unix.sh` on Linux CI vs `latest` zip on Windows) place artifacts under different `build/...` prefixes. Match **both** `name` and `name.exe` regardless of host OS: `moon 0.1.20261218` on Linux writes its native binary as `<name>.exe` (visible in the `Artifacts:` line of `moon build` stdout). Keep `PYTHONUNBUFFERED`/flushed prints in Python CI wrappers so buffered stdout does not hide live progress timestamps.
 
 ### Standard gates (must all pass before pushing)
@@ -160,7 +161,7 @@ python -B scripts/check_oracle.py            # first full CMake oracle build; --
 - **MSVC runtime**: MSVC ASan only instruments with `/MD` dynamic CRT — `/MT` compiles/links but does not report memory errors (verified with probe binaries). ASan C kit libraries are built with `/MD + /fsanitize=address` into `build/kit-full-asan`:
 
   ```bash
-  python -B scripts/build_kit.py --profile full --asan   # ~2 min first build into build/kit-full-asan
+  python -B scripts/build_kit.py --profile default --asan   # first build into build/kit-full-asan
   python -B scripts/run_asan.py --no-build --with-examples
   ```
 

@@ -1555,3 +1555,21 @@ MOONBIT_FFI_EXPORT int32_t mb_ui_mkdirs(moonbit_string_t path) {
   free(p);
   return ok ? 0 : (last == 0 ? 0 : -1);
 }
+
+/* Copies `BUI_raster_pixels` directly into a preallocated MoonBit `Bytes` buffer.
+ * When `set_alpha` is nonzero, overwrites byte 3 of every pixel with 0xff so an
+ * opaque target reports opaque premultiplied pixels without a MoonBit pass. */
+MOONBIT_FFI_EXPORT int32_t mb_ui_raster_pixels_copy(void *h, moonbit_bytes_t out, int32_t cap, int32_t set_alpha) {
+  BuiRaster *r = mb_raster_ptr(h);
+  if (!r || !out) return 0;
+  int w = BUI_raster_width(r), hh = BUI_raster_height(r);
+  if (w <= 0 || hh <= 0) return 0;
+  int64_t need = (int64_t)w * (int64_t)hh * 4;
+  const uint32_t *px = BUI_raster_pixels(r);
+  if (!px || need > 2147483647LL || (int64_t)cap < need) return 0;
+  memcpy(out, px, (size_t)need);
+  if (set_alpha) {
+    for (int32_t i = 3; i < need; i += 4) out[i] = 0xff;
+  }
+  return (int32_t)need;
+}

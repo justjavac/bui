@@ -8,7 +8,7 @@ options(
   link: {
     "native": {
       "stub-cc-flags": "/utf-8 /Ithird_party/bui/kit/include /Ithird_party/bui/gpu/include /Ithird_party/bui/core/include /Ithird_party/bui/api /I.mooncakes/justjavac/bui/third_party/bui/kit/include /I.mooncakes/justjavac/bui/third_party/bui/gpu/include /I.mooncakes/justjavac/bui/third_party/bui/core/include /I.mooncakes/justjavac/bui/third_party/bui/api /I../.mooncakes/justjavac/bui/third_party/bui/kit/include /I../.mooncakes/justjavac/bui/third_party/bui/gpu/include /I../.mooncakes/justjavac/bui/third_party/bui/core/include /I../.mooncakes/justjavac/bui/third_party/bui/api /I../../.mooncakes/justjavac/bui/third_party/bui/kit/include /I../../.mooncakes/justjavac/bui/third_party/bui/gpu/include /I../../.mooncakes/justjavac/bui/third_party/bui/core/include /I../../.mooncakes/justjavac/bui/third_party/bui/api /Ibui/third_party/bui/kit/include /Ibui/third_party/bui/gpu/include /Ibui/third_party/bui/core/include /Ibui/third_party/bui/api /I../bui/third_party/bui/kit/include /I../bui/third_party/bui/gpu/include /I../bui/third_party/bui/core/include /I../bui/third_party/bui/api",
-      "cc-link-flags": "build/kit-full/kit/Release/bui_kit.lib build/kit-full/api/Release/bui_api.lib build/kit-full/gpu/Release/bui_gpu.lib build/kit-full/core/Release/bui_core.lib user32.lib gdi32.lib imm32.lib",
+      "cc-link-flags": "build/kit-full/kit/bui_kit.lib build/kit-full/api/bui_api.lib build/kit-full/gpu/bui_gpu.lib build/kit-full/core/bui_core.lib user32.lib gdi32.lib imm32.lib",
     },
   },
 )

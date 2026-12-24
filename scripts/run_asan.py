@@ -5,7 +5,7 @@ The BUI C runtime and the FFI stub are compiled with AddressSanitizer, so the
 tests exercise instrumented C code:
 
   1. build the kit libraries with ASan if needed
-     (`scripts/build_kit.py --profile full --asan` -> build/kit-full-asan)
+     (`scripts/build_kit.py --profile default --asan` -> build/kit-full-asan)
   2. snapshot every `moon.pkg`
   3. write the ASan link configuration (`gen_link_config.py --asan --write`)
   4. run `moon test --target native` with the ASan runtime DLL on PATH
@@ -93,7 +93,7 @@ def asan_libs_present() -> bool:
 
 def build_libs() -> bool:
     print("ASan libraries missing; building them (first build takes a few minutes)...")
-    r = run([sys.executable, os.path.join(ROOT, "scripts", "build_kit.py"), "--profile", "full", "--asan"])
+    r = run([sys.executable, os.path.join(ROOT, "scripts", "build_kit.py"), "--profile", "default", "--asan"])
     return r.returncode == 0
 
 
