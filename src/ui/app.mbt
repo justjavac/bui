@@ -99,7 +99,7 @@ pub struct Session {
   priv active_path : Ref[String?]
   priv focus_path : Ref[String?]
   priv prev_styles : Ref[Map[String, @style.ComputedStyle]]
-  priv transitions : Ref[Map[String, ActiveTransition]]
+  priv transitions : Ref[Map[String, Array[ActiveTransition]]]
   priv keyframes : Ref[Map[String, ActiveKeyframes]]
   priv scroll : Ref[Map[String, (Double, Double)]]
   priv island : Ref[InputIsland?]
@@ -187,53 +187,86 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
     self.scroll.val,
   )
   let overrides : Map[String, @style.ComputedStyle] = Map([])
-  // 1. advance running transitions
-  let next_t : Map[String, ActiveTransition] = Map([])
-  for path, at in self.transitions.val {
+  // 1. advance running transitions onto target base styles, composed in order
+  let next_t : Map[String, Array[ActiveTransition]] = Map([])
+  for path, list in self.transitions.val {
     if base_styles.contains(path) {
-      let (finished, cs) = transition_at(at, now)
-      if !finished {
-        next_t[path] = at
-        overrides[path] = cs
+      let mut acc = base_styles[path]
+      let keep : Array[ActiveTransition] = []
+      for at in list {
+        let (finished, next_acc) = transition_project(at, now, acc)
+        acc = next_acc
+        if !finished {
+          keep.push(at)
+        }
+      }
+      if keep.length() > 0 {
+        next_t[path] = keep
+        overrides[path] = acc
       }
     }
   }
-  // 2. start transitions for elements whose base style changed
+  // 2. start transitions for elements whose base style changed. Each matching
+  // declaration gets its own ActiveTransition; new declarations supersede
+  // running ones on overlapping properties, and unrelated running transitions
+  // keep going.
   let prev = self.prev_styles.val
   for path, new_cs in base_styles {
     match prev.get(path) {
       Some(old_cs) =>
         if old_cs != new_cs {
-          let mut started = false
-          if new_cs.transition.length() > 0 {
-            match first_transition_spec(new_cs.transition, old_cs, new_cs) {
-              Some(spec) => {
-                started = true
-                let from_cs = match overrides.get(path) {
-                  Some(o) => o
-                  None => old_cs
+          let specs = if new_cs.transition.length() > 0 {
+            transition_specs_for_change(new_cs.transition, old_cs, new_cs)
+          } else {
+            []
+          }
+          if specs.length() > 0 || next_t.contains(path) {
+            let from_cs = match overrides.get(path) {
+              Some(o) => o
+              None => old_cs
+            }
+            let surviving : Array[ActiveTransition] = []
+            match next_t.get(path) {
+              Some(cur) =>
+                for at in cur {
+                  let mut superseded = false
+                  for spec in specs {
+                    if transition_specs_overlap(at.spec, spec) {
+                      superseded = true
+                      break
+                    }
+                  }
+                  if !superseded &&
+                    !transition_property_changed(at.spec.property, old_cs, new_cs) {
+                    surviving.push(at)
+                  }
                 }
-                let at : ActiveTransition = {
-                  from: from_cs,
-                  to: new_cs,
-                  start_ms: now,
-                  spec,
-                }
-                let (finished, cs) = transition_at(at, now)
-                if !finished {
-                  next_t[path] = at
-                  overrides[path] = cs
-                } else {
-                  let _ = next_t.remove(path)
-                  let _ = overrides.remove(path)
-                }
-              }
               None => ()
             }
-          }
-          if !started {
-            let _ = next_t.remove(path)
-            let _ = overrides.remove(path)
+            for spec in specs {
+              surviving.push({
+                from: from_cs,
+                to: new_cs,
+                start_ms: now,
+                spec,
+              })
+            }
+            let mut acc = new_cs
+            let keep : Array[ActiveTransition] = []
+            for at in surviving {
+              let (finished, next_acc) = transition_project(at, now, acc)
+              acc = next_acc
+              if !finished {
+                keep.push(at)
+              }
+            }
+            if keep.length() > 0 {
+              next_t[path] = keep
+              overrides[path] = acc
+            } else {
+              let _ = next_t.remove(path)
+              let _ = overrides.remove(path)
+            }
           }
         }
       None => ()

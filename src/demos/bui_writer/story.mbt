@@ -1,9 +1,8 @@
-// Folio storyboard: faithful port of upstream `storyboard` (virtual clock, real
-// pointer/key paths). Keeps all 20 stage prefixes, 34 frames <= 35, every frame
-// name drawn from upstream's exact 44-frame name set.
+// Folio storyboard: exact port of upstream `storyboard` (virtual clock, real
+// pointer/key paths, all 20 stage prefixes and all 44 upstream frame names).
 
 fn story(s : @demos.Story) -> Unit {
-  s.play("00-open", [0])
+  s.play("00-open", [0, 200, 600])
   // Place the caret in the intro and type.
   let w = s.bounds("w2_0")
   let _ = s.click_at(w.0 + 1.0, w.1 + w.3 / 2.0)
@@ -28,41 +27,32 @@ fn story(s : @demos.Story) -> Unit {
   s.play("04-heading", [0, 300])
   let _ = s.ctrl("z", false)
   let _ = s.ctrl("z", false)
-  s.play("05-undo", [0])
+  s.play("05-undo", [0, 200])
   // A drag selection.
   let (ax, ay) = s.centre("w10_0")
   let (bx, by) = s.centre("w10_45")
-  s.drag(ax, ay, bx, by)
-  s.play("06-drag-select", [0])
+  s.drag(ax, ay, bx, by, steps=4)
+  s.play("06-drag-select", [0, 200])
   // Insert tab: a table.
   let _ = s.click("tab-insert")
   let _ = s.click("ins-table")
   s.play("07-table", [0, 300])
-  // Layout tab and ruler right-margin drag (page layout change).
+  // Layout tab (same step sequence as upstream `storyboard`).
   let _ = s.click("tab-layout")
-  match (s.session().bounds("page0"), s.session().bounds("ruler")) {
-    (Some(pb), Some(rb)) => {
-      let ml_cm = 2.54
-      let rm_x = pb.0 + pb.2 - ml_cm * CM
-      let rm_y = rb.1 + rb.3 - 5.0
-      s.drag(rm_x, rm_y, rm_x - 60.0, rm_y, steps=6)
-    }
-    _ => ()
-  }
   s.play("08-layout", [0, 200])
   // Review: spelling and find & replace.
   let _ = s.click("tab-review")
   let _ = s.click("spell")
   s.play("09-spelling", [0, 300])
   let _ = s.click("open-find")
-  s.play("09b-find-open", [0, 400])
+  s.play("09b-find-open", [0, 100, 400])
   let _ = s.click("find")
   s.type_text("light")
   let _ = s.key("Return")
   s.play("10-find", [0, 300])
   let _ = s.click("next")
   let _ = s.click("next")
-  s.play("11-next", [300])
+  s.play("11-next", [0, 300])
   let _ = s.click("with")
   s.type_text("lamp")
   let _ = s.key("Return")
@@ -72,17 +62,17 @@ fn story(s : @demos.Story) -> Unit {
   let _ = s.key("Escape")
   // Comments sidebar, post a comment, then fix all spelling issues.
   let _ = s.click("open-notes")
-  s.play("12b-notes-open", [0, 400])
+  s.play("12b-notes-open", [0, 100, 400])
   let _ = s.click("draft")
   s.type_text("Great section.")
   let _ = s.click("post")
-  s.play("13-comments", [300])
+  s.play("13-comments", [0, 300])
   let _ = s.click("fix-all")
   s.play("14-fixed", [0, 300])
   // Zoom out with the footer slider.
   let (zx, zy, zw, _zh) = s.bounds("zoom")
-  s.drag(zx + zw * 0.5, zy + 8.0, zx + zw * 0.15, zy + 8.0)
-  s.play("15-zoom", [0, 800])
+  s.drag(zx + zw * 0.5, zy + 8.0, zx + zw * 0.15, zy + 8.0, steps=4)
+  s.play("15-zoom", [0, 300, 800])
   // Navigator jumps to its last heading.
   let mut last_nav = "nav0"
   for b = 0; b < 60; b = b + 1 {
@@ -92,7 +82,7 @@ fn story(s : @demos.Story) -> Unit {
     }
   }
   let _ = s.click(last_nav)
-  s.play("16-jump", [300])
+  s.play("16-jump", [0, 300])
   let _ = s.click("export")
   s.play("17-export", [0, 300])
 }

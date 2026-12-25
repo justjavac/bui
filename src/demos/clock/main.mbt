@@ -487,12 +487,33 @@ fn press_style(skin : Skin) -> Style {
 }
 
 ///|
+/// Upstream `.neu` CSS transition: `background-color, box-shadow` 500ms and
+/// `transform` 160ms, all `cubic-bezier(0.2, 0, 0, 1)`.
+fn neu_transitions() -> Array[@style.Transition] {
+  let e = @style.Easing::CubicBezier(0.2, 0.0, 0.0, 1.0)
+  [
+    @style.Transition::new("background-color", 500, easing=e),
+    @style.Transition::new("box-shadow", 500, easing=e),
+    @style.Transition::new("transform", 160, easing=e),
+  ]
+}
+
+///|
+/// Upstream `.pit` CSS transition: `background-color, box-shadow` 500ms ease.
+fn pit_transitions() -> Array[@style.Transition] {
+  [
+    @style.Transition::new("background-color", 500),
+    @style.Transition::new("box-shadow", 500),
+  ]
+}
+
+///|
 fn round_style(skin : Skin, x : Double, y : Double, d : Double) -> Style {
   abs_at(x, y, d, d)
     .bg(skin.card)
     .radius(d / 2.0)
     .shadows(neu_shadows(skin))
-    .transition([@style.Transition::new("transform", 160)])
+    .transition(neu_transitions())
     .active(press_style(skin))
 }
 
@@ -508,7 +529,7 @@ fn btn_style(skin : Skin, x : Double, warn : Bool) -> Style {
     .font_size(18.0)
     .font_weight(600.0)
     .color(if warn { skin.red } else { skin.ink })
-    .transition([@style.Transition::new("transform", 160)])
+    .transition(neu_transitions())
     .active(press_style(skin))
 }
 
@@ -745,12 +766,18 @@ fn alarm_row(
         420,
         easing=@style.Easing::CubicBezier(0.34, 1.56, 0.64, 1.0),
       ),
+      @style.Transition::new(
+        "background-color",
+        300,
+        easing=@style.Easing::CubicBezier(0.2, 0.0, 0.0, 1.0),
+      ),
     ])
   @html.div(
     style=abs_at(34.0, top, 312.0, 76.0)
       .bg(skin.card)
       .radius(24.0)
       .shadows(neu_shadows(skin))
+      .transition(neu_transitions())
       .animation(anim_ms(kf_slide("rise", 24.0), 500, delay=120 + delay_idx * 70)),
     [
       @html.div(
@@ -791,7 +818,10 @@ fn alarm_row(
           .bg(skin.card)
           .radius(23.0)
           .shadows(pit_shadows(skin, 3.0, 8.0))
-          .transition([@style.Transition::new("background-color", 300)]),
+          .transition([
+            @style.Transition::new("background-color", 300),
+            @style.Transition::new("box-shadow", 300),
+          ]),
         on_click=emit(ToggleAlarm(k)),
         [rim_outer, rim_inner, @html.div(style=nub_style, "")],
       ),
@@ -812,13 +842,15 @@ fn clock_view(
     style=abs_at(40.0, 130.0, 300.0, 300.0)
       .bg(skin.card)
       .radius(150.0)
-      .shadows(big_neu_shadows(skin)),
+      .shadows(big_neu_shadows(skin))
+      .transition(neu_transitions()),
     [
       @html.div(
         style=abs_at(75.0, 75.0, 150.0, 150.0)
           .bg(skin.card)
           .radius(75.0)
-          .shadows(inner_disc_shadows(skin)),
+          .shadows(inner_disc_shadows(skin))
+          .transition(pit_transitions()),
         "",
       ),
       @demos.kit_canvas(
@@ -864,7 +896,8 @@ fn watch_view(
     style=abs_at(40.0, 130.0, 300.0, 300.0)
       .bg(skin.card)
       .radius(150.0)
-      .shadows(big_neu_shadows(skin)),
+      .shadows(big_neu_shadows(skin))
+      .transition(neu_transitions()),
     [
       @demos.kit_canvas(
         "watch-ring-" + card.to_string(),
@@ -922,6 +955,7 @@ fn watch_view(
             .bg(skin.card)
             .radius(20.0)
             .shadows(neu_shadows(skin))
+            .transition(neu_transitions())
             .animation(
               anim_ms(
                 kf_slide(
@@ -1000,7 +1034,10 @@ fn timer_view(
           sh(-8.0, -8.0, 20.0, skin.hi),
           sh(0.0, 2.0, 2.0, Color::rgba(255, 255, 255, 0.18), inset=true),
         ])
-        .transition([@style.Transition::new("transform", 200)])
+        .transition([
+          @style.Transition::new("box-shadow", 200),
+          @style.Transition::new("transform", 200),
+        ])
         .when(m.timer.dragging(), Style::new().transform(Transform::scale(0.98))),
       attrs=@demos.dial_attrs(
         m.timer,
@@ -1089,7 +1126,8 @@ fn timer_view(
         .font_size(68.0)
         .font_weight(700.0)
         .letter_spacing(-2.0)
-        .color(skin.accent),
+        .color(skin.accent)
+        .transition([@style.Transition::new("color", 500)]),
     ),
     centered_text(
       380.0,
@@ -1180,7 +1218,7 @@ fn phone_view(
       .radius(22.0)
       .shrink(0.0)
       .shadows(if on { pit_shadows(skin, 5.0, 12.0) } else { neu_shadows(skin) })
-      .transition([@style.Transition::new("transform", 160)])
+      .transition(neu_transitions())
       .active(press_style(skin))
     let kids : Array[Html] = []
     if on {
@@ -1220,6 +1258,7 @@ fn phone_view(
       .bg(skin.card)
       .radius(52.0)
       .shadows(big_neu_shadows(skin))
+      .transition(neu_transitions())
       .animation(anim_ms(kf_slide("rise", 24.0), 700, delay=card * 100)),
     [
       @html.div(
@@ -1296,7 +1335,10 @@ fn side_view(
           .opacity(if on { 1.0 } else { 0.55 })
           .transform_origin(@style.Origin::center())
           .transform(Transform::rotate(-90.0))
-          .transition([@style.Transition::new("all", 200)])
+          .transition([
+            @style.Transition::new("opacity", 200),
+            @style.Transition::new("color", 200),
+          ])
           .hover(Style::new().opacity(1.0)),
         text,
       ),
@@ -1306,7 +1348,7 @@ fn side_view(
 
 ///|
 fn view(m : Model, emit : @cmd.Emit[Msg]) -> Html {
-  let skin = skin_at(m.theme_mix)
+  let skin = skin_at(if m.dark { 1.0 } else { 0.0 })
   let pal = pal_at(m.theme_mix)
   let day = day_seconds(m)
   let body_attrs = @html.Attrs::build().on_mouse(
@@ -1341,11 +1383,12 @@ fn view(m : Model, emit : @cmd.Emit[Msg]) -> Html {
           .bg_paint(
             @style.Paint::LinearGradient(160.0, [
               { offset: 0.0, color: skin.bg0 },
-              { offset: 0.6 - 0.05 * m.theme_mix, color: skin.bg1 },
+              { offset: if m.dark { 0.55 } else { 0.6 }, color: skin.bg1 },
               { offset: 1.0, color: skin.bg2 },
             ]),
           )
-          .color(skin.ink),
+          .color(skin.ink)
+          .transition([@style.Transition::new("color", 500)]),
         [
           @html.div(
             style=abs_at(0.0, 0.0, DESIGN_W, DESIGN_H),
@@ -1385,12 +1428,12 @@ fn story(s : @demos.Story) -> Unit {
   let _ = s.click("start1")
   s.play("02-stopwatch", [0, 1500, 3200])
   let _ = s.click("lap1")
-  s.play("03-lap", [0, 400])
+  s.play("03-lap", [0, 120, 400, 2000])
   let _ = s.click("lap1")
-  s.play("04-lap2", [400])
+  s.play("04-lap2", [0, 400])
   let _ = s.click("tab0-3")
   s.play("05-timer-tab", [0, 150, 400])
-  s.drag_id("knob0", 0.0, -120.0)
+  s.drag_id("knob0", 0.0, -120.0, steps=4)
   s.play("06-knob-drag", [0, 300])
   let (kx, ky) = s.centre("knob0")
   let _ = s.wheel(kx, ky, 0.0, -3.0)
@@ -1399,14 +1442,14 @@ fn story(s : @demos.Story) -> Unit {
   s.play("08-dark", [0, 150, 300, 600])
   let _ = s.click("power0")
   s.play("09-run", [0, 2000])
-  for _i = 0; _i < 45; _i = _i + 1 {
+  for _i = 0; _i < 60; _i = _i + 1 {
     let _ = s.click("minus0")
   }
   let _ = s.click("plus0")
   let _ = s.click("power0")
-  s.play("10-ring", [0, 30000, 60200, 60600, 64000])
+  s.play("10-ring", [0, 30000, 60200, 60600, 61400])
   let _ = s.click("tab1-1")
-  s.play("11-alarms", [0, 900])
+  s.play("11-alarms", [0, 400])
   let _ = s.click("tog1-2")
   s.play("12-toggle-dark", [0, 500])
   let _ = s.click("tab1-0")

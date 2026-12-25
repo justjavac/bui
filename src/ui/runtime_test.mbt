@@ -811,3 +811,150 @@ test "overflow hidden clips overflowing children to the parent box" {
   s.free()
   @kit.text_sync()
 }
+
+///|
+test "non-transitioned properties keep target values at t=0 and during transition delay" {
+  @ui.reset_runtime()
+  let empty_kids : Array[@html.Html] = []
+  let (on, emit) = @ui.create_pure_state(false, update=fn(
+    _b : Bool,
+    msg : Bool,
+  ) -> Bool {
+    msg
+  })
+  let app = @ui.new(fn() {
+    on.view(fn(active : Bool) -> @html.Html {
+      let bg = if active {
+        @style.Color::rgb(180, 120, 40)
+      } else {
+        @style.Color::rgb(0, 180, 0)
+      }
+      let fg = if active {
+        @style.Color::rgb(255, 255, 255)
+      } else {
+        @style.Color::rgb(0, 0, 0)
+      }
+      @html.div(
+        id="box",
+        style=@style.Style::new()
+          .width(100.0)
+          .height(100.0)
+          .bg(bg)
+          .color(fg)
+          .transition([
+            @style.Transition::new(
+              "color",
+              200,
+              easing=@style.Linear,
+              delay_ms=100,
+            ),
+          ]),
+        on_click=emit(!active),
+        empty_kids,
+      )
+    })
+  })
+  let s = app.mount_headless(width=100, height=100)
+  assert_true(session_pixel_bgr(s, 20, 20) == (0, 180, 0))
+  assert_true(s.click(50.0, 50.0))
+  s.tick(0)
+  assert_true(session_pixel_bgr(s, 20, 20) == (40, 120, 180))
+  s.tick(50)
+  assert_true(session_pixel_bgr(s, 20, 20) == (40, 120, 180))
+  s.tick(100)
+  assert_true(session_pixel_bgr(s, 20, 20) == (40, 120, 180))
+  s.free()
+  @kit.text_sync()
+}
+
+///|
+test "multiple changed transition properties animate independently with their own durations" {
+  @ui.reset_runtime()
+  let empty_kids : Array[@html.Html] = []
+  let (on, emit) = @ui.create_pure_state(false, update=fn(
+    _b : Bool,
+    msg : Bool,
+  ) -> Bool {
+    msg
+  })
+  let app = @ui.new(fn() {
+    on.view(fn(active : Bool) -> @html.Html {
+      let bg = if active {
+        @style.Color::rgb(200, 0, 0)
+      } else {
+        @style.Color::rgb(0, 0, 200)
+      }
+      let sh = @style.Shadow::new(
+        x=if active { 40.0 } else { 0.0 },
+        y=0.0,
+        blur=0.0,
+        spread=0.0,
+        color=@style.Color::rgba(0, 0, 0, 0.5),
+      )
+      let fg = if active {
+        @style.Color::rgb(255, 255, 255)
+      } else {
+        @style.Color::rgb(0, 0, 0)
+      }
+      @html.div(
+        id="box",
+        style=@style.Style::new()
+          .width(100.0)
+          .height(100.0)
+          .bg(bg)
+          .color(fg)
+          .shadow(sh)
+          .transition([
+            @style.Transition::new(
+              "background-color",
+              200,
+              easing=@style.Linear,
+            ),
+            @style.Transition::new("box-shadow", 400, easing=@style.Linear),
+            @style.Transition::new("color, font-style", 100, easing=@style.Linear),
+          ]),
+        on_click=emit(!active),
+        empty_kids,
+      )
+    })
+  })
+  let s = app.mount_headless(width=120, height=120)
+  assert_true(s.click(50.0, 50.0))
+  s.tick(50)
+  match s.style_of("box") {
+    Some(cs) => assert_true(cs.color.r > 115 && cs.color.r < 140)
+    None => fail("box must be mounted at 50ms")
+  }
+  s.tick(50)
+  match s.style_of("box") {
+    Some(cs) => {
+      match cs.bg_paint {
+        @style.Solid(c) => assert_true(c.r > 90 && c.r < 110)
+        _ => fail("expected solid bg_paint")
+      }
+      assert_true(cs.shadow.length() == 1)
+      assert_true((cs.shadow[0].x - 10.0).abs() < 0.5)
+    }
+    None => fail("box must be mounted")
+  }
+  s.tick(150)
+  match s.style_of("box") {
+    Some(cs) => {
+      match cs.bg_paint {
+        @style.Solid(c) => assert_true(c.r == 200 && c.b == 0)
+        _ => fail("expected solid bg_paint after 250ms")
+      }
+      assert_true((cs.shadow[0].x - 25.0).abs() < 0.5)
+    }
+    None => fail("box must be mounted")
+  }
+  assert_true(s.has_active_animations())
+  s.tick(200)
+  match s.style_of("box") {
+    Some(cs) => assert_true((cs.shadow[0].x - 40.0).abs() < 0.001)
+    None => fail("box must be mounted")
+  }
+  assert_true(!s.has_active_animations())
+  s.free()
+  @kit.text_sync()
+}

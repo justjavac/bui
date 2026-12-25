@@ -162,6 +162,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 - **27 interactive demos** — desktop apps, media players, editors, games and shader-driven demos under [src/demos/](src/demos) (`dream`, `phantom`, `gambit`, `tasks`, `bui_chat`, `bui_notes`, `bui_sheet`, `hud`, `ascii`, `y2k`, …). Every demo directory has a short `README.mbt.md` with run commands, screenshot/storyboard flags and keyboard/mouse controls. Run one with `moon run src/demos/dream --target native`.
   - Feature and CSS-to-`Style` parity notes: [docs/demos-parity.md](docs/demos-parity.md)
   - Golden baseline format and commands: [goldens/README.md](goldens/README.md)
+  - Measured comparison against upstream Rust renders: [docs/upstream-demo-alignment.md](docs/upstream-demo-alignment.md)
 
 ## Documentation
 
@@ -172,6 +173,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 | [docs/rabbita-parity.md](docs/rabbita-parity.md) | Compatibility and differences with MoonBit Rabbita |
 | [docs/kit-coverage.md](docs/kit-coverage.md) | `@kit` concept and C symbol coverage matrix |
 | [docs/demos-parity.md](docs/demos-parity.md) | Demo features, style mapping and known degradation notes |
+| [docs/upstream-demo-alignment.md](docs/upstream-demo-alignment.md) | External cross-engine comparison against upstream Rust demo renders |
 | [goldens/README.md](goldens/README.md) | Pixel baseline layout and `golden.py` commands |
 | [docs/testing.md](docs/testing.md) | Reference for the verification commands and test suites |
 | [docs/performance.md](docs/performance.md) | C build feature profiles, binary size trade-offs and runtime performance notes |

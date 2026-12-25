@@ -843,8 +843,8 @@ pub(all) struct Shadow {
   spread : Double
   /// Shadow colour.
   color : Color
-  /// When `true` , shadow is inset inside the border box (approximated); `false`
-  /// draws an outer shadow.
+  /// When `true` , shadow is drawn inside the padding box on top of the element
+  /// background (`inset` box-shadow); `false` draws an outer shadow.
   inset : Bool
 }
 

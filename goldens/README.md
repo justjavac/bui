@@ -10,8 +10,11 @@ on the pinned kit/software raster) and indexed by [`manifest.json`](manifest.jso
 The manifest registers **58 entries** — all **29 packages** (`rabbit_counter`,
 `rabbit_counter_styled`, and the 27 ported demos: `shaders`, the 10 Wave 1 demos,
 8 Wave 2 demos and 8 Wave 3 `bui_*` Blender-suite apps) × **2 modes**
-(`screenshot` and `storyboard`) — **706 PNG files** in total (29 initial screenshots
-plus 677 storyboard frames). All entries pass `compare --strict` (P0, exact pixels).
+(`screenshot` and `storyboard`) — **719 PNG files** in total (29 initial screenshots
+plus 690 storyboard frames). All entries pass `compare --strict` (P0, exact pixels).
+For measured cross-engine similarity against actual upstream Rust demo renders
+(generated outside this repository in an isolated temporary directory), see
+[../docs/upstream-demo-alignment.md](../docs/upstream-demo-alignment.md).
 
 Sizes and storyboard frame counts are recorded per entry in `manifest.json`
 (`python scripts/golden.py list` prints them). Time bases in time-dependent apps are

@@ -256,7 +256,7 @@
           "file": "glass/screenshot.png",
           "width": 900,
           "height": 560,
-          "sha256": "c7d2c9d273a97bf1a3e97724b9a9cfa9fb6fe1f915cc39050976b0f3af4840ad"
+          "sha256": "6afd2e1fbea3825d3892aaf03be39a7bc92a92d82b1caebec561fed41e2584d3"
         }
       ]
     },
@@ -278,35 +278,35 @@
           "file": "glass/storyboard/00-idle.png",
           "width": 900,
           "height": 560,
-          "sha256": "c7d2c9d273a97bf1a3e97724b9a9cfa9fb6fe1f915cc39050976b0f3af4840ad"
+          "sha256": "6afd2e1fbea3825d3892aaf03be39a7bc92a92d82b1caebec561fed41e2584d3"
         },
         {
           "name": "01-paused.png",
           "file": "glass/storyboard/01-paused.png",
           "width": 900,
           "height": 560,
-          "sha256": "607e2498c38742dd83c7ffe2b36c15501d535a5ca9dfc578df70d90ce822ab75"
+          "sha256": "1efc126f0d333921ec7b800b79e91f210bbefa92faec53514f577dca0d373228"
         },
         {
           "name": "02-brightness-20.png",
           "file": "glass/storyboard/02-brightness-20.png",
           "width": 900,
           "height": 560,
-          "sha256": "6ed5545da56d23ddca556edf7e8480cf38f57095724073aa3bc9aaa41923b7af"
+          "sha256": "30ac942801de211a4c36191408109762744cd08b47cfa23af3592683be5099ed"
         },
         {
           "name": "03-wifi-off.png",
           "file": "glass/storyboard/03-wifi-off.png",
           "width": 900,
           "height": 560,
-          "sha256": "fc2c61d2dcd096dcb29c2dc95d8021b68d9eb940905a0e126e8898ccda3ba299"
+          "sha256": "048122028b6a24cd9982c851eab6c46f712d30f8ae62d4067e54eef4068e8173"
         },
         {
           "name": "04-dock-hover.png",
           "file": "glass/storyboard/04-dock-hover.png",
           "width": 900,
           "height": 560,
-          "sha256": "27bbebdaab9281ae643f0bb1f8d7ea1324c382d8e9ab1dd7feacbedf328183ec"
+          "sha256": "96c12bf7a1d47b400674ec896528c69400be2c29747ae3a8f1d5dba8fc576c0c"
         }
       ]
     },
@@ -868,133 +868,133 @@
           "file": "failed/storyboard/01-cascade-0040ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "e8fa192c4acc58fef742655b6223f48934edf8aea0980b3988705dee3be61d7f"
+          "sha256": "c19de74568f30456b3653bcac6201fde85a88b6e97a1267c91b1c1655bd0f940"
         },
         {
           "name": "01-cascade-0090ms.png",
           "file": "failed/storyboard/01-cascade-0090ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "242d7785ef5bf5ec4c518d399bd66e3d9985570f9bfcaec09b7bdd670da17390"
+          "sha256": "0ab0077d356b398392470c369bad50cb4cb79e49661ce9ba1921f9e29b19d7d9"
         },
         {
           "name": "01-cascade-0150ms.png",
           "file": "failed/storyboard/01-cascade-0150ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "6729511e36246e9872458580ef5371551555d47a38cec6f25d48b1e73ae44ce9"
+          "sha256": "ddbbf8372583f6c514660c64bda365f5ac7e1b682e8c978ac135d27e404b5c75"
         },
         {
           "name": "01-cascade-0220ms.png",
           "file": "failed/storyboard/01-cascade-0220ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "e0e7ffdc4d79f91b9ee8c4f9c67e233b9180bf809fc9db438a2b824f99ccb18b"
+          "sha256": "6b5fd550e97fbd0b67dee66e2b70369df46ff22bd743e421580d87bcbc5ec05b"
         },
         {
           "name": "01-cascade-0300ms.png",
           "file": "failed/storyboard/01-cascade-0300ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "84a075e788498d17c4191315c759c4fd18a480bbc26cb699e96a4c99295f58a4"
+          "sha256": "728c22609a6557c8651f4c9c39c16fe0f253c72cd94816fb2eb79876d2034ea1"
         },
         {
           "name": "01-cascade-0380ms.png",
           "file": "failed/storyboard/01-cascade-0380ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "5c29cfecbee37356a84fa51f7b04c278f28c6c99deee27c7ef4e59f04c6c9cbb"
+          "sha256": "ef5668f7499764342d66e74da2b304826eed72a95ec7a92eccddf017da35098f"
         },
         {
           "name": "01-cascade-0460ms.png",
           "file": "failed/storyboard/01-cascade-0460ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "ff4709be63973a5be16981bf69f86150a5bab844fd79425036617e52407749f0"
+          "sha256": "63242e390643f7847da370b3e55eaa11dee21f38d820904627ca6e9fab1a72f0"
         },
         {
           "name": "01-cascade-0600ms.png",
           "file": "failed/storyboard/01-cascade-0600ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "a758bb2e518a2cc31859d27ba881e8426f4f6301f83a3712994d27dbd825ce72"
+          "sha256": "547b6989c12f8420aaf72969d54cbd89506a4e848b78f8c0bcfbe1f588ec6047"
         },
         {
           "name": "01-cascade-1000ms.png",
           "file": "failed/storyboard/01-cascade-1000ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "14cd19037c655e511598d06199f22e0e682d1cd114eaaee7186bf048ad8a25e0"
+          "sha256": "0926f79223e1aa718bca037ff7f7d95520e60e8fb3262e8c58506fede8f88677"
         },
         {
           "name": "02-close-0000ms.png",
           "file": "failed/storyboard/02-close-0000ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "a5e256df9dc6daafe0c184b27a2a8e5e8a4e37e02446bc7a41129b42c83de4f4"
+          "sha256": "d8193e2fe1872016111302133064def4eede031a3af7fec4ba7e2fca7015c26b"
         },
         {
           "name": "02-close-0060ms.png",
           "file": "failed/storyboard/02-close-0060ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "191787a7eee0ef50facb8b9ccf65a27f4af4d0efd5a72bdca66060a57c90ea55"
+          "sha256": "ef2e44bd46f8b13b23807b778a6605fbc6af4681388abfc0dc3e1407efdeacd6"
         },
         {
           "name": "02-close-0120ms.png",
           "file": "failed/storyboard/02-close-0120ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "bdb94de89e7b32b8d54979a46d185b8a6ac4c9f7d1eaa31c3e0327f8a4f3e825"
+          "sha256": "772482304e4c7ab4faefa6fad1e861134dd2c29ff322229d3695d50f5042399c"
         },
         {
           "name": "02-close-0200ms.png",
           "file": "failed/storyboard/02-close-0200ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "fd2e2ed0cb88116e43443f40f9ca55ebee4ade5ed871df3c300b77afade25359"
+          "sha256": "f93385fddebe3ce5b517e979ffbd433d8d537c3f92a41aeb47667a7cdebad516"
         },
         {
           "name": "02-close-0400ms.png",
           "file": "failed/storyboard/02-close-0400ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "fb01cc531a325c030dde39cf7757e9afe6145fedae73850244e1ca30b2228043"
+          "sha256": "21485c1b2157975b2b5ef038da0f250c7c36fcac50528597925ea3c9723563a8"
         },
         {
           "name": "03-after-closing-5.png",
           "file": "failed/storyboard/03-after-closing-5.png",
           "width": 1100,
           "height": 800,
-          "sha256": "13864fee85e50137f6988a58bafca947c0359c0875bd32c34957b8933ca7b550"
+          "sha256": "81457638209e5e43a2ebf107588acfa3d7b63c55013d83501206a05c7d5a7dd2"
         },
         {
           "name": "04-wall-again-0000ms.png",
           "file": "failed/storyboard/04-wall-again-0000ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "e4c9d5d17243c637ad70fb65fcaac0002f3e806a8d3943fb6bdf2d64ae57acf0"
+          "sha256": "11f8d28c8b2a63046987da43c00f045cbc043bcc5db7dc9cb34c35dfffd8a9dc"
         },
         {
           "name": "04-wall-again-0080ms.png",
           "file": "failed/storyboard/04-wall-again-0080ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "02e520899230b1a8e2714c1ff04afe39439ff3e405e5d5888c0974f04dd79ee8"
+          "sha256": "706b6d4bf5df13456fe424fbd840f3168825adaeb58ff4fed72c09431b0fda52"
         },
         {
           "name": "04-wall-again-0400ms.png",
           "file": "failed/storyboard/04-wall-again-0400ms.png",
           "width": 1100,
           "height": 800,
-          "sha256": "03287aadc9cddc0906a4554f703f931362dc8ede230b3e658ca39768eba4cc59"
+          "sha256": "1b401017d861f45837e707e191b45caeae7ada6189b3cf5c04463bc9924f24cb"
         },
         {
           "name": "05-wall-three-times.png",
           "file": "failed/storyboard/05-wall-three-times.png",
           "width": 1100,
           "height": 800,
-          "sha256": "3745b48e868b9b4c17c8a174435e34235ffe9b6ff9d966de6398518164814cd1"
+          "sha256": "3136585a6fe86cef973d63faa7847b30a3143e69f4c6383a9db1a0aa703e00fb"
         }
       ]
     },
@@ -1414,7 +1414,7 @@
           "file": "ascii/storyboard/01-card-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "28eb10bf74e1178eb787e5f5679408bbafc0065a21c3fa00d72e3f2e95e54a91"
+          "sha256": "49f5593370c75723d4062f283c6fab1d778a62bb546bfe6e50886b9cd398bfad"
         },
         {
           "name": "01-card-0250ms.png",
@@ -1663,112 +1663,112 @@
           "file": "intro/storyboard/01-run-3800ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "12624c4b30944b827e4923c280063e19216e9ccba55e94317e6c5863819d8156"
+          "sha256": "0773e6a3cb38de8fc15910903c3369d143092339197b9a83df770ac7f3576f0e"
         },
         {
           "name": "01-run-4600ms.png",
           "file": "intro/storyboard/01-run-4600ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "8b446d9e3c4fe15cedd6c64ffc6975a4c593b32d9eb2ab8ea67508fda3fc2f19"
+          "sha256": "5baa71ef09f8137028310fa0b80b742bbb03ad016da31fe1c8d832f8c706ebfd"
         },
         {
           "name": "02-scroll-0000ms.png",
           "file": "intro/storyboard/02-scroll-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "7af7966bf1586e0fc7ccbcb4fd4e64fe40208059bb704e3799e439c8a5018a68"
+          "sha256": "bb19e457b068c3360a15ce4c3f733c690b4f39e0cf28d104321ed0369b051dc0"
         },
         {
           "name": "02-scroll-0400ms.png",
           "file": "intro/storyboard/02-scroll-0400ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "b58af73a86d37dbe46b9ae52bda136ade493515d0b612afb06d6f73bea1fcef1"
+          "sha256": "f2a1a566591377866ec6915b62b21e5b66b0fe1d0af8a2ed1c989e42958428f7"
         },
         {
           "name": "02-scroll-1200ms.png",
           "file": "intro/storyboard/02-scroll-1200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "d9f416bfb0f60394a2bef18de1ec67ce7518d1a741118847ee8051d45ca8d4d4"
+          "sha256": "01f0e9d690ea795a28ef1d5a8c3d6dfdd7d82cead6aaf098947ef81cc938397e"
         },
         {
           "name": "03-right-0000ms.png",
           "file": "intro/storyboard/03-right-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "d9f416bfb0f60394a2bef18de1ec67ce7518d1a741118847ee8051d45ca8d4d4"
+          "sha256": "01f0e9d690ea795a28ef1d5a8c3d6dfdd7d82cead6aaf098947ef81cc938397e"
         },
         {
           "name": "03-right-0120ms.png",
           "file": "intro/storyboard/03-right-0120ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "2517d514f1d2345bf9aced2200d66ef396e3c95a0324f4b34ef9d07251659a95"
+          "sha256": "2e53145c5c84129472f24733ab47d537468b46942e4c5fefbba1525bdc847812"
         },
         {
           "name": "03-right-0600ms.png",
           "file": "intro/storyboard/03-right-0600ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "333e0d09346d5ed9916c85dbb22468b520c6c35a7ab74863942b0e7a16dd6bf5"
+          "sha256": "ac09b6f6edb2729a28f67ac033065985dcec824d518c51c5937a226d16c7dcbc"
         },
         {
           "name": "04-next-0000ms.png",
           "file": "intro/storyboard/04-next-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "333e0d09346d5ed9916c85dbb22468b520c6c35a7ab74863942b0e7a16dd6bf5"
+          "sha256": "ac09b6f6edb2729a28f67ac033065985dcec824d518c51c5937a226d16c7dcbc"
         },
         {
           "name": "04-next-0600ms.png",
           "file": "intro/storyboard/04-next-0600ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "56a015b2cf1899fc63acfb6ed406c06cd0e4499afc34a811c6ab941baa2c10db"
+          "sha256": "0e569aa78a25f367be5767a21a5a0fd521595cdf9143167a20ec97717cb96185"
         },
         {
           "name": "05-drag-0000ms.png",
           "file": "intro/storyboard/05-drag-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "6d3c392f0fe6387ab63905e3f788247a674edee812806662925521d3895ee788"
+          "sha256": "44b42f6bd99f9bf211558835bc8f83ed5121b1991fe15537e969eb7d39a6bced"
         },
         {
           "name": "05-drag-0150ms.png",
           "file": "intro/storyboard/05-drag-0150ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "8f2079d66db3e4000008df49a6a71c843d3417718e4f7305d8137dc19797ac47"
+          "sha256": "76d1c3e26a7f9ae530f41ae213945d91691241b95b381fff318f00f150429932"
         },
         {
           "name": "05-drag-0700ms.png",
           "file": "intro/storyboard/05-drag-0700ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "28e0419053cf7497250d0c25c30aef0abe019576b3b0bd0cd28e5392f1b8f310"
+          "sha256": "1976d832228b04b2b28a9a7167588b8a57ad2671cc00cf99db05b6361025a4a3"
         },
         {
           "name": "06-auto-0000ms.png",
           "file": "intro/storyboard/06-auto-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "28e0419053cf7497250d0c25c30aef0abe019576b3b0bd0cd28e5392f1b8f310"
+          "sha256": "1976d832228b04b2b28a9a7167588b8a57ad2671cc00cf99db05b6361025a4a3"
         },
         {
           "name": "06-auto-3700ms.png",
           "file": "intro/storyboard/06-auto-3700ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "f3c6bc06ca8c9ab04e6be3ee34f354d484504a4791c44081cd40b7d01ba6eee0"
+          "sha256": "ca05aa27d00093081ab2c879483de23f5182fda2d0c14d5462eb61756d82cd88"
         },
         {
           "name": "06-auto-4200ms.png",
           "file": "intro/storyboard/06-auto-4200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "fabff82a85e3e145c89c9344817d60cc18c373197574f1c03b924f50fb787c74"
+          "sha256": "2691259fb971c6c3299e87bcd1e48bcd58112750b9ad9d83fd4f369129160df1"
         }
       ]
     },
@@ -1790,7 +1790,7 @@
           "file": "aero/screenshot.png",
           "width": 1200,
           "height": 776,
-          "sha256": "d9765e5f25ff66309aa488fbfa01dbfdc5c5a111f3ba5f39b7717840f33e6fcb"
+          "sha256": "635ac418c8c848172cfc22a82761bfee6ad003e38f676b77b761b676cb8a8a56"
         }
       ]
     },
@@ -1863,217 +1863,217 @@
           "file": "y2k/storyboard/00-enter-0200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "42be5f2767b4a6006a1138e6683559d5303f8360c768a55dbfe0ce6d857cac7a"
+          "sha256": "a76b74f17f380319c5c4a696af75478b202ff9469bba28940efe943eb8e7cddd"
         },
         {
           "name": "00-enter-0450ms.png",
           "file": "y2k/storyboard/00-enter-0450ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "0227d8be2a9fae2d016f27435cecd24605802bb75c90373e1e2f9985933e3317"
+          "sha256": "568bf547d1b7ed423fe1d817b46339a89c1ca4d5a17d4fa7127859987c1eafba"
         },
         {
           "name": "00-enter-0900ms.png",
           "file": "y2k/storyboard/00-enter-0900ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "ff2c342c5311b5c1a7df1f90c89f418c7a778ca4c6845122e4390b68f88cd5dc"
+          "sha256": "25ff49e239c9a7029931b0d7a4982a0cd94cd476c0896e2cfc5ed8c7ef9a9ca9"
         },
         {
           "name": "01-typed-0000ms.png",
           "file": "y2k/storyboard/01-typed-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "58e23728bbd0ce70e072ac81c3e20a4a5911cb7e869e346572949449b99dd6a3"
+          "sha256": "1324040e1f557afeb94392001419a48b70f1a26089169463c73261831e145b38"
         },
         {
           "name": "02-sent-0000ms.png",
           "file": "y2k/storyboard/02-sent-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "58e23728bbd0ce70e072ac81c3e20a4a5911cb7e869e346572949449b99dd6a3"
+          "sha256": "1324040e1f557afeb94392001419a48b70f1a26089169463c73261831e145b38"
         },
         {
           "name": "02-sent-0080ms.png",
           "file": "y2k/storyboard/02-sent-0080ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "0e10f52465c71a84f75457bd8c56739b8b9fe6bb29147751042dac66457cec81"
+          "sha256": "08287f6b2ec6321e78d01241d5899dae77eeb92fc6b6b9a5e354f36662154c48"
         },
         {
           "name": "02-sent-0200ms.png",
           "file": "y2k/storyboard/02-sent-0200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "42607f773741d5cab23c3afdfa86585ff4e0e03f3dc30b66ab5a990c797e1d2d"
+          "sha256": "5a5a23dae45f6b1ddb750d7e34a4489909868f154f6e4fe47755f7ca7e76a678"
         },
         {
           "name": "02-sent-0500ms.png",
           "file": "y2k/storyboard/02-sent-0500ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "adc3093850bc786fcd79b666b7fac8ed4ad2a8bb9972afb67b9e28056169018c"
+          "sha256": "6284303446d2fc12d7d34e8ea3165f0f6eefcf410598161267e93acb190dad9d"
         },
         {
           "name": "03-reply-0000ms.png",
           "file": "y2k/storyboard/03-reply-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "466243cbcdc3251d596830cd62ea6ea49c5c24fef3c2f8863b5904ea7b0bfd4d"
+          "sha256": "f82f8305fa6caf4e7731eeb98ddff19bbc371a56ee2f8a44e8512ad1bad21830"
         },
         {
           "name": "03-reply-0300ms.png",
           "file": "y2k/storyboard/03-reply-0300ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "0d5ca2e9d53098e604fdc7bb3c3650be3978432285103b886c5041ba2ef50de3"
+          "sha256": "ef62dc7c65c0b1c0fb88d8f84e4c17b28380a16637ff0e98e6350ac47ed5f41e"
         },
         {
           "name": "04-buzz-0000ms.png",
           "file": "y2k/storyboard/04-buzz-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "00a70f5dd2b63ef948f6c4824bd5a85e629f18d80cd3e55bc47c2fdc65d0e62b"
+          "sha256": "2c0823752211ea7c2847fd516ec978afb216ca8283ef2ceac85a736f1daecb10"
         },
         {
           "name": "04-buzz-0100ms.png",
           "file": "y2k/storyboard/04-buzz-0100ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "cb57e09d14b6a3eef4bfe010a7b1ffecd23de8d6086acf74a5297f4a62ea9b1b"
+          "sha256": "352f14cbec77f950bfdf701c354cff03cbcc322806dbcf54459afdf50a0e5e77"
         },
         {
           "name": "04-buzz-0250ms.png",
           "file": "y2k/storyboard/04-buzz-0250ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "349e967351d2384c1ecc699c6c56294986ce1021dfc8805b479a577bd3c500f8"
+          "sha256": "8b07f85013f3d2264030b48a87257e796c74225cc0162db6f80ca2cacd6e9538"
         },
         {
           "name": "04-buzz-0600ms.png",
           "file": "y2k/storyboard/04-buzz-0600ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "76291e163d27406101d363daabd4b6da8a69173a982706fde83b938f0f7ade5a"
+          "sha256": "01aab6be17a0eabaf7dc1a39236da9a4322178324739d9a9a3853156a47eec6d"
         },
         {
           "name": "05-buddy-0000ms.png",
           "file": "y2k/storyboard/05-buddy-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "494d4ebf64dac582a922cb9768e80a8a84ad45e85b47a293dee8be96bb22e5fb"
+          "sha256": "f2a8aa45b9a9a0d1aaf890c7d6d08c4e718f3af47168358757a8ac0c99d02c32"
         },
         {
           "name": "05-buddy-0200ms.png",
           "file": "y2k/storyboard/05-buddy-0200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "aee701146c8b40b88f19c1d1a39dc550434d8cc5efddfb9975423436effac56f"
+          "sha256": "022b1c53973af8c4fe54553b20b2c93521233fa8458fafd1287485b59d9e6d4b"
         },
         {
           "name": "06-unread-0000ms.png",
           "file": "y2k/storyboard/06-unread-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "3a0d6919fb52d05f30840487a15febd3e6ae4d886693d5ff8479a92622725f7b"
+          "sha256": "40c8a041d83ac0fa9357dbce267638f1bd253f7d3837f8af26c035e9beb944e1"
         },
         {
           "name": "06-unread-0300ms.png",
           "file": "y2k/storyboard/06-unread-0300ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "c41c2093dee8354a56eb593e73c98645ba7f9816105d4b571cf5948d1399c178"
+          "sha256": "8227424900f797cd064cd6d914524b6e5133ae05e48d2d06b348d842bbe5f477"
         },
         {
           "name": "07-files-0000ms.png",
           "file": "y2k/storyboard/07-files-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "57173a69f8bf2221e3f85495867edce8eddbef7679c1591745af8701a00b9bc8"
+          "sha256": "d2eba5bc04fcdf57780e082d096bdd249149a826679fee84e2587f757a7b3d3a"
         },
         {
           "name": "07-files-0150ms.png",
           "file": "y2k/storyboard/07-files-0150ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "116feb9ec7e8ac11d4fa6fbbc62df7c5eaba48ebf4fce4bcdd4b9225077795ec"
+          "sha256": "533dd851845d03ddde997a3dd3e8d76bf41c5a556c23f6a0c76fc2acfc668abf"
         },
         {
           "name": "07-files-0400ms.png",
           "file": "y2k/storyboard/07-files-0400ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "ad6f982dbc730a821759abfd3b6beed15a828a447311b8c607c77eff02b10a5b"
+          "sha256": "7b975ec48149075f295c2e06c3c73445cbc451b06cb2268072a3761c5671048f"
         },
         {
           "name": "08-download-0000ms.png",
           "file": "y2k/storyboard/08-download-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "527af6fce6d29ca97cb651ddc28874ce230037ac9d1683737d0e6387af5f3a60"
+          "sha256": "15b087f3de2f917bd8357046be526e5018df81af05b1bf1479f18b93fc1be768"
         },
         {
           "name": "08-download-0600ms.png",
           "file": "y2k/storyboard/08-download-0600ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "43948a76ac383b499cd07d22803348d80a0d5001cbf185c9c996b35f109d2d3b"
+          "sha256": "50b7de856d87db6e6070fe74bc67a87db896f787da127c5d042c5f6a67cb3cac"
         },
         {
           "name": "09-saved-0000ms.png",
           "file": "y2k/storyboard/09-saved-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "0db8dd68dcc3194a422ca041447797313e707a59ec762dbc9519e97e3a5e4470"
+          "sha256": "15d950acc568d18179a116944eefdd99f620fb322fa68c63340c682ed34fa787"
         },
         {
           "name": "09-saved-1700ms.png",
           "file": "y2k/storyboard/09-saved-1700ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "68ce5f1ff2390ebc0ee97b460fb0e654ca09b9516131d84f1dee26ebbf40a825"
+          "sha256": "97e034b9df077c881269a0c99c14e09bc24fd087d9267429e12c60870135178d"
         },
         {
           "name": "10-status-0000ms.png",
           "file": "y2k/storyboard/10-status-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "89f93ff52ca26dbf7b8b3823b346968d9b606475c194b4fbb8c7fc0d592d6c6d"
+          "sha256": "411b6572c5520fba0d0962ab8a2f1dbc3bd89457f0105df700256a13f9d88130"
         },
         {
           "name": "10-status-0300ms.png",
           "file": "y2k/storyboard/10-status-0300ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "34f0b258458180f423c10dfee6d8a21c13f784f1e26ada293a8e74ef2fef1ed2"
+          "sha256": "fe572a5f4c305773c3ca9a840382f87f50e1fc3a40062864acf41d54df0c7d78"
         },
         {
           "name": "11-mood-0000ms.png",
           "file": "y2k/storyboard/11-mood-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "f9990f0fa3b0dbe5a501e8f89a8c54d551a1c9369eff3b9477537e69ac2f1dad"
+          "sha256": "ad3837ee7798b9a9aac7fe047a143db968d701c1be0bd3915031919e11768f75"
         },
         {
           "name": "11-mood-0200ms.png",
           "file": "y2k/storyboard/11-mood-0200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "79daaa99c5725926aeab8d27bbc0395a53b14515d9a21de2dc97d496bcbce585"
+          "sha256": "1cfc8a2f0e377a4dd5f31efe24aeba0e15cde82297ad756118b107935a2a593e"
         },
         {
           "name": "12-mood-wheel-0000ms.png",
           "file": "y2k/storyboard/12-mood-wheel-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "4195d4437d6b0d6879b3ef9525b95be3055f440d76ef81f598fe77ee61e0353e"
+          "sha256": "e617b805ea2729fc70daab1481011e8df2982ed3641c7ed0e8e6f53b29ccec6e"
         },
         {
           "name": "12-mood-wheel-0200ms.png",
           "file": "y2k/storyboard/12-mood-wheel-0200ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "29a7d166c7775ccecbf0a5457a6eab1bf64b7b7409f83d9646205c3afaecdb59"
+          "sha256": "de97b832aff36421dccdfbb4116c7ecb4728bb6e92edc272b9c5cd512938aa53"
         }
       ]
     },
@@ -2131,7 +2131,7 @@
           "file": "bui_timer/storyboard/01-two-timers-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "1c20e8a6f4f50a7f8e897b6b3eed956d4355b5356cfba54fdb937d2f049600a8"
+          "sha256": "1acbbb6e642e2d29d68fb6bf88e41b5346e5c394df83bad51de2e93bc2574b74"
         },
         {
           "name": "01-two-timers-0400ms.png",
@@ -2236,7 +2236,7 @@
           "file": "bui_timer/storyboard/08-city-0000ms.png",
           "width": 1280,
           "height": 800,
-          "sha256": "58b419f66149c1cc1ce983c8bff234facc81e14f1093566a02742c8b1723ab9d"
+          "sha256": "236fbf3089911d6db09c2e86fdf06315f39138437a3da3deea2a2d865e13b2d8"
         },
         {
           "name": "08-city-0200ms.png",
@@ -2370,7 +2370,7 @@
           "file": "bui_chat/screenshot.png",
           "width": 1440,
           "height": 860,
-          "sha256": "11c870b72ac7597f39b2531d2d506c5141796931aa926aaec1d832918a9044bf"
+          "sha256": "33c72f65d8d891d1874bb0344498fab11c02897dd0db28b8645b31f2e3c77abd"
         }
       ]
     },
@@ -2392,245 +2392,245 @@
           "file": "bui_chat/storyboard/00-open-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "11c870b72ac7597f39b2531d2d506c5141796931aa926aaec1d832918a9044bf"
+          "sha256": "33c72f65d8d891d1874bb0344498fab11c02897dd0db28b8645b31f2e3c77abd"
         },
         {
           "name": "01-react-0000ms.png",
           "file": "bui_chat/storyboard/01-react-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "05ec6d851ac96eaa01aaf201ef2c6b91b9809b7129724838d9ce3c1d48c1dce2"
+          "sha256": "51f2c39388649347c82a5ee99c703c7e5fe0fb63c3d29118cbad6507fe9d74cc"
         },
         {
           "name": "01-react-0200ms.png",
           "file": "bui_chat/storyboard/01-react-0200ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "001c6e40395a5baf7cf5d586d329a2454688f55d2b4b1485ce215e947adba606"
+          "sha256": "abeabcab26e6c9a7496b9cd17477f377a763bbb7b5a6f5f7cbea909f6c3b5a91"
         },
         {
           "name": "02-picker-0000ms.png",
           "file": "bui_chat/storyboard/02-picker-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "5ea105c8418e5915ca297e5b525a9ec53ed4a76757c583c7b40b699e05ef2798"
+          "sha256": "31b220a5f0693fc3f1fe8d2c0bab2510b9e613922bde8d32b0330bb09c84fe46"
         },
         {
           "name": "02-picker-0200ms.png",
           "file": "bui_chat/storyboard/02-picker-0200ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "13b3526f58384aeb3c71fbdbbecc0657536c2e17e90ce21bd0e3c815f065fe33"
+          "sha256": "adacb8b4bd0ae742d33b2e401d8accee20e13ab0a89f17d50b6a1778396b879d"
         },
         {
           "name": "03-picked-0000ms.png",
           "file": "bui_chat/storyboard/03-picked-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "c0d58061672ad319aefa6faa3cc8ad8e07be441ee33cdfef863817b4d1d7ce20"
+          "sha256": "e75e8138beaf1e8caf41b84a45ca980ef0b41566c3ba4dbd00c5c498ff4dca15"
         },
         {
           "name": "03-picked-0200ms.png",
           "file": "bui_chat/storyboard/03-picked-0200ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "766a488c19f64c706d0a7224e22c7eb705a08b9588b5a8fa26e0223d21e8b577"
+          "sha256": "b77d2d8d34663f1be776fc09aa21d6b0fd65a044731c6471a77eba42dd9c3444"
         },
         {
           "name": "04-replying-0000ms.png",
           "file": "bui_chat/storyboard/04-replying-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "6e363b83c0ea84fb96f3ebc9c1e1713c2cfd720d5a74d8c914a8f6c61a4a978e"
+          "sha256": "f57d2154324876d80f5cebc683d8caf7b489687ea2065fa05d625e993d3b78be"
         },
         {
           "name": "05-sent-0000ms.png",
           "file": "bui_chat/storyboard/05-sent-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "75405dbcf8f164a61fe4bb10bd2097f055c168b6c64125504dd8f0ab9e846545"
+          "sha256": "9967d99a615684b7d1ba835a6b1859899ef0bcbba6d9657d80d704ddbf1bcd36"
         },
         {
           "name": "05-sent-1000ms.png",
           "file": "bui_chat/storyboard/05-sent-1000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "e79dcf5d52f364dc71ea0d5a4916fdd5801203dd6a97b4149cfa08ebae21d63a"
+          "sha256": "787e3a416b50e53e751a632b43ec8512745551e79c4c69ef9b0e6b3afad94295"
         },
         {
           "name": "05-sent-2000ms.png",
           "file": "bui_chat/storyboard/05-sent-2000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "298f9915e31534d02f90a4ac6c06c2bdc45658c0e4bf5997d6a9158b3ce49fbc"
+          "sha256": "32dd8eaaff68716853cf9dcffd5ff05f4589c4e06ec274b68d91d60632d30069"
         },
         {
           "name": "06-thread-0000ms.png",
           "file": "bui_chat/storyboard/06-thread-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "502496a3d1b0a69911c292ee0c8079e73de3ee036525deffeafe5f0c3378ab63"
+          "sha256": "f6caf642da3c9d40fc980e77c78886768cdc09bda38d984c64703119d877c4d9"
         },
         {
           "name": "07-thread-reply-0000ms.png",
           "file": "bui_chat/storyboard/07-thread-reply-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "4b77800ce9564d34d672321d6d7aa13a3a303ad1653d80673be5d44e39a3d3c9"
+          "sha256": "dc10ae0036576c1aeee0ecf9a705c954a771d3c2041b7d569f9deb79f49d79e8"
         },
         {
           "name": "07-thread-reply-2000ms.png",
           "file": "bui_chat/storyboard/07-thread-reply-2000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "6a9f1a37df11f9f83abfc03e36b5d8a657c014cc74cd9ca203697f85c9127e18"
+          "sha256": "5825f06fb40439eb5fd2ca800b18675ce549646dc8020a6855b1b38521307c4a"
         },
         {
           "name": "08-split-0000ms.png",
           "file": "bui_chat/storyboard/08-split-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "59f2da4a1f57e476a418151801b9aade265d2b88b77194bb39c9b5c32bbcbde9"
+          "sha256": "aef4719ceb06c28bb568c3c30f8d4faee719fd720e51fa5b2e9487ade1fa0920"
         },
         {
           "name": "08-split-0300ms.png",
           "file": "bui_chat/storyboard/08-split-0300ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "59f2da4a1f57e476a418151801b9aade265d2b88b77194bb39c9b5c32bbcbde9"
+          "sha256": "aef4719ceb06c28bb568c3c30f8d4faee719fd720e51fa5b2e9487ade1fa0920"
         },
         {
           "name": "09-second-channel-0000ms.png",
           "file": "bui_chat/storyboard/09-second-channel-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "8a78a6fc4e60e782354f7625eb5c712ecbdfe05b444be49f382c396e11a3d1e3"
+          "sha256": "ee53dbb6b595261edbb586a7841248e93ce617de12e12cd3bba5ce3093825bb7"
         },
         {
           "name": "09-second-channel-0300ms.png",
           "file": "bui_chat/storyboard/09-second-channel-0300ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "3cec13c7dca14eb6343fcb8170aa0bd497307dcb5c58046a023d2f13334ab7d7"
+          "sha256": "e98119d090f6ac0bdf5fd788b517c1bb7de61e0d85e3fca186746671aaf6c793"
         },
         {
           "name": "10-server-0000ms.png",
           "file": "bui_chat/storyboard/10-server-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "b2664d045ce4a6a95605bd24e109c6135026f42969a3aa4c5001010bedd9083e"
+          "sha256": "33f09a4b1d2a494bc57cd9ce4281a14ff6bce12ee7198ef76d33d85bda8f56a7"
         },
         {
           "name": "10-server-0300ms.png",
           "file": "bui_chat/storyboard/10-server-0300ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "9895f7ace5716603591e71d29582441fa4fac7f520d9a3bc91644513e3a20ad9"
+          "sha256": "fafd096c186cb7830cde7f833c121ddddafcdc4eec0b8616624806192ce206dc"
         },
         {
           "name": "11-voice-0000ms.png",
           "file": "bui_chat/storyboard/11-voice-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "509418cebffb9ded12eaa6bbdf740b2e4f6a28b0e28c200ae7f9fc14fe807b34"
+          "sha256": "06a24a1e041ce2e221b338457262079dfa61e8b4e9aaccb70f521f1785323baa"
         },
         {
           "name": "11-voice-0400ms.png",
           "file": "bui_chat/storyboard/11-voice-0400ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "f25a815f91c598aae1d8e4fb13cf766adc0d046fc38027a1e94b673591dd2aa2"
+          "sha256": "78c2bad2124b5b099a6fe58300c46ab4788f120a0acd386ac3bdea23c931a4ae"
         },
         {
           "name": "11-voice-0900ms.png",
           "file": "bui_chat/storyboard/11-voice-0900ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "881e2f8095e44c6c9813ce6c09b45cd467298496436a3ae634dcbc4466375c46"
+          "sha256": "1fd72cfb095cb55f5d0fc0b0b12d58fff5210233426b600734f987a1a368afca"
         },
         {
           "name": "12-voice-volume-mute-0000ms.png",
           "file": "bui_chat/storyboard/12-voice-volume-mute-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "a7a106d6cc0b28c4c25dc3ce9a0e88f016f16987032d03b91a90e724cab6e29d"
+          "sha256": "9171d1444447fe2b3cf8d5baed3a966131431751b69d92c8ad0d199bf5c43953"
         },
         {
           "name": "12-voice-volume-mute-0400ms.png",
           "file": "bui_chat/storyboard/12-voice-volume-mute-0400ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "bde0024eb1650132cd298b8ac127318de850b786a73b572555245262af88d399"
+          "sha256": "8591720350ef3b7914f184f8520015ecb5410706c4f4018cc5826c673e62860c"
         },
         {
           "name": "13-settings-0000ms.png",
           "file": "bui_chat/storyboard/13-settings-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "61894c6f9336bfa352bd8b70c8eadaaec695f39dfb867fba9910ed997e07ec02"
+          "sha256": "cf303fbfe56d7eb25976b8cedcc0935c2989405c0f8b26b75d35adfb71f41e4f"
         },
         {
           "name": "14-settings-changed-0000ms.png",
           "file": "bui_chat/storyboard/14-settings-changed-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "d8aacd36a36a97710653b5936de703b41502be62e5a1b3908535d8ba28c0e328"
+          "sha256": "53b41708c69896cdc2a1bdf1f59eeabd1673f5564c3ab387acdad4c568def617"
         },
         {
           "name": "14-settings-changed-0300ms.png",
           "file": "bui_chat/storyboard/14-settings-changed-0300ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "a516d82b116d16fb85a74b97c72ffd75b8727e417077851950d6c08c4e74240a"
+          "sha256": "cb65257ebab44c83d251bb4ff9b3f153940f34a0a1ff9a82bb5e7d091a55fc9f"
         },
         {
           "name": "15-after-settings-0000ms.png",
           "file": "bui_chat/storyboard/15-after-settings-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "600ed5cb8c23a00bbe864b4d17c77e94ed5a0045c08ba160d9162ae02e7b0fa0"
+          "sha256": "c99d9ceaec94062636016c542c29d3ce5a533a8486b1f15b5aacb1fa8bd0db88"
         },
         {
           "name": "15-after-settings-0300ms.png",
           "file": "bui_chat/storyboard/15-after-settings-0300ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "76b1548f23b0b24b63d4f4a87f49f359985a02f5c6dd87dfa7bec41e2eb2f8f0"
+          "sha256": "863951f53a2c090aaf0ae9b003d3d9e4bd978361d30bb3dc6825d3ba1d59e2e3"
         },
         {
           "name": "16-chatter-0000ms.png",
           "file": "bui_chat/storyboard/16-chatter-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "76b1548f23b0b24b63d4f4a87f49f359985a02f5c6dd87dfa7bec41e2eb2f8f0"
+          "sha256": "10ffa010b4f2208beec0cd5507e807f3ea8609e54b312ca72c6e87018e1f17e2"
         },
         {
           "name": "16-chatter-0300ms.png",
           "file": "bui_chat/storyboard/16-chatter-0300ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "2eb3c6f0d34637573c721fdce262d1dff0b9784ce6c437f41d12304d059575b9"
+          "sha256": "a4b55dd2bde6010dc9f96c3ca4e9b272540b80c43ac985f8fb99b78ecc204f10"
         },
         {
           "name": "17-member-filter-0000ms.png",
           "file": "bui_chat/storyboard/17-member-filter-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "24c233f95e7a8c913c77f65cc7ec089f91a2a9eee6e8502c7e762a891fbae6d8"
+          "sha256": "be5eb247fe40a136239ae2ade5808ba95466a151e632ebb62e8d108c8e6f8138"
         },
         {
           "name": "18-unsend-0000ms.png",
           "file": "bui_chat/storyboard/18-unsend-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "4e58b219ebc4daf1b9a2765bd98fa775e189907c3cb0b2236ebc7abadc62281e"
+          "sha256": "6ba79a4dfe0b6b37c6832eda91af4a5a343d3548083112654b340bd60ef6a09f"
         },
         {
           "name": "18-unsend-0200ms.png",
           "file": "bui_chat/storyboard/18-unsend-0200ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "c5427ab7f77f30fbeae678e38269002b0c493e94b597872a46f5ea6ba7ec44e1"
+          "sha256": "a5078ab533498a5e8cb7780b2734dce59389c61271acc5625f1205b4824a53f0"
         }
       ]
     },
@@ -2652,7 +2652,7 @@
           "file": "bui_calendar/screenshot.png",
           "width": 1500,
           "height": 920,
-          "sha256": "a8b15e84d5d2f1b5bec165529592cb34777cc6cdaeb00be7bfaad6682273f3cc"
+          "sha256": "47abc45df5802d7b14e9d0c14a70803d5005f41a4bd1d2c5d7213a45de50bf0c"
         }
       ]
     },
@@ -2674,140 +2674,140 @@
           "file": "bui_calendar/storyboard/00-week-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "a8b15e84d5d2f1b5bec165529592cb34777cc6cdaeb00be7bfaad6682273f3cc"
+          "sha256": "47abc45df5802d7b14e9d0c14a70803d5005f41a4bd1d2c5d7213a45de50bf0c"
         },
         {
           "name": "00-week-0300ms.png",
           "file": "bui_calendar/storyboard/00-week-0300ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "e5c18a01cb3db63423a6455c21ef1827c5685c88853a8594fb6837f495169eb7"
+          "sha256": "6b897e43fdd084b98a5b8c2fb7254ccda27cee9e2502e14b827403043fad16ef"
         },
         {
           "name": "01-scrolled-0000ms.png",
           "file": "bui_calendar/storyboard/01-scrolled-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "76bc823209eec5f9e11fc490a9972b5a3bec09c760fa6a9e36722072ce0884e4"
+          "sha256": "b37b454b125be525598b05752afbec17f246d006aa59b27951789c0fc53d6ca1"
         },
         {
           "name": "02-created-0000ms.png",
           "file": "bui_calendar/storyboard/02-created-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "dbe6892ec62e12ae1f119e77f362d7d0e44bcc29032ea7c2bb832bf113424282"
+          "sha256": "3a41dc3c7e46cad30208e813934f75cd6780dd6c517198022cd6ed44eb1d016e"
         },
         {
           "name": "02-created-0300ms.png",
           "file": "bui_calendar/storyboard/02-created-0300ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "0c6fa39eead098d2275ddb6d573ad937034c58a46aca9b89a9cb0b0a964bc1fc"
+          "sha256": "26aba139c8a52e0e689ed4fd960b6ac036786cc65a2fa18e660dd17b06a2dce9"
         },
         {
           "name": "03-renamed-0000ms.png",
           "file": "bui_calendar/storyboard/03-renamed-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "3ac1589bfc4f70c456d8bf190df9f975e9b90db92ffea4f9f09e15773a67829f"
+          "sha256": "2ae03e7243760d1c056fafb2147a85dc68e1c3557a316ccc443b130f2b77d655"
         },
         {
           "name": "04-moved-0000ms.png",
           "file": "bui_calendar/storyboard/04-moved-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "ce1c2b6d6c569f7bf710a7614ef575c0ad8da7a0867e0371d886550ec9adfbcd"
+          "sha256": "ae671426de4f6aa93c150887d90ce5dc6415830f430e289e064e76552637d8c6"
         },
         {
           "name": "04-moved-0200ms.png",
           "file": "bui_calendar/storyboard/04-moved-0200ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "923f20f4cd79b9d7884f98465c877fba6e4f5a6535659daf3bdcdefd06870016"
+          "sha256": "81a10d3762a26611d2b7ee5414ae7555253192098ff4045c89e4049e4b3d3918"
         },
         {
           "name": "05-resized-0000ms.png",
           "file": "bui_calendar/storyboard/05-resized-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "0bd156d2783c6f2ccb6e4f9defc5a33d571b273facf77a75680e28c3f3eeabc1"
+          "sha256": "cf38b16155d2a26ce48d1a40cc5fcf31516636a391621f2d3d4714b118176f23"
         },
         {
           "name": "06-month-0000ms.png",
           "file": "bui_calendar/storyboard/06-month-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "a31339ecf4175ad8292d3a1f5a8607b3bf3ece6a956a802ca707afebf53640ae"
+          "sha256": "a50fa61d11cfb7c484f4921bcfaca20aaa3709b49ecf9dcaa11d7eb4f139adf4"
         },
         {
           "name": "06-month-0200ms.png",
           "file": "bui_calendar/storyboard/06-month-0200ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "35f3c336914f090ce6af065435ddda7307bd8080029677dfd74a56824f407ae0"
+          "sha256": "0fbab623350a60d5fb03cc8106a247e62f34f485b7af701716554b4f9f796a61"
         },
         {
           "name": "07-chip-moved-0000ms.png",
           "file": "bui_calendar/storyboard/07-chip-moved-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "39509ce83f9d1911b6fbb8abccd9abf60544d5b1fc6b1d4ec51ef1ffa257fd66"
+          "sha256": "637f5958f6013f98efed30a818c9dc9ae75bfa81a281fb086495d03fe1a94d57"
         },
         {
           "name": "07-chip-moved-0200ms.png",
           "file": "bui_calendar/storyboard/07-chip-moved-0200ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "acfe2dea6d4bf8ead0b3bc944a2674c985881d00ec0c71ff730709a3afca0c8d"
+          "sha256": "343b939c4073408a4e3d56ed23d372a33d69cf6b58f3f581f4b595b9c212e9c8"
         },
         {
           "name": "08-agenda-search-0000ms.png",
           "file": "bui_calendar/storyboard/08-agenda-search-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "2aca7a94622889a1a69d173c4f59a78487633cc4a82fc711147706233af0e864"
+          "sha256": "432403baf7b1967514d0849d4d355f50ed191d8450b84f97d24091dc4220faea"
         },
         {
           "name": "09-personal-hidden-0000ms.png",
           "file": "bui_calendar/storyboard/09-personal-hidden-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "474e90826750bf3a13ec54b887f3014c867bd63dd2391b0bda02672728564bbc"
+          "sha256": "8b3f165a63c6fbebf17cca2c0c0e0b1e3330cd5953714668a18fc78edacedb73"
         },
         {
           "name": "09-personal-hidden-0200ms.png",
           "file": "bui_calendar/storyboard/09-personal-hidden-0200ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "7cb63ae0a3a318204c041a4962cdf2a11a1a34be4ce3e563d0422e891fb2d4b4"
+          "sha256": "21b573daebfb6aba5fff090050a86cd0e9807908c75d8e4590c7069ebb9f8bea"
         },
         {
           "name": "10-day-0000ms.png",
           "file": "bui_calendar/storyboard/10-day-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "6d00051b685fdbf0d3bee5e8cb12d6be1b09c3241141f5abd416d64a36a6aeaa"
+          "sha256": "544399311b8b600397e31dcd78f409a2fcc2400e821e3129c5463830011f1fda"
         },
         {
           "name": "11-last-week-0000ms.png",
           "file": "bui_calendar/storyboard/11-last-week-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "393e56967411d1f0b158b58726645e75eeca0c88de421fe0de8d73be1729338c"
+          "sha256": "c3a51e514e83f2fa9b6a2f2a5260cd0c23226c563695c50dbb27247505c04d78"
         },
         {
           "name": "12-undo-0000ms.png",
           "file": "bui_calendar/storyboard/12-undo-0000ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "d144c16709dad837e1d311009f52374a7803ebbc829832508c250bf94ca1fba9"
+          "sha256": "35a9947ed5887bd96d0b85a0de28f257c32033420bb63cd4ad6c7376ba681f4c"
         },
         {
           "name": "12-undo-0200ms.png",
           "file": "bui_calendar/storyboard/12-undo-0200ms.png",
           "width": 1500,
           "height": 920,
-          "sha256": "a1a0e4963f26598af8c8be8e43ab2b84b99c6bb6007e998ca59654ab2386e66b"
+          "sha256": "8b89e98b2cfc1954aa000c3d3da1a403732cbc2eb5b0d1edab84ebb132e3a165"
         }
       ]
     },
@@ -2886,21 +2886,21 @@
           "file": "bui_files/storyboard/03-preview-image-0000ms.png",
           "width": 1360,
           "height": 820,
-          "sha256": "7568dbf341694b78231c754de94c1bf46a05fb00575426d52ba89910728aba1e"
+          "sha256": "fea46286ce52c04190a95c0d4d1a9ed77a148db03fb58cfb518d4eb9d717d583"
         },
         {
           "name": "04-big-thumbs-0000ms.png",
           "file": "bui_files/storyboard/04-big-thumbs-0000ms.png",
           "width": 1360,
           "height": 820,
-          "sha256": "419d7dd0152c126f7f3976e08452184d68c9eac82733565e521a84c8ecaa49c3"
+          "sha256": "630975df5fdcf5b7d4a3906f303e637bc705ed7de43c9bf70a8699f2777ae6ab"
         },
         {
           "name": "04-big-thumbs-0200ms.png",
           "file": "bui_files/storyboard/04-big-thumbs-0200ms.png",
           "width": 1360,
           "height": 820,
-          "sha256": "419d7dd0152c126f7f3976e08452184d68c9eac82733565e521a84c8ecaa49c3"
+          "sha256": "630975df5fdcf5b7d4a3906f303e637bc705ed7de43c9bf70a8699f2777ae6ab"
         },
         {
           "name": "04b-list-0000ms.png",
@@ -2935,7 +2935,7 @@
           "file": "bui_files/storyboard/06-renaming-0000ms.png",
           "width": 1360,
           "height": 820,
-          "sha256": "3c524592a3ef8599ffb0473492ccffdd585ee18d0d360c46a9ee7dae644c897b"
+          "sha256": "c85349c6e96ba3b121fa814596b277034073976439918a2ebbfc920f258f157d"
         },
         {
           "name": "07-renamed-0000ms.png",
@@ -3273,14 +3273,14 @@
           "file": "bui_mail/storyboard/11-sending-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "04d53d8f54e30afeb887208abb877e609a488c8957b29017726661eae292e92a"
+          "sha256": "02572acf5d116c8d9266390c434f5ce92aa0114bbc20798fd686741d306587b9"
         },
         {
           "name": "11-sending-1500ms.png",
           "file": "bui_mail/storyboard/11-sending-1500ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "050ab12a47423b6527fc516bb055bbc0371c8c26ee5cd4a8a04883367bd787b6"
+          "sha256": "605dcedd48a95ae0af92d3ae652baa35b6707d5fcf56403f0aa1df57bd4018c0"
         },
         {
           "name": "12-unsent-0000ms.png",
@@ -3301,35 +3301,35 @@
           "file": "bui_mail/storyboard/13-sent-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "2b7f1a57ad589dde062557cd45a4d572f24def4675dde66cd0db041d16c8cb94"
+          "sha256": "d6351dfa0e04c1a0166de0a05b2a9e749d416f7ba6d653cd1c29ea8961bc3658"
         },
         {
           "name": "13-sent-5600ms.png",
           "file": "bui_mail/storyboard/13-sent-5600ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "730b82d739e52e0309837493e173f67d4e64b5206cf591b112d4f3d2671c655d"
+          "sha256": "68811cc776ab9db495f30aff9c6270015e959080f219a43c66888bc7beb6ae86"
         },
         {
           "name": "14-sent-folder-0000ms.png",
           "file": "bui_mail/storyboard/14-sent-folder-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "f722ce485592f1e03328829755faab9ec6fbc3e966550a14b5300ca387d38536"
+          "sha256": "b9c9ad9caa4af632e8bd63fb0c8897897869868acb1fcf6f530c6b2727637b79"
         },
         {
           "name": "14-sent-folder-0200ms.png",
           "file": "bui_mail/storyboard/14-sent-folder-0200ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "1b75c0092c76a894f920e90110b77e82540ad907f0c856a00453bbef568b1d13"
+          "sha256": "1c62590dde46e530c15710f34c3964cac6b24b4e6d76d2f964bc2d8a16880ff3"
         },
         {
           "name": "15-sidebars-0000ms.png",
           "file": "bui_mail/storyboard/15-sidebars-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "ec694866968e3a4c54a0d46b628ed2eecc90eb3e301d7ce1b82bd75b3fa1f7cb"
+          "sha256": "633c35e1e4a477304eca53f0a91721c67af19b5b1785499b015a400a4ed35c65"
         },
         {
           "name": "15-sidebars-0300ms.png",
@@ -3350,7 +3350,7 @@
           "file": "bui_mail/storyboard/17-maximized-0000ms.png",
           "width": 1440,
           "height": 860,
-          "sha256": "60cb3f64c39ca861a25572748856e74d4db37e508c1e4e713463b052a654fd78"
+          "sha256": "047e1abc0f534a79056d471f540728c0bbe9d652e48463c0c2fa5406ef62d37d"
         },
         {
           "name": "17-maximized-0300ms.png",
@@ -3386,7 +3386,7 @@
           "file": "bui_notes/screenshot.png",
           "width": 1440,
           "height": 900,
-          "sha256": "e3dec88e7b2af022baa6b98e41b2fbb8562842076fe4494b0f0b395313b47541"
+          "sha256": "f9de383443d9a01c5d39c091c13166fb3400d446069e89634bb1c6663c4f0dfd"
         }
       ]
     },
@@ -3408,147 +3408,147 @@
           "file": "bui_notes/storyboard/00-open-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "e3dec88e7b2af022baa6b98e41b2fbb8562842076fe4494b0f0b395313b47541"
+          "sha256": "f9de383443d9a01c5d39c091c13166fb3400d446069e89634bb1c6663c4f0dfd"
         },
         {
           "name": "00-open-0600ms.png",
           "file": "bui_notes/storyboard/00-open-0600ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "e3dec88e7b2af022baa6b98e41b2fbb8562842076fe4494b0f0b395313b47541"
+          "sha256": "f9de383443d9a01c5d39c091c13166fb3400d446069e89634bb1c6663c4f0dfd"
         },
         {
           "name": "01-slash-0000ms.png",
           "file": "bui_notes/storyboard/01-slash-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "0a93afea7b698871b8c97dc8d57d6a5986f5e6e3b5ed35e67ef0b7ede1a35dfc"
+          "sha256": "236f7276ba08714bda9d8a6f95a2ade1538f0bedf6c0bc3e58b08e7bffd4c3b5"
         },
         {
           "name": "02-todos-0000ms.png",
           "file": "bui_notes/storyboard/02-todos-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "79a0c727a47fdd135880c3235ce48361c866160e845f6d93dd4170a77ae492cd"
+          "sha256": "2e00c91be0c088361280a8b2a23fab66fa863248b81d0c93a7fed04b607d3dfc"
         },
         {
           "name": "03-markdown-0000ms.png",
           "file": "bui_notes/storyboard/03-markdown-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "67134b85a5462f401f5b3db9728e31ff08f59095b7f0508f8b59bda7aafb3edb"
+          "sha256": "b1f491411494ae99475cbf4e2511b66a7be063b28a79970a0133246de02505ee"
         },
         {
           "name": "04-check-toggle-0000ms.png",
           "file": "bui_notes/storyboard/04-check-toggle-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "0b0f13f45cfcd2c83712647d22b1dde8c778c9572324fc95bc5b80cc2c0463fb"
+          "sha256": "7480fda50e80874619daa9867c15bd376d432a528588b15c8f262256be54686b"
         },
         {
           "name": "05-dragged-0000ms.png",
           "file": "bui_notes/storyboard/05-dragged-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "2ea366ff2b526f5f5599b32584b0f3045f077ecf583eb9c5fb3defcbd7ad2196"
+          "sha256": "a83efcae260d534de2092e5973e68c0963c7c41bde83c41f7eeb10363716b31c"
         },
         {
           "name": "06-undo-0000ms.png",
           "file": "bui_notes/storyboard/06-undo-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "ad0fb06fe778c22925ab872e55871ad412219419e159fee1a10b9d2788fcb0e1"
+          "sha256": "0b879e96380c4014f4b1c12afe7f7da8979d38c0aebc09b2cb253d0c7a465f9d"
         },
         {
           "name": "07-db-0000ms.png",
           "file": "bui_notes/storyboard/07-db-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "b1c9d46e0d673b3a7ede5518dc8eab87f5b0a364c02e628a9d344ce4f8f9c674"
+          "sha256": "5b9309bee5e00f04700a8a4e7d6cf4f20d872d3fe216c5da52f9090b72d97601"
         },
         {
           "name": "08-sorted-0000ms.png",
           "file": "bui_notes/storyboard/08-sorted-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "ff5628ed654795c9f2bf57ab80e51ff99f77ddf6214eaab597a504f7d81cb3a1"
+          "sha256": "1f38ec1f3671cbdb2898b035cc16f49b2ad9e9240512a4b3db51c63771ca4032"
         },
         {
           "name": "09-filter-0000ms.png",
           "file": "bui_notes/storyboard/09-filter-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "be51090852e3ade47ef97d7f935f44332d3d72105cd82e54f78af777ff9115c1"
+          "sha256": "b6347a8fa3b6e80b98ef0742bc212b6b1b53f6e9cd9a3bd4fba0d2c32f7ccd83"
         },
         {
           "name": "10-board-0000ms.png",
           "file": "bui_notes/storyboard/10-board-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "ff2c31d5b200fef44a91ab873356aecab9c5c69246f1d9486d44dfdcabf92225"
+          "sha256": "24759450518748ea1f56b217673f86920a30167d8aefad27581b2d4c10922665"
         },
         {
           "name": "12-card-dropped-0000ms.png",
           "file": "bui_notes/storyboard/12-card-dropped-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "9668f92b7ea7a4f7e2831c353bff61dd9a337ddb7446ea8dd93649ef43fc21ba"
+          "sha256": "c81dc99dca13b5d9af291e382aad9dba10af6a65e4aa988b4109454e4affa35c"
         },
         {
           "name": "13-search-0000ms.png",
           "file": "bui_notes/storyboard/13-search-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "d8e58b9c3a394cb6fd33018cc71330ceb7475f0e5d57a15589593ad670efe7ec"
+          "sha256": "6ae6b477544e13454bc62a175a91b77b9b262249fe34ead921be73b3a1a69d27"
         },
         {
           "name": "14-result-0000ms.png",
           "file": "bui_notes/storyboard/14-result-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "88c7afef4f235f608c46c1cffe225224e36c31e73bf0ab4ebcaa4feb327629bc"
+          "sha256": "dd73c73f6c76b3134dd29caa5199f0ca5e9618520a1676580ff3196371e03bcf"
         },
         {
           "name": "15-cleared-0000ms.png",
           "file": "bui_notes/storyboard/15-cleared-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "abb7194eaf90e3d85397797796f4ac6fb911a60d75ecfcfe55a35b770856dc92"
+          "sha256": "eb2eaf1387a42e45fee8f13da68c5cc0005672ae765382ef6219121e8b77223d"
         },
         {
           "name": "16-beside-0000ms.png",
           "file": "bui_notes/storyboard/16-beside-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "b7e5441e513fd1dd20e737a15765bf592a47e1489451aa3f9dccd37257351c84"
+          "sha256": "0bf916dcf0c5bc275d1264c462e9d4684dbe11716c8a835cc4f5f38bfe16a23d"
         },
         {
           "name": "18-tree-dropped-0000ms.png",
           "file": "bui_notes/storyboard/18-tree-dropped-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "9c82a6c546fa7dd80f5c9843768ab5b360475977fee3789740fa097af6d42959"
+          "sha256": "975c9747345cd9c1820c20588c96eb8cb2265093cf107cd3340f3e862ba5dc61"
         },
         {
           "name": "19-new-page-0000ms.png",
           "file": "bui_notes/storyboard/19-new-page-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "e7d50f9dab83ae6683bc5efdce6125add53175159de3adeb9841c8772eebde27"
+          "sha256": "1464ff624559dab34c379779735a6ef38e80af3df127a78f4aecfcf032f6998d"
         },
         {
           "name": "20-field-0000ms.png",
           "file": "bui_notes/storyboard/20-field-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "99ba9dda34bcf7ee947d6536716f669cc53e6fa6716cf19cf8e926662d9c2394"
+          "sha256": "69145f1c21b7e5d972351c43843a29eba78edde98b9721be59c702b9f8d6dcf5"
         },
         {
           "name": "21-field-edited-0000ms.png",
           "file": "bui_notes/storyboard/21-field-edited-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "8f517f1faa1b51d18d2c956e41ea160edbebd8da3c26562b3aa3f888be6f256b"
+          "sha256": "c3da1c69db25d4fda9c52abe0f88274e91746b3b1ad1bf8fe2213557558ec8d1"
         }
       ]
     },
@@ -3590,6 +3590,20 @@
         {
           "name": "00-open-0000ms.png",
           "file": "bui_writer/storyboard/00-open-0000ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "3a03089e0a70e19865bef6860043e4c44552299103083e6e94e2ed3c5ba8fafc"
+        },
+        {
+          "name": "00-open-0200ms.png",
+          "file": "bui_writer/storyboard/00-open-0200ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "3a03089e0a70e19865bef6860043e4c44552299103083e6e94e2ed3c5ba8fafc"
+        },
+        {
+          "name": "00-open-0600ms.png",
+          "file": "bui_writer/storyboard/00-open-0600ms.png",
           "width": 1440,
           "height": 900,
           "sha256": "3a03089e0a70e19865bef6860043e4c44552299103083e6e94e2ed3c5ba8fafc"
@@ -3641,7 +3655,7 @@
           "file": "bui_writer/storyboard/04-heading-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "cbb52d75db759816ae5efb3987497aaf2fb07758a41b1298f882ee05677731d5"
+          "sha256": "be26d83b855396e9993205c29c31ed825dde42c9e01e7a8b08efd8e6bfd01384"
         },
         {
           "name": "04-heading-0300ms.png",
@@ -3655,21 +3669,35 @@
           "file": "bui_writer/storyboard/05-undo-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "bee25448179e76dc167f2c5ec5fe4dbb8480eddf5a2434428440def42412871b"
+          "sha256": "14f97d36863f1b73c465f182326a4e87c05b62dd82dda6837f279b7c397ff7f0"
+        },
+        {
+          "name": "05-undo-0200ms.png",
+          "file": "bui_writer/storyboard/05-undo-0200ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "7c028371d3404a83982430f16f9435d529cba54a7c178192be10bc3f107fd385"
         },
         {
           "name": "06-drag-select-0000ms.png",
           "file": "bui_writer/storyboard/06-drag-select-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "091b10d30e8bbaf514de66b19b4b213c7ebbba2eed041e955f361f4b93c05914"
+          "sha256": "4d937bfa868028c674c5cff3f671c247a9182516f64066cf6a4dbfc751e52a30"
+        },
+        {
+          "name": "06-drag-select-0200ms.png",
+          "file": "bui_writer/storyboard/06-drag-select-0200ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "dd922793981a02372b40ded3857b595d66f94df1012e52773c208a6afe9c6c5c"
         },
         {
           "name": "07-table-0000ms.png",
           "file": "bui_writer/storyboard/07-table-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "77bfc86115e46d0d47a291c86f392dc597cf2048cf006985ba415a3a5960d8ae"
+          "sha256": "0f018a6f3524659e914b9f046c7b7cdd55080fd6d4933351f29fba18b5192c94"
         },
         {
           "name": "07-table-0300ms.png",
@@ -3683,147 +3711,189 @@
           "file": "bui_writer/storyboard/08-layout-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "9314ff1c2d926e0d1acb460098d3e559faaad84948973a02843a00f34105f4ed"
+          "sha256": "f5c7ad0c5784faa1b324c1534d86c2e719a540e1612f72683f279e2310c81c52"
         },
         {
           "name": "08-layout-0200ms.png",
           "file": "bui_writer/storyboard/08-layout-0200ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "90801f3153175be15e2aae90c92b340bfd027c77021b18649e85f430d4c99e76"
+          "sha256": "f05621fa3c53a3f8cfec6ecb9d73034f3ea3d80a0874e7fa65b3e773dcabe252"
         },
         {
           "name": "09-spelling-0000ms.png",
           "file": "bui_writer/storyboard/09-spelling-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "77c791618fd08af8f59b8c13ef1ae22079474a47158ff2882ed3636754433e66"
+          "sha256": "c12fe6169b275190717c868d68a79a9de65f14e616eb091f82668b115a3daa14"
         },
         {
           "name": "09-spelling-0300ms.png",
           "file": "bui_writer/storyboard/09-spelling-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "dabad4a2480a042e30ea277669485aebe02f60aecaa41a9da3ad32a93b1b9d6c"
+          "sha256": "b4c4febbe259d095f20adf69f17a4deb2d0a49a30aa6fb8705ef8769f7fbc1bb"
         },
         {
           "name": "09b-find-open-0000ms.png",
           "file": "bui_writer/storyboard/09b-find-open-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "1fe844726f6de6110620c03e987433c2ef94d76a97ff76fe2018f84baee8d87f"
+          "sha256": "728bc9e50d1f521e748b893dd1078d8dcc9d8fa3d6f0f1c97b80b4f4c807cf7f"
+        },
+        {
+          "name": "09b-find-open-0100ms.png",
+          "file": "bui_writer/storyboard/09b-find-open-0100ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "728bc9e50d1f521e748b893dd1078d8dcc9d8fa3d6f0f1c97b80b4f4c807cf7f"
         },
         {
           "name": "09b-find-open-0400ms.png",
           "file": "bui_writer/storyboard/09b-find-open-0400ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "1fe844726f6de6110620c03e987433c2ef94d76a97ff76fe2018f84baee8d87f"
+          "sha256": "728bc9e50d1f521e748b893dd1078d8dcc9d8fa3d6f0f1c97b80b4f4c807cf7f"
         },
         {
           "name": "10-find-0000ms.png",
           "file": "bui_writer/storyboard/10-find-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "2bcdb85aac96f46a036c77630a2de1e8893ce8d408196ede8f3ab12e714b616f"
+          "sha256": "8507a74139527d1820db4b2d8c3516649b41b763e46970e6a935b733eec349a1"
         },
         {
           "name": "10-find-0300ms.png",
           "file": "bui_writer/storyboard/10-find-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "596d3b179467b865fc5eb36b75ecd6c008ecfaa964357bdc3dda831e8b4a9476"
+          "sha256": "39ef3a3b4abb0123d7b40d289bceda64de4d0f0c2f442c486cddc60b632fd202"
+        },
+        {
+          "name": "11-next-0000ms.png",
+          "file": "bui_writer/storyboard/11-next-0000ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "0b6ae6e10c23011b7a099258b7f9611d7437e857e8b175985ceecc5188be086a"
         },
         {
           "name": "11-next-0300ms.png",
           "file": "bui_writer/storyboard/11-next-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "4f548d6efb615c87282530d51033c30d2ed1bb46a2d405ebe8301243ba403189"
+          "sha256": "b6c55b260c313a7bf0ca315ad53d30f20d8944a69029d13fa932c9a4dc6108f6"
         },
         {
           "name": "12-replaced-0000ms.png",
           "file": "bui_writer/storyboard/12-replaced-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "bce1c2166ef1b21e0484a4059b44bfa95629f192d3e620a1e385dedf80501d51"
+          "sha256": "fa0c9fb152459b0b329ab7604df6961f87b886d7f5462a47f7e62846cac4caa4"
         },
         {
           "name": "12-replaced-0300ms.png",
           "file": "bui_writer/storyboard/12-replaced-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "bce1c2166ef1b21e0484a4059b44bfa95629f192d3e620a1e385dedf80501d51"
+          "sha256": "fa0c9fb152459b0b329ab7604df6961f87b886d7f5462a47f7e62846cac4caa4"
         },
         {
           "name": "12b-notes-open-0000ms.png",
           "file": "bui_writer/storyboard/12b-notes-open-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "d9a1a38ad32a798d2272fc59fedab69c0df392c28f5b6ff7afe5ed9cd7c8eec9"
+          "sha256": "d6d096c0fc035fd6785b9abe4995346c5bf322a8d9053d267a69d7346ef11dce"
+        },
+        {
+          "name": "12b-notes-open-0100ms.png",
+          "file": "bui_writer/storyboard/12b-notes-open-0100ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "d6d096c0fc035fd6785b9abe4995346c5bf322a8d9053d267a69d7346ef11dce"
         },
         {
           "name": "12b-notes-open-0400ms.png",
           "file": "bui_writer/storyboard/12b-notes-open-0400ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "d9a1a38ad32a798d2272fc59fedab69c0df392c28f5b6ff7afe5ed9cd7c8eec9"
+          "sha256": "d6d096c0fc035fd6785b9abe4995346c5bf322a8d9053d267a69d7346ef11dce"
+        },
+        {
+          "name": "13-comments-0000ms.png",
+          "file": "bui_writer/storyboard/13-comments-0000ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "72db179278c73dd9a1971c8c7444c58823d43fb3d5a1251debc918a1636e1206"
         },
         {
           "name": "13-comments-0300ms.png",
           "file": "bui_writer/storyboard/13-comments-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "1f09d817abd3de1449d4271e0afaf44d77b831c9f0331df9e1820f60be9d5b08"
+          "sha256": "72db179278c73dd9a1971c8c7444c58823d43fb3d5a1251debc918a1636e1206"
         },
         {
           "name": "14-fixed-0000ms.png",
           "file": "bui_writer/storyboard/14-fixed-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "5f7f97ace5b953f55e038d5f566b812e6468fd25f3331a5653966db1ba2a9b3b"
+          "sha256": "59164b11ebe19fe52a7c47a48945c83fe48ff564dc4784310c0c66f20639ebac"
         },
         {
           "name": "14-fixed-0300ms.png",
           "file": "bui_writer/storyboard/14-fixed-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "5f7f97ace5b953f55e038d5f566b812e6468fd25f3331a5653966db1ba2a9b3b"
+          "sha256": "59164b11ebe19fe52a7c47a48945c83fe48ff564dc4784310c0c66f20639ebac"
         },
         {
           "name": "15-zoom-0000ms.png",
           "file": "bui_writer/storyboard/15-zoom-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "3fb5e32a4c999190391eef056186593cd345991dff8690724770809c8bbf1717"
+          "sha256": "3df1e167d267f4c16637b0e1a3dfedb487a924e6ac2412c5e69d32c6b7cc8beb"
+        },
+        {
+          "name": "15-zoom-0300ms.png",
+          "file": "bui_writer/storyboard/15-zoom-0300ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "3df1e167d267f4c16637b0e1a3dfedb487a924e6ac2412c5e69d32c6b7cc8beb"
         },
         {
           "name": "15-zoom-0800ms.png",
           "file": "bui_writer/storyboard/15-zoom-0800ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "3fb5e32a4c999190391eef056186593cd345991dff8690724770809c8bbf1717"
+          "sha256": "3df1e167d267f4c16637b0e1a3dfedb487a924e6ac2412c5e69d32c6b7cc8beb"
+        },
+        {
+          "name": "16-jump-0000ms.png",
+          "file": "bui_writer/storyboard/16-jump-0000ms.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "31144d241a5edea803ed56c5496b6507255783b4438533f6de6daa830583e5c1"
         },
         {
           "name": "16-jump-0300ms.png",
           "file": "bui_writer/storyboard/16-jump-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "a40f9763f071c70234272e46ba7e8e8f795100a51c10a6f50441a61faa0a7175"
+          "sha256": "7b86207a679ca1bd5e7cccd2662e6ac25c0735f870accaf767aacb42889e5ad2"
         },
         {
           "name": "17-export-0000ms.png",
           "file": "bui_writer/storyboard/17-export-0000ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "930690949305e563211392a0e381c6e58dc812b4108b71c1ce52600a58b57b6a"
+          "sha256": "c3f84a35ecd9c673d769deb9c0eb236ddd69e5ee9f3b810cc7496cd12e6e52d7"
         },
         {
           "name": "17-export-0300ms.png",
           "file": "bui_writer/storyboard/17-export-0300ms.png",
           "width": 1440,
           "height": 900,
-          "sha256": "930690949305e563211392a0e381c6e58dc812b4108b71c1ce52600a58b57b6a"
+          "sha256": "c3f84a35ecd9c673d769deb9c0eb236ddd69e5ee9f3b810cc7496cd12e6e52d7"
         }
       ]
     },
@@ -4100,259 +4170,280 @@
           "file": "clock/storyboard/00-enter-0200ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "71ab81d7feb68138b45c748790a95e3e92c8a646b74fd403db4f41a0a26a9018"
+          "sha256": "c820481f644a2f4500a8004c44807d6c702df301272cc5c1773205c2e6105019"
         },
         {
           "name": "00-enter-0400ms.png",
           "file": "clock/storyboard/00-enter-0400ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "627abcc94e49c9de9dfea46e1f308f1dfe18e1f3a0092e6323f8d9a084eb069e"
+          "sha256": "2f415eb49d7193b61a4193114f413a79838918466046c1f4ccede4f80f0bf850"
         },
         {
           "name": "00-enter-0900ms.png",
           "file": "clock/storyboard/00-enter-0900ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "85f8ccc6f9d17f1d702bf669768fcf492869de75cd31d16e254e4af77bb63687"
+          "sha256": "eb27ddbea65c5b0a4cbbdf72f4f318dd0ccb42484195f3596765e5cb6d63ce27"
         },
         {
           "name": "01-toggle-0000ms.png",
           "file": "clock/storyboard/01-toggle-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "85f8ccc6f9d17f1d702bf669768fcf492869de75cd31d16e254e4af77bb63687"
+          "sha256": "eb27ddbea65c5b0a4cbbdf72f4f318dd0ccb42484195f3596765e5cb6d63ce27"
         },
         {
           "name": "01-toggle-0120ms.png",
           "file": "clock/storyboard/01-toggle-0120ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "e26736bf81d7015b447e1bde834728c6edc47d301a7bece10eab25f78751f006"
+          "sha256": "af769e5e58fd7f3ec9d00f3779014676080c2396f84c540baeb096c6cd705a24"
         },
         {
           "name": "01-toggle-0240ms.png",
           "file": "clock/storyboard/01-toggle-0240ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "aa5c8f6de1efc7e5ce17ec57abd83b41ef19003ee4e8dd6828994d42add2698d"
+          "sha256": "bf91a7c8e43f31791d5194ace36b6a03762f7661d7420e723e7324cd33005633"
         },
         {
           "name": "01-toggle-0500ms.png",
           "file": "clock/storyboard/01-toggle-0500ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "9bc7e5334630f4fbed8dea188b144e1cf41ea21ca610a7f2b148d073c2b495a1"
+          "sha256": "922989f7cc608778baadcb0406449c82aab23484e924f83c376333c016f954d9"
         },
         {
           "name": "02-stopwatch-0000ms.png",
           "file": "clock/storyboard/02-stopwatch-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "51783872e1902ab152b73e218209053b6581b9dd06324f6521fa499da52e9acf"
+          "sha256": "f9352597b94cd90189eeb5da34a9528ae42b86942a9f0f13abf39a5edd0280f5"
         },
         {
           "name": "02-stopwatch-1500ms.png",
           "file": "clock/storyboard/02-stopwatch-1500ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "f6774ec7307b1aab7fd90ec9213e883eb68c3d75c66df230942a6ec82f3679b5"
+          "sha256": "ed7a1c1a1c60404fccbb798f142efc9b353afba534412676777556d69d7015fd"
         },
         {
           "name": "02-stopwatch-3200ms.png",
           "file": "clock/storyboard/02-stopwatch-3200ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "8521259e6124416ccf315bba23e7d5449aa6d6381e77a6a6f37686c3d4907b55"
+          "sha256": "b499f649e6552ce5b2583f2cc0725d3984482485eebe37ac46267f2b2d69a462"
         },
         {
           "name": "03-lap-0000ms.png",
           "file": "clock/storyboard/03-lap-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "42e0546fdf985b3d06405f19682d22ed1474eaa824b832ee86f07d35f73039d9"
+          "sha256": "c3e47770519b319d1018fe9bc4c9757923bff89eff0c31d9e590ed31c47e3d76"
+        },
+        {
+          "name": "03-lap-0120ms.png",
+          "file": "clock/storyboard/03-lap-0120ms.png",
+          "width": 1240,
+          "height": 860,
+          "sha256": "bf94e50ce280eb8f22ec6071e7a6950a3b378d2065981bf170037f4c1348268a"
         },
         {
           "name": "03-lap-0400ms.png",
           "file": "clock/storyboard/03-lap-0400ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "3f6d3853aee44712e01abfd45e523ff75927db80efec43393c0724937b6d7f19"
+          "sha256": "983e458436cca416bd6ae1a7032eb24a85380bcd2cc9a3babccafac3034a8295"
+        },
+        {
+          "name": "03-lap-2000ms.png",
+          "file": "clock/storyboard/03-lap-2000ms.png",
+          "width": 1240,
+          "height": 860,
+          "sha256": "6a297d09c5defc81acc8e1dae95bc7c99aa93f3fcea5e24edb9400709a30f9b7"
+        },
+        {
+          "name": "04-lap2-0000ms.png",
+          "file": "clock/storyboard/04-lap2-0000ms.png",
+          "width": 1240,
+          "height": 860,
+          "sha256": "2abf50522c6380bc15fb8c1fe785f489253c0d623ca28a37b9043add8d76ba25"
         },
         {
           "name": "04-lap2-0400ms.png",
           "file": "clock/storyboard/04-lap2-0400ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "a6dd3cc501a581bc5fea1f5a27213e1fb6dc624957377964644b8c29e418ae35"
+          "sha256": "a6d2759aed2148aa6d5c4854e915b4d13f1a684d85159d579e95c6b08283f159"
         },
         {
           "name": "05-timer-tab-0000ms.png",
           "file": "clock/storyboard/05-timer-tab-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "7133f188587865a3183a3473314f5800935c878c832e8c69268e8783e0e9f1f1"
+          "sha256": "eaddfb8492f358482bf25ed75517e940916582273eaf2720c9c6ac52b3103de2"
         },
         {
           "name": "05-timer-tab-0150ms.png",
           "file": "clock/storyboard/05-timer-tab-0150ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "23c9ba1e95249938c81016d48762582be13b16cc250a62738af808be4c558689"
+          "sha256": "eb212a22631e296e2f6ee8ac3f224b3d71fd3952c94d8c48174c760d7b543275"
         },
         {
           "name": "05-timer-tab-0400ms.png",
           "file": "clock/storyboard/05-timer-tab-0400ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "4a8a4107e27d6ac6df3860051409be73fc9e67935fe20dcdecd2946789a717c9"
+          "sha256": "b56a7754addb1cc168e7381433337209c8ec4ebb680338fa12df358a1c6345d7"
         },
         {
           "name": "06-knob-drag-0000ms.png",
           "file": "clock/storyboard/06-knob-drag-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "b898488e0c699b8859908d7a149af0484624bb438c30b747f4a9a3a7754cd28b"
+          "sha256": "0199f3c01613bdb1744b4e38a9b3ecbb0da4f1409cec32f84003b6872dd32c7b"
         },
         {
           "name": "06-knob-drag-0300ms.png",
           "file": "clock/storyboard/06-knob-drag-0300ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "2c8aa1ed9e189133fd974df927ca4e2f7a2320c0d50b3a1a4f6663969186a668"
+          "sha256": "e5d39a62eee9d4832547e5eca679c28b22166a797c2fcbe36e1a7fd87cda850c"
         },
         {
           "name": "07-knob-wheel-0000ms.png",
           "file": "clock/storyboard/07-knob-wheel-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "66cbe4d228aa495449dc5db3b60503fa2a2d9c812834b48bd27ecb674cb41e93"
+          "sha256": "e4f63c82235b061ffecc9568438d641e44a282e078c6e9040a72a197caf65dc5"
         },
         {
           "name": "08-dark-0000ms.png",
           "file": "clock/storyboard/08-dark-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "66cbe4d228aa495449dc5db3b60503fa2a2d9c812834b48bd27ecb674cb41e93"
+          "sha256": "e27160c8bc87591d426d473c3cd69cd2325f4a0a928433c80cc4b2c3354f64c3"
         },
         {
           "name": "08-dark-0150ms.png",
           "file": "clock/storyboard/08-dark-0150ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "606b4cadc727b50ddfbf552ae1381baea638f2281872d4edcb144236a0ddf32e"
+          "sha256": "6375ff0ba52fdf123f0cec22b3d74d805fc0d24c143d67f3f15fefd9ec8b4fed"
         },
         {
           "name": "08-dark-0300ms.png",
           "file": "clock/storyboard/08-dark-0300ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "77ced1fb1a79e15a743f4fc1a22cdc5bfdbc7bd2b6c7bc91548450b2e79f79df"
+          "sha256": "458a24e356276e48bd55923a8b1fa0c797d775d1dfebf3988b5f800e59d6ed4b"
         },
         {
           "name": "08-dark-0600ms.png",
           "file": "clock/storyboard/08-dark-0600ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "e3b380524a3b02caa3620134422c459e04e59c89d76121acaf21891752135eed"
+          "sha256": "85ef721e740657a5938b8f3f3d0e414a69cef1398d1c5c44f480159a59364ec9"
         },
         {
           "name": "09-run-0000ms.png",
           "file": "clock/storyboard/09-run-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "909ee76373560a799c36ea1730d87e0e03af9ec802adab8b6759c84213a61f96"
+          "sha256": "4d54f1c07fd09649ff7f34fd43e7791904afbac18b2ddbe74945cdfe2ef00884"
         },
         {
           "name": "09-run-2000ms.png",
           "file": "clock/storyboard/09-run-2000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "06f18df0389f89244dafbc8e8826d401f485b5fb9cf949115b5aae0744dddcd9"
+          "sha256": "1634fc0d233121c05a855792cc66adbb4b0abd94c83821e2a99d8d6ab97bc0d9"
         },
         {
           "name": "10-ring-0000ms.png",
           "file": "clock/storyboard/10-ring-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "f60dfd2ffdec9a3e99ed1b00018aea013d53590d2679fcb4e4b31db3510dbff2"
+          "sha256": "201fe5a89b7b79e54c32ff03c56dfabbe22e5175f71748f6163dc9f97f161164"
         },
         {
           "name": "10-ring-30000ms.png",
           "file": "clock/storyboard/10-ring-30000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "cfc0bf845946452c6ccce31a22db68c5e45567375fa378a77d542e535b6dca93"
+          "sha256": "a6abd5f79c8d4681b0449b4fb8161dce64e1403961677c519b59c546983e4307"
         },
         {
           "name": "10-ring-60200ms.png",
           "file": "clock/storyboard/10-ring-60200ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "bce51567c57342ecf601eed3d50e9b52c3f8e64a2163c7ab3c86daf056daabe1"
+          "sha256": "55879d59fe59491f5726a967a5e639ff1830c5c4287a2e772b339a28bd4405e2"
         },
         {
           "name": "10-ring-60600ms.png",
           "file": "clock/storyboard/10-ring-60600ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "844460d4a8d6b15fe3337a1c401eafa5a1fbab9383d4cbfade1c4ef0be956d65"
+          "sha256": "0cbfb27e726088880cfd8c0c24ac2044a675b7379acd059bde81b3da40016232"
         },
         {
-          "name": "10-ring-64000ms.png",
-          "file": "clock/storyboard/10-ring-64000ms.png",
+          "name": "10-ring-61400ms.png",
+          "file": "clock/storyboard/10-ring-61400ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "5da7ff2160c4dd800bb5aba993ac59b1c43605541f9189c68ac6efd9d76ec0ab"
+          "sha256": "8ae337256a02acfd32691dfb4907519225b88761f1d1628f7656c513c28007cb"
         },
         {
           "name": "11-alarms-0000ms.png",
           "file": "clock/storyboard/11-alarms-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "75e6adf1b7158c69e48ccd73547316fb3bf2bbf8b6912a7e992659681398fd4b"
+          "sha256": "01ed3346b75281f4800b9806bfc0d2a34727a3348f97481dde242c8b614c3c79"
         },
         {
-          "name": "11-alarms-0900ms.png",
-          "file": "clock/storyboard/11-alarms-0900ms.png",
+          "name": "11-alarms-0400ms.png",
+          "file": "clock/storyboard/11-alarms-0400ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "089ed0be2579aec076f763f959f3cdec3ddaf26b8d90654447bf35e28c43182d"
+          "sha256": "0fde8aa9ffa702690f9bc31da9b9d466fbf4e61b2f93b28c3c58f1ed1404e2d3"
         },
         {
           "name": "12-toggle-dark-0000ms.png",
           "file": "clock/storyboard/12-toggle-dark-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "b71b9bc577713ab7f72464732e2420f9a10b480779c68dde90a23ec6b079be9d"
+          "sha256": "b11c524e9b52301b5173ebe0d6821ff5f475710288ced37cf23540eb5cdd1c0c"
         },
         {
           "name": "12-toggle-dark-0500ms.png",
           "file": "clock/storyboard/12-toggle-dark-0500ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "e14c963bd7615278168b9982bc39e4fa3b415253534a3ddeb9ca8e2421136bef"
+          "sha256": "23e07a3fc8abf1ec9c2ee964ceb2d26f4796560d1d1c1b6f5893ade435944f9e"
         },
         {
           "name": "13-light-0000ms.png",
           "file": "clock/storyboard/13-light-0000ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "777310a3e1049078ef54aa4e6ac2a298707e1dab3a2fa4671d6a8f21bbf62ab6"
+          "sha256": "9e3fcd4099b6d54aaf2947a7f7aa2d789969b063ba4df7244a1b014f14af1971"
         },
         {
           "name": "13-light-0250ms.png",
           "file": "clock/storyboard/13-light-0250ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "038ccc01e72284662b6a814cb262f519fabb59a1cebd146e2e5e883d0bcd0fa2"
+          "sha256": "14bb6dc4b8b44ce4da92f72ae44bf91200ae903ad496e50c0fabd530a8b39501"
         },
         {
           "name": "13-light-0700ms.png",
           "file": "clock/storyboard/13-light-0700ms.png",
           "width": 1240,
           "height": 860,
-          "sha256": "fb713c2d61f8f24ae6674329e153d2d068521b1ba7bba58dc8582f5d6a47eeaa"
+          "sha256": "0769ed9a508312f0dafb53dcae124a3b743cb390d30c2d3156e70b1697c63434"
         }
       ]
     },
@@ -4381,182 +4472,182 @@
           "file": "headphones/storyboard/00-enter-0300ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "ae0cbd25adda53308bda9ad8841aa9d4321ba6da962cd40293bdbc222c03a3e2"
+          "sha256": "906b9c013aa9ac3c925ef82fdaa1dc32fb0f08b9055644d61da22582f66a8f59"
         },
         {
           "name": "00-enter-0700ms.png",
           "file": "headphones/storyboard/00-enter-0700ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "adfc4aea0b670d7cca4e3ddceae5eb6e12045b9fa8c610c9fd737c2e8a6d202e"
+          "sha256": "5d9a6e3f582915b147debed58476ae90e27e0a928ef7bd7b9470e3ba5d3f8e9f"
         },
         {
           "name": "00-enter-1600ms.png",
           "file": "headphones/storyboard/00-enter-1600ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "a84add94e3d49546a20477a6bfc41c92c48cddd594c9e7a98ab0003f3839b5ea"
+          "sha256": "e31e1577cd04c519591e653a94f11f40c39aa06a533378ec87e3a82861f18bbb"
         },
         {
           "name": "01-left-up-0000ms.png",
           "file": "headphones/storyboard/01-left-up-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "1bb39361ad9ffe8881166880479b71e4c981264c2a8829470f09136681ccfcf8"
+          "sha256": "e50fbc760d996bf501d74246c2b8c949b97221aff7839f2d0de87b9150bf0197"
         },
         {
           "name": "02-linked-down-0000ms.png",
           "file": "headphones/storyboard/02-linked-down-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "b3bc61c7194c61b9b1197ee5fde0d2e1af9249d034aaccb2e51d0b59013710c0"
+          "sha256": "fe790beef1dbb634290c7ee33fe902bd39bd660a9744ae4b28567d4f91bcd2dd"
         },
         {
           "name": "03-wheel-0000ms.png",
           "file": "headphones/storyboard/03-wheel-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "820c57f50a92251eef52eba771ee00845472850eda49db48e262157ad1f2e398"
+          "sha256": "008659ec73aea8285016c38c21f9533994020fd860c96b451e476a3885030633"
         },
         {
           "name": "04-gain-0000ms.png",
           "file": "headphones/storyboard/04-gain-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "9711c83af863306578539999cce66b40a90f9181ea4faa8436bbd4a789f2418f"
+          "sha256": "139b12cef3de5f304cf247d8093677a29b0d8b4c08c8ca46d4058d98c733187b"
         },
         {
           "name": "05-ambient-0000ms.png",
           "file": "headphones/storyboard/05-ambient-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "71ffc2674881f4df543ae2982049f92c017fd356f1e100fc2258d522fd158111"
+          "sha256": "f2328532c7bbed7c73115f52713bf5f3c612c956ca0543724365e3f5fe6eb804"
         },
         {
           "name": "05-ambient-0120ms.png",
           "file": "headphones/storyboard/05-ambient-0120ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "c2793113bdb1299867ab315dab500151f6b3404bbd92f7566b36d700cb9d4c8d"
+          "sha256": "2db0c799bf163b8a928eff16b8331793b295f115c453d96f00f9707290ec5eb0"
         },
         {
           "name": "05-ambient-0400ms.png",
           "file": "headphones/storyboard/05-ambient-0400ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "9ef3484820cc05545aaab7718993b1d7688ca7a6f8a07cfdf51f0d31b65f2c81"
+          "sha256": "6d14b6a6f370a2e67af7d0c8031abe6739fd087880b72519a63267e3703a4373"
         },
         {
           "name": "06-preset-0000ms.png",
           "file": "headphones/storyboard/06-preset-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "0b8ad8d3587fc8e38b2a6529a8ba158aec2b8b4fe180ef8f3c8d46d9bde88d6a"
+          "sha256": "2b9c31873a42f2222f0dd2390229730a4f328bc32b6a5f9fdd2e062464b790ae"
         },
         {
           "name": "06-preset-0150ms.png",
           "file": "headphones/storyboard/06-preset-0150ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "a52e06710e19268a180714f129d7124bd3b744421c998efdd6613aa81577021e"
+          "sha256": "c5619a8a99ea855f7efdb9354d6f33f612917e9e095705668616353711f1b039"
         },
         {
           "name": "06-preset-0350ms.png",
           "file": "headphones/storyboard/06-preset-0350ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "7ef9d272d775e3c3d55f88bcc7c72909488bc0dbe96c8dba5415020a5b29f5e6"
+          "sha256": "b4ad08d7763c6c720d1c5a0dac03b4661955d0764faa2c0b240720be0e22adf4"
         },
         {
           "name": "06-preset-0800ms.png",
           "file": "headphones/storyboard/06-preset-0800ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "7ac3b48418744d4256270e3e68bfc76703dd8d279f082ab48070b3b0c6435763"
+          "sha256": "80afac9bcda8cf1cb8caf8d22d8595e48888ed17a87e0f3e5185d0ee5c87b26c"
         },
         {
           "name": "07-sync-0000ms.png",
           "file": "headphones/storyboard/07-sync-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "7ac3b48418744d4256270e3e68bfc76703dd8d279f082ab48070b3b0c6435763"
+          "sha256": "8da8ff4a5e3c8f180375278208fa8b3307fd38ee5a9c0ab59b2f18bec520d90b"
         },
         {
           "name": "07-sync-0800ms.png",
           "file": "headphones/storyboard/07-sync-0800ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "782f6ef768aa8d476c5dac1947d5136c83cfa676a42fbeaeab027de2ea4a2c5a"
+          "sha256": "4bff2eb7d0ebab0ddc5c7b43a9a305ecc425b41919e19ca9867d45fa928f9dce"
         },
         {
           "name": "08-seam-0000ms.png",
           "file": "headphones/storyboard/08-seam-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "e00e61ca9a203ce3c29eae241449eadff118bc9527246f9dd5e01cf33fba927a"
+          "sha256": "5aa31b62f726806fefc483300f3ee344d5c650e6fbecc2b7596902d3ef03e0bb"
         },
         {
           "name": "09-hpass-0000ms.png",
           "file": "headphones/storyboard/09-hpass-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "68fff9fda0257dfb4c7a8f516b3e90b9f53b0cf54d7c2fcd69adfdf195394ea3"
+          "sha256": "9dbacd9307ff3eaaedd06575169d4b0f8063f40d97d47d177f2e597334af0989"
         },
         {
           "name": "10-off-0000ms.png",
           "file": "headphones/storyboard/10-off-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "6819a3a7fc4730da3e57c91430a7aa3670912185959cdfc3cf99b52c67da5cf5"
+          "sha256": "384f671249dfde6b95c06482ecfaeb92a194a47597cdac58b5782a2c3360685b"
         },
         {
           "name": "10-off-0450ms.png",
           "file": "headphones/storyboard/10-off-0450ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "b83279560bc068e25b9e4523c1ceae69eb733ad526b3de88873313df3af5d0af"
+          "sha256": "7e8e6235c4600b1d29efc8c50f2d1f1f1e4205e775f7cfbedc19c936d4ba0243"
         },
         {
           "name": "11-on-0000ms.png",
           "file": "headphones/storyboard/11-on-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "fdd60c3a15b39bb643fd23f114180d3e1086c54975b84b553da0487d038b56b5"
+          "sha256": "81761f786ca738bfdd720cdb16ab1ab6c41fec458692e4628ac44f4c3abdfa25"
         },
         {
           "name": "11-on-0300ms.png",
           "file": "headphones/storyboard/11-on-0300ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "63f59e6d6f421555bb3c2dd795e43613716fc8769e8490b0d4d2f09ef84c3edb"
+          "sha256": "6f8713ad36317621a81b3847c8ff2e6e58e0e765d4b53aaab8b33505abf4d8cb"
         },
         {
           "name": "11-on-1100ms.png",
           "file": "headphones/storyboard/11-on-1100ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "78a0ac99ba2e53f66ac8c6e148d622b05fd0439cc18dd554bb256168a1e150f5"
+          "sha256": "3d12cf018aff06d9e8211702c9c8eb0dd165ec0e4554b060c482e9c5153c186f"
         },
         {
           "name": "12-prev-0000ms.png",
           "file": "headphones/storyboard/12-prev-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "d5b56e55e2ce432d5a0ae325f686aec8f8bf7c813510e14ba6c599c598668e28"
+          "sha256": "af60adc507189a3fd2784527222f3b57b4312313270e0fbda6f93470d2efbda8"
         },
         {
           "name": "12-prev-0200ms.png",
           "file": "headphones/storyboard/12-prev-0200ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "c00d756359af3d36f42f29dd96b1eebddce43b2d94eb0bacdc1d90e120b377b6"
+          "sha256": "7858d4cf289b9222f05d4bcc9e0eb20c71012abcaf0dc891d728bc467d7f815d"
         },
         {
           "name": "12-prev-0800ms.png",
           "file": "headphones/storyboard/12-prev-0800ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "60ba7f4148dfdd051ef13b9b5b689f083650f4cb24a935f1c78cedcb56e5c2a4"
+          "sha256": "f6bdb0cad05318d3cb99575fcf2524bf502cdf4077a95962343d6e46fb861f1c"
         }
       ]
     },
@@ -4648,7 +4739,7 @@
           "file": "dream/storyboard/03-kept-0150ms.png",
           "width": 1280,
           "height": 720,
-          "sha256": "d89f5ee3820f950382b2e509efab343db9ad86e248ba14301f07c28ad14e2b73"
+          "sha256": "89f99aa9e3aeabfc1abfb43a7e00e6863df84ceadb0ecca49f709e3045d62d78"
         },
         {
           "name": "03-kept-0400ms.png",
@@ -4732,7 +4823,7 @@
           "file": "dream/storyboard/07-door-0000ms.png",
           "width": 1280,
           "height": 720,
-          "sha256": "09c246326ba086784e92ceab8a72d68fbb2b90f62156e47e82948e315c0e6ba2"
+          "sha256": "e98dc312f6bb7087572ab612cf22f02c6b54459205b6b26e30b23e70a42e68f6"
         },
         {
           "name": "07-door-0200ms.png",
@@ -4788,7 +4879,7 @@
           "file": "dream/storyboard/09-fold-0000ms.png",
           "width": 1280,
           "height": 720,
-          "sha256": "9d8a958d18a50631a3029dc394baf0cd2ceb41126566756807f79001c0503381"
+          "sha256": "885a714fa9895d0e5d756c8f10c9f06a5ea333e86c2b7a2c82975355eda04bca"
         },
         {
           "name": "09-fold-0200ms.png",
@@ -4901,7 +4992,7 @@
           "file": "tasks/storyboard/02-daily-1300ms.png",
           "width": 1120,
           "height": 680,
-          "sha256": "df5888b26a93938a3a57b42a25c1b1371811796df3ab7b59926f5e10b7714563"
+          "sha256": "1f1361d40819ac4df1a4e93c34603d7d46ec5ee11e9c38a314c3b0cd416b27c3"
         },
         {
           "name": "03-undo-0000ms.png",
@@ -4971,7 +5062,7 @@
           "file": "tasks/storyboard/06-fold-0120ms.png",
           "width": 1120,
           "height": 680,
-          "sha256": "bc021afe52a772fb7edb72a8db752fd0ad4c87623fad2591e623d7e1e70f6145"
+          "sha256": "a2e2708ce0470e7ddbe2536246165099b0adc2bedac97c5ba2aa542d46b2d11c"
         },
         {
           "name": "06-fold-0400ms.png",
@@ -4985,7 +5076,7 @@
           "file": "tasks/storyboard/06-unfold-0120ms.png",
           "width": 1120,
           "height": 680,
-          "sha256": "f5f9f8025360fea9a792db7eda2af82c65e105efe471fe3f959329cc050a0bcd"
+          "sha256": "ddf16585384fa9e8dba02ee5e1c311e27ce7adf9a5ddf64f764ac166565b4ceb"
         },
         {
           "name": "07-calendar-0400ms.png",
@@ -5027,7 +5118,7 @@
           "file": "tasks/storyboard/09-close-0120ms.png",
           "width": 1120,
           "height": 680,
-          "sha256": "8d5def6afab4a5bd9f75fd9684e89249024eac971a18d5b7c2b1ea93f7cf8c5f"
+          "sha256": "146b0a3bcb4482f6bddd9d37aa9fd687826658c0fa524054db7f68321b78acc5"
         },
         {
           "name": "09-close-0400ms.png",
@@ -5041,7 +5132,7 @@
           "file": "tasks/storyboard/10-sidebar-0150ms.png",
           "width": 1120,
           "height": 680,
-          "sha256": "a59ebedb2d6b22f63544071f9313b80adc37868823492093e23309d22a77418f"
+          "sha256": "11e47999b8f012425ded549039887f919c5d892c82d769af3486b83e9f68fa03"
         },
         {
           "name": "10-sidebar-0450ms.png",
@@ -5055,7 +5146,7 @@
           "file": "tasks/storyboard/11-compose-0150ms.png",
           "width": 1120,
           "height": 680,
-          "sha256": "3b8ee95e6dba61c3b542483f71796156f97928fea9d9c390e9973e64a8839eb9"
+          "sha256": "6f8fcfc3b61f8ccff2359fb469c8c13982b68ec1086e2ea39caf8b5423e9c5cc"
         },
         {
           "name": "11-compose-0500ms.png",
@@ -5168,7 +5259,7 @@
           "file": "hud/storyboard/03-hover-slot-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "d8c7f7dff872a931f0960ee790d5e297f5f8d21424558496bd4ae6a53fbf1b60"
+          "sha256": "a9f9ba110c9ed24b7e47f10fc252bf71819d4d28337183bc1c130060a6ddd8bc"
         },
         {
           "name": "03-hover-slot-0200ms.png",
@@ -5182,7 +5273,7 @@
           "file": "hud/storyboard/04-click-terminal-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "25f73996eda75d7b8c5af1ea1d4e204d4fc8010cabcee7c356c98e26306c4911"
+          "sha256": "33eaa58ca7df69e00811de30c725dd47a5d5abaffbfb4aac52315b0b281a5d99"
         },
         {
           "name": "04-click-terminal-0120ms.png",
@@ -5224,7 +5315,7 @@
           "file": "hud/storyboard/06-down-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "eb236273cd9f44b378ee015e649779963aaa5fbcdf4fc212db8e540163bc747c"
+          "sha256": "ac6176dafcf772642ce546d42f1a52091a119c1de8e01df16d0840707640b71c"
         },
         {
           "name": "06-down-0150ms.png",
@@ -5259,7 +5350,7 @@
           "file": "hud/storyboard/08-goal-0000ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "88877ffcfdaa6c71d31cea0b2bb0c67e4b46989a1ac305721759a6f2e5f68f93"
+          "sha256": "f0bf5614b043fd06b0c2540436c67e70c618b3cae4d352b8ff18ad71c660284b"
         },
         {
           "name": "08-goal-0200ms.png",
@@ -5308,7 +5399,7 @@
           "file": "hud/storyboard/10-escape-0100ms.png",
           "width": 1600,
           "height": 900,
-          "sha256": "64fcd66e6f4166d6266010457c693b65557c659460fc2e9c2a87c88b589c2ec1"
+          "sha256": "e21f434b41d4b61142ec1b42f102e58a46464c72a01d8355e663af08799ad9a0"
         },
         {
           "name": "10-escape-0400ms.png",
@@ -5351,98 +5442,98 @@
           "file": "aero/storyboard/00-enter-0300ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "0c5bd352900906971ea753ef18460f88422184230bc9b85640f012e88290af20"
+          "sha256": "a084012670bc0d369445639ad753eef1cd212e4c6e5578af847ec549bc289071"
         },
         {
           "name": "00-enter-1000ms.png",
           "file": "aero/storyboard/00-enter-1000ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "a8af9719e95f333039f4313545f31006a344bfa6608e35e56182fabe722ae03f"
+          "sha256": "f22af3952ef469c394422570cfe1ad3afac09fa8eabc469036ef8633a25c05a8"
         },
         {
           "name": "01-hover-0200ms.png",
           "file": "aero/storyboard/01-hover-0200ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "95f8dbaa2c79a49ce576842f89a6e3a7b73998de0a7622fffe7e5e3571f930a8"
+          "sha256": "69d1af7068df150656c096019854ad3452d83b8f5a17a7c89c19d90189c341b1"
         },
         {
           "name": "02-click-plays-0000ms.png",
           "file": "aero/storyboard/02-click-plays-0000ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "057c35fec2685ca6de1e817fa26e898c6d07c0b36b2accd1b5f8d56a3d853611"
+          "sha256": "617eeabfe06731f22628dc6fe526c08d08ddc67b7d0e74fc051070e088f9c9ef"
         },
         {
           "name": "02-click-plays-0300ms.png",
           "file": "aero/storyboard/02-click-plays-0300ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "4876ee4da870b7e0f5bc988b0d383e8ecb59b468b03325b27b32c1bb625eeb30"
+          "sha256": "ca8849c92425022ef871112ed37d51dc1654cd8f6055b6691e086e6a7cd7e0ba"
         },
         {
           "name": "03-pause-0300ms.png",
           "file": "aero/storyboard/03-pause-0300ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "f94f46be07e0d9e32a592959d7ea088dd99b0c653485f84a2a9bed2ef1b184f6"
+          "sha256": "0eece503c9852f122937001102e185b609893f21f71440149dcec7dd4ff946bb"
         },
         {
           "name": "04-play-0300ms.png",
           "file": "aero/storyboard/04-play-0300ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "75712a8100877a08140abf45bd3963428739232e7b0fa4ed8e63d0c28dc1df25"
+          "sha256": "98dd38248bd3f06da053708efe97a5e3621ccb33521f0d0cb529690006996715"
         },
         {
           "name": "05-scrub-0000ms.png",
           "file": "aero/storyboard/05-scrub-0000ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "77f496498ca1a7a1eda94c78fb93565ea6547d05b4005a045505cca0f4233954"
+          "sha256": "9a7ce0c1947178dc45c244b6bdecb06cabed074b8407f2e737815f32aea6c927"
         },
         {
           "name": "06-volume-0000ms.png",
           "file": "aero/storyboard/06-volume-0000ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "b406787782ba9674351f2e96b32380fe2e820ea4c148daa0eaf3332adff6d414"
+          "sha256": "8533a45d229705262be2a5bed3efb0dc0e8f1ec33db834e5625d877957a32d07"
         },
         {
           "name": "07-like-0000ms.png",
           "file": "aero/storyboard/07-like-0000ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "e032d2688538c70824a7cdd6c1a1d9394762da3bc0ea9cee521b2aaabb8a08a3"
+          "sha256": "06440c8bf4e012077d0cf12de7c451466e77b0d43f0d12ec51b98f6193ab972f"
         },
         {
           "name": "07-like-0100ms.png",
           "file": "aero/storyboard/07-like-0100ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "8cb3cbe3e3a40a7ce0af690f11f4552584474e18cf6ea69df11d96183554725c"
+          "sha256": "02f653f6d5348551b53e5c2b53d7120e78be86928028ef6b09a5a4b33af1abae"
         },
         {
           "name": "07-like-0300ms.png",
           "file": "aero/storyboard/07-like-0300ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "b53484fa6a2807e6d0a69dc8d0ca10e2096296505aa9646ed94e68a4243790b8"
+          "sha256": "0c8582e9927b4a0a4d23db20480caadea73aa6bdccc7f37ef8c2a2ce638e73fc"
         },
         {
           "name": "08-next-0000ms.png",
           "file": "aero/storyboard/08-next-0000ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "bb06c83b85cdc311cefc3f1a65ac9735ef6ad3023ea105fb06fe21490de86255"
+          "sha256": "737b3c32fdb29007fde82f88af02eef3b67c4acdba93250f454e92f58c2c82ee"
         },
         {
           "name": "09-keys-0300ms.png",
           "file": "aero/storyboard/09-keys-0300ms.png",
           "width": 1200,
           "height": 776,
-          "sha256": "2645fe2ec6d5fe731c97135ef5ffd041d259660899e18aee1b573d90d12891b0"
+          "sha256": "58466ee9e4800d2d2b8a74df0ec4e61c2aaae8c70b570a4ab5f0c0ed1230ac54"
         }
       ]
     },
@@ -5492,7 +5583,7 @@
           "file": "amp/storyboard/01-play-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "2d3cb16a5a791b96a1a79c30a70fbd0707d41d01f3cfaae196ae46c82827de21"
+          "sha256": "500202c0d1ffb5b5d945e41b7097d4c712a0066bebff2b2f157669484ba88d61"
         },
         {
           "name": "01-play-0500ms.png",
@@ -5513,7 +5604,7 @@
           "file": "amp/storyboard/02-preset-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "68f65e79deab5ebd8227eec6596972391221dfc76413f0cb23bba73a2c8e8882"
+          "sha256": "a31f5e48adbb58e927bb98e4efa76dac84174c38aa4300687320967a6d087540"
         },
         {
           "name": "02-preset-0120ms.png",
@@ -5541,7 +5632,7 @@
           "file": "amp/storyboard/03-band-drag-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "25d2d1a7e4789697e9da7ed963f323fe7d895ffe21dc041a4e97f21bef4d501b"
+          "sha256": "4091d3b0c1f262445f659271175223157943117083ebe4b9ef66d201034ac18a"
         },
         {
           "name": "03-band-drag-0400ms.png",
@@ -5569,7 +5660,7 @@
           "file": "amp/storyboard/05-seek-remaining-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "b90c1f5d06db28cfe1128e5e90ebc370a65dae345f8c2656bf7e20454e536630"
+          "sha256": "087d436c33369ffd3213cbdeba2cb2afd1a425216104b56f166126ff8dd4ba89"
         },
         {
           "name": "05-seek-remaining-0300ms.png",
@@ -5583,14 +5674,14 @@
           "file": "amp/storyboard/06-volume-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "c3080d34ed8f23780c51794a346da25af77efe1f17a88be75c86adfe335bd1bc"
+          "sha256": "1fe3f15f960de12939226ad7cb7fca7c57971d670f04d0813243a6e51f255a84"
         },
         {
           "name": "07-dblclick-row-0000ms.png",
           "file": "amp/storyboard/07-dblclick-row-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "20cde04f4a43d41f6e6c0d57362b65a4048fa755d80266449bf8630b72a3b720"
+          "sha256": "a8358698eedda31c4d4de759068d0f57a02d0795aa067374ffd6220714143a9f"
         },
         {
           "name": "07-dblclick-row-0400ms.png",
@@ -5604,14 +5695,14 @@
           "file": "amp/storyboard/08-add-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "d6093074a1f57a6fc870e3afe47fb97404f7683bb738019d64781bbea852ab20"
+          "sha256": "c523c7a1c4e4a67af3283fccd7e394c6926d384ced00ad934b1ba53041f9a9be"
         },
         {
           "name": "08-add-0100ms.png",
           "file": "amp/storyboard/08-add-0100ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "b3d8261d0cc7853be8cbe645ad6dca2819e06e3b2810d232f8fae311e3a5c557"
+          "sha256": "76059b9e8e09dc492161832a19657504f11b5902545089509268f91fbe479c19"
         },
         {
           "name": "08-add-0400ms.png",
@@ -5625,21 +5716,21 @@
           "file": "amp/storyboard/09-sort-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "a9e89c6f16a6beafea1b94e84678adb6c5910ecacb34b42388fe6d3c4bc31670"
+          "sha256": "8ce8a3e4591991962582fec09cfa90bb6bc315ea6507c8d5b97d184d5a73b28a"
         },
         {
           "name": "10-fold-eq-0000ms.png",
           "file": "amp/storyboard/10-fold-eq-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "a9e89c6f16a6beafea1b94e84678adb6c5910ecacb34b42388fe6d3c4bc31670"
+          "sha256": "4ccbb0c5404d480e7afb223f8aa3b1b4805fcfaee9507be77d5a2e0c9b866d19"
         },
         {
           "name": "10-fold-eq-0100ms.png",
           "file": "amp/storyboard/10-fold-eq-0100ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "7fa20b9e964e530a39488753c5bdd9d0428fb9312b45d471f92bedf59e309b71"
+          "sha256": "d12eae0a15803d60da78f4a877883418fe978c03a859356d8632f77c5a17cd9b"
         },
         {
           "name": "10-fold-eq-0300ms.png",
@@ -5653,7 +5744,7 @@
           "file": "amp/storyboard/11-unfold-eq-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "bb7d323cdfdfb60dfd3bf0777fee8afef0973fb0aa8d6979b343d64bd26bac5b"
+          "sha256": "dff65d39ab1d79c189e1bb1d55f8a1b74d6d0314cd01aaf1046230959ada168f"
         },
         {
           "name": "11-unfold-eq-0300ms.png",
@@ -5667,7 +5758,7 @@
           "file": "amp/storyboard/12-pause-0000ms.png",
           "width": 560,
           "height": 700,
-          "sha256": "50cc2fbce9229b6e2b67aa99e9b593854c42c16763d37a134fdb84788263f049"
+          "sha256": "380a55cbefdf9df94be432ae82017c1359cde48b2fc5b9b9b89560327af98e17"
         },
         {
           "name": "12-pause-0300ms.png",
@@ -5816,5 +5907,5 @@
   ],
   "baseline": "self-approved",
   "note": "Static baseline frames captured from this repository's own renderer (zero Rust); see goldens/README.md.",
-  "captured_at": "2026-12-23"
+  "captured_at": "2026-12-25"
 }

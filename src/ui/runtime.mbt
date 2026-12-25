@@ -1608,6 +1608,191 @@ fn draw_cached_box_shadow(
 }
 
 ///|
+let g_inset_shadow_cache : Ref[Map[String, CachedShadow]] = Ref(Map([]))
+
+///|
+let g_inset_shadow_cache_bytes : Ref[Int32] = Ref(0)
+
+///|
+/// Renders CSS `inset` box-shadows above the element background and below
+/// borders/content, matching upstream `blenderui` `paint_box`'s multi-ring
+/// model: each shadow paints `steps = clamp(ceil(blur/2), 1, 8)` rounded
+/// outline rings of width `ring` via `widget_base` (the same C primitive
+/// upstream's `p.quad` emits as `BK_ITEM_ROUNDRECT`), clipped to the padding
+/// box. The composited layer is cached by geometry and shadow style and
+/// blitted with `alpha=op` so opacity animations reuse the cache.
+fn draw_cached_inset_shadows(
+  raster : @kit.Raster,
+  n : RNode,
+  nx : Double,
+  ny : Double,
+  cs : @style.ComputedStyle,
+  op : Double,
+) -> Unit {
+  let mut has_inset = false
+  for sh in cs.shadow {
+    if sh.inset && sh.color.a > 0.0 {
+      has_inset = true
+      break
+    }
+  }
+  if !has_inset || op <= 0.0 {
+    return
+  }
+  let bt = dim_px(cs.border.width.top, n.h)
+  let br = dim_px(cs.border.width.right, n.w)
+  let bb = dim_px(cs.border.width.bottom, n.h)
+  let bl = dim_px(cs.border.width.left, n.w)
+  let px0 = nx + bl
+  let py0 = ny + bt
+  let pw = fx_max2(n.w - bl - br, 0.0)
+  let ph = fx_max2(n.h - bt - bb, 0.0)
+  if pw <= 0.0 || ph <= 0.0 {
+    return
+  }
+  let corners = cs.corners4()
+  let base_r = match cs.corners {
+    None => cs.border.radius
+    Some(_) => corners.max()
+  }
+  let pad_r = fx_max2(base_r - fx_max2(bt, bl), 0.0)
+  let ox0 = fx_floor_int(px0)
+  let oy0 = fx_floor_int(py0)
+  let iw = fx_ceil_int(px0 + pw) - ox0
+  let ih = fx_ceil_int(py0 + ph) - oy0
+  if iw <= 0 || ih <= 0 || iw > 8192 || ih > 8192 {
+    return
+  }
+  let area = iw.to_int64() * ih.to_int64()
+  if area <= 0L || area > 33554432L {
+    return
+  }
+
+  let key_sb = StringBuilder()
+  key_sb.write_string("inset|")
+  key_sb.write_string(iw.to_string() + "," + ih.to_string())
+  key_sb.write_string("," + ((px0 - ox0.to_double()) * 1000.0).to_int().to_string())
+  key_sb.write_string("," + ((py0 - oy0.to_double()) * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (pw * 1000.0).to_int().to_string() + "," + (ph * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (corners.top_left * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (corners.top_right * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (corners.bottom_right * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (corners.bottom_left * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (bt * 1000.0).to_int().to_string() + "," + (br * 1000.0).to_int().to_string())
+  key_sb.write_string("," + (bb * 1000.0).to_int().to_string() + "," + (bl * 1000.0).to_int().to_string())
+  for sh in cs.shadow {
+    if sh.inset {
+      key_sb.write_string(";" + (sh.x * 1000.0).to_int().to_string())
+      key_sb.write_string("," + (sh.y * 1000.0).to_int().to_string())
+      key_sb.write_string("," + (sh.blur * 1000.0).to_int().to_string())
+      key_sb.write_string("," + (sh.spread * 1000.0).to_int().to_string())
+      key_sb.write_string("," + sh.color.r.to_string() + "," + sh.color.g.to_string() + "," + sh.color.b.to_string())
+      key_sb.write_string("," + (sh.color.a * 10000.0).to_int().to_string())
+    }
+  }
+  let key = key_sb.to_string()
+  match g_inset_shadow_cache.val.get(key) {
+    Some(c) =>
+      raster.image(nx + c.dx, ny + c.dy, c.w.to_double(), c.h.to_double(), c.px, c.w, c.h, alpha=op)
+    None => {
+      let off = match @kit.Raster::new(iw, ih) {
+        Some(r) => r
+        None => return
+      }
+      off.set_alpha(true)
+      off.clear(0, 0, iw, ih)
+      off.set_clip(0, 0, iw, ih)
+      let ox_d = ox0.to_double()
+      let oy_d = oy0.to_double()
+      let wb = @bui.WidgetBase::new()
+      wb.set_corners(15)
+      let count = cs.shadow.length()
+      let mut idx = count - 1
+      while idx >= 0 {
+        let sh = cs.shadow[idx]
+        if sh.inset && sh.color.a > 0.0 {
+          let ring = n.w + n.h + sh.x.abs() + sh.y.abs() + sh.spread.abs() + sh.blur
+          let steps_d = @math.ceil(sh.blur / 2.0).clamp(min=1.0, max=8.0)
+          let steps = steps_d.to_int()
+          let lw = fx_max2(ring, 1.0)
+          let base_c = to_rgba(sh.color)
+          wb.set_outline(0, Float::from_double(base_c.r))
+          wb.set_outline(1, Float::from_double(base_c.g))
+          wb.set_outline(2, Float::from_double(base_c.b))
+          for k = 0; k < steps; k = k + 1 {
+            let shrink = sh.spread + sh.blur * ((k.to_double() + 1.0) / (steps_d + 1.0) - 0.5)
+            let a = sh.color.a / steps_d * (if sh.blur > 0.0 { 1.0 } else { steps_d })
+            let hole_w = fx_max2(pw - 2.0 * shrink, 0.0)
+            let hole_h = fx_max2(ph - 2.0 * shrink, 0.0)
+            let outer_x = px0 + sh.x + shrink - ring
+            let outer_y = py0 + sh.y + shrink - ring
+            let outer_w = hole_w + 2.0 * ring
+            let outer_h = hole_h + 2.0 * ring
+            let hr = if pad_r > 0.0 { fx_max2(pad_r - shrink, 0.0) } else { 0.0 }
+            let rad = fx_max2(hr + ring, 0.0)
+            wb.set_rect(0, Float::from_double(outer_x - ox_d))
+            wb.set_rect(1, Float::from_double(outer_y - oy_d))
+            wb.set_rect(2, Float::from_double(outer_w))
+            wb.set_rect(3, Float::from_double(outer_h))
+            wb.set_rad(Float::from_double(rad))
+            wb.set_radi(Float::from_double(fx_max2(rad - lw, 0.0)))
+            wb.set_pixelsize(Float::from_double(lw))
+            wb.set_outline(3, Float::from_double(a.clamp(min=0.0, max=1.0)))
+            off.widget_base(wb)
+          }
+        }
+        idx = idx - 1
+      }
+      let px_opt = off.pixels()
+      let _ = off.free()
+      match px_opt {
+        Some(px) => {
+          let out_px = if pad_r > 0.0 {
+            let buf = px.to_fixedarray()
+            let pad_corners = @style.Corners::new(
+              fx_max2(corners.top_left - fx_max2(bl, bt), 0.0),
+              fx_max2(corners.top_right - fx_max2(br, bt), 0.0),
+              fx_max2(corners.bottom_right - fx_max2(br, bb), 0.0),
+              fx_max2(corners.bottom_left - fx_max2(bl, bb), 0.0),
+            )
+            fx_mask_rounded_layer(
+              buf,
+              iw,
+              ih,
+              px0 - ox_d,
+              py0 - oy_d,
+              pw,
+              ph,
+              pad_corners,
+            )
+            fx_bytes(buf)
+          } else {
+            px
+          }
+          let entry : CachedShadow = {
+            px: out_px,
+            w: iw,
+            h: ih,
+            dx: ox_d - nx,
+            dy: oy_d - ny,
+          }
+          let nbytes = iw * ih * 4
+          if g_inset_shadow_cache.val.length() > 64 ||
+            g_inset_shadow_cache_bytes.val + nbytes > 32000000 {
+            g_inset_shadow_cache.val = Map([])
+            g_inset_shadow_cache_bytes.val = 0
+          }
+          g_inset_shadow_cache.val[key] = entry
+          g_inset_shadow_cache_bytes.val += nbytes
+          raster.image(nx + entry.dx, ny + entry.dy, iw.to_double(), ih.to_double(), entry.px, iw, ih, alpha=op)
+        }
+        None => ()
+      }
+    }
+  }
+}
+
+///|
 fn paint_element(
   raster : @kit.Raster,
   n : RNode,
@@ -1627,43 +1812,10 @@ fn paint_element(
     Some(_) => corners.max()
   }
   let any_corner = corners.any()
-  // shadows (outer only; inset shadows are drawn separately below)
+  // outer shadows (behind background; inset shadows are painted over background below)
   for i = 0; i < cs.shadow.length(); i = i + 1 {
     let sh = cs.shadow[i]
-    if sh.inset {
-      // inset shadow: approximate by darkening the inner edge (rounded when
-      // the box has corner radii so corners are not squared off)
-      if sh.color.a > 0.0 {
-        let bw = if sh.blur > 0.0 { sh.blur / 2.0 } else { 1.0 }
-        if radius > 0.0 {
-          let ir = (radius - sh.spread).max(0.0)
-          let ib : @style.Border = {
-            width: @style.Edge::all(bw),
-            color: sh.color,
-            radius: ir,
-          }
-          fx_paint_border_rounded(
-            raster,
-            nx + sh.spread,
-            ny + sh.spread,
-            n.w - 2.0 * sh.spread,
-            n.h - 2.0 * sh.spread,
-            @style.Corners::all(ir),
-            ib,
-            op,
-          )
-        } else {
-          raster.frame_rect(
-            nx + sh.spread,
-            ny + sh.spread,
-            n.w - 2.0 * sh.spread,
-            n.h - 2.0 * sh.spread,
-            bw,
-            rgba_with_alpha(sh.color, op),
-          )
-        }
-      }
-    } else if sh.color.a > 0.0 {
+    if !sh.inset && sh.color.a > 0.0 {
       if sh.blur >= 3.0 {
         draw_cached_box_shadow(raster, n, nx, ny, sh, radius, op)
       } else {
@@ -1725,6 +1877,8 @@ fn paint_element(
         fx_fill_shaped_paint(raster, nx, ny, n.w, n.h, corners, cs)
       }
   }
+  // inset box shadows (above background, below borders and child content, per CSS)
+  draw_cached_inset_shadows(raster, n, nx, ny, cs, op)
   // native canvas content (between background and border)
   if n.tag == "canvas" {
     paint_canvas(raster, n, nx, ny)

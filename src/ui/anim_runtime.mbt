@@ -16,8 +16,23 @@ priv struct ActiveKeyframes {
 }
 
 ///|
-/// Whether the named transition property differs between two computed styles.
+/// Whether the named transition property (single or comma-separated list)
+/// differs between two computed styles.
 fn transition_property_changed(
+  prop : String,
+  a : @style.ComputedStyle,
+  b : @style.ComputedStyle,
+) -> Bool {
+  for part in prop.split(",") {
+    if transition_one_prop_changed(part.trim().to_owned(), a, b) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn transition_one_prop_changed(
   prop : String,
   a : @style.ComputedStyle,
   b : @style.ComputedStyle,
@@ -58,20 +73,56 @@ fn transition_property_changed(
 }
 
 ///|
-/// First transition declaration in `specs` whose property changed between `a`
-/// and `b`.
-fn first_transition_spec(
+/// Every transition declaration in `specs` whose property changed between `a`
+/// and `b`, in declaration order (CSS transitions each property independently).
+fn transition_specs_for_change(
   specs : Array[@style.Transition],
   a : @style.ComputedStyle,
   b : @style.ComputedStyle,
-) -> @style.Transition? {
+) -> Array[@style.Transition] {
+  let out : Array[@style.Transition] = []
   for i = 0; i < specs.length(); i = i + 1 {
     let spec = specs[i]
     if spec.duration_ms > 0 && transition_property_changed(spec.property, a, b) {
-      return Some(spec)
+      out.push(spec)
     }
   }
-  None
+  out
+}
+
+///|
+/// Canonical style field family driven by one `transition-property` name, used
+/// to detect when a new transition supersedes a running one on the same field.
+fn transition_prop_family(prop : String) -> String {
+  match prop {
+    "all" | "*" => "*"
+    "background" | "background-color" | "bg" => "bg_paint"
+    "border-color" => "border_color"
+    "border-radius" | "radius" => "border_radius"
+    "box-shadow" | "shadow" => "shadow"
+    "transform-origin" | "origin" => "transform_origin"
+    "backdrop-filter" | "backdrop" => "backdrop"
+    "border-corner-radius" | "corners" => "corners"
+    other => other
+  }
+}
+
+///|
+/// Whether two `transition` declarations drive at least one common property.
+fn transition_specs_overlap(
+  x : @style.Transition,
+  y : @style.Transition
+) -> Bool {
+  for px in x.property.split(",") {
+    let fx = transition_prop_family(px.trim().to_owned())
+    for py in y.property.split(",") {
+      let fy = transition_prop_family(py.trim().to_owned())
+      if fx == "*" || fy == "*" || fx == fy {
+        return true
+      }
+    }
+  }
+  false
 }
 
 ///|
@@ -144,22 +195,22 @@ fn transition_apply_one(
 }
 
 ///|
-/// Evaluates one active transition at `now`: `(finished, style)`.
-fn transition_at(
+/// Projects one active transition at `now` onto the accumulator `base` (which
+/// holds target values for non-transitioned fields and values from other active
+/// transitions), returning `(finished, updated_base)`.
+fn transition_project(
   at : ActiveTransition,
   now : Int32,
+  base : @style.ComputedStyle,
 ) -> (Bool, @style.ComputedStyle) {
   let elapsed = (now - at.start_ms).to_double() - at.spec.delay_ms.to_double()
   let dur = at.spec.duration_ms.to_double()
   if dur <= 0.0 || elapsed >= dur {
-    return (true, at.to)
+    return (true, base)
   }
-  if elapsed <= 0.0 {
-    return (false, at.from)
-  }
-  let t = at.spec.easing.sample(elapsed / dur)
+  let t = at.spec.easing.sample((elapsed / dur).clamp(min=0.0, max=1.0))
   let mixed = @style.interpolate_computed(at.from, at.to, t)
-  (false, transition_only_property(at.spec.property, at.to, mixed))
+  (false, transition_only_property(at.spec.property, base, mixed))
 }
 
 ///|
