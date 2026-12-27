@@ -173,6 +173,35 @@ pub fn Attrs::stop_plain_keydown(self : Attrs, stop? : Bool) -> Attrs {
 }
 
 ///|
+/// Prevents the native default key action (text insertion, Escape edit-cancel
+/// and blur, arrow caret movement, etc.) for the listed key names when
+/// `Session::key` targets this element or a descendant and `keydown` reaches
+/// this node during bubbling, while still running `keydown` handlers and
+/// `@sub.on_key_down` subscriptions. This is the native equivalent of calling
+/// `event.preventDefault()` for specific keys in a DOM `keydown` listener.
+///
+/// Key names match either `Keyboard::key()` or the keysym (`Keyboard::code()`),
+/// such as `"Escape"`, `"ArrowUp"`, `"ArrowDown"`, `"/"`, `"Tab"` (`"Enter"` and
+/// `"Return"` are interchangeable). Passing `[]` clears the list. The returned
+/// `Attrs` is a new value; the receiver is not mutated.
+///
+/// Put this on a search `<input>` when the application implements layered
+/// `Escape` (clear text first, then blur) or Spotlight-style arrow selection so
+/// the native text widget does not consume those keys first.
+///
+/// ```mbt nocheck
+/// @html.input(
+///   id="q",
+///   value=m.query,
+///   on_input=emit_query,
+///   attrs=@html.Attrs::build().prevent_key_default(["Escape", "ArrowUp", "ArrowDown"]),
+/// )
+/// ```
+pub fn Attrs::prevent_key_default(self : Attrs, keys : Array[String]) -> Attrs {
+  self.set_str("prevent_key_default", "\n" + keys.join("\n") + "\n")
+}
+
+///|
 /// Sets string attribute `key` to the decimal string of `value`.
 pub fn Attrs::set_int(self : Attrs, key : String, value : Int) -> Attrs {
   self.set_str(key, value.to_string())

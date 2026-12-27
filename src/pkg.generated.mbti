@@ -778,6 +778,8 @@ pub const BUI_GPU_API_D3D12 : Int32 = 2
 
 pub const BUI_GPU_API_DEFAULT : Int32 = 0
 
+pub const BUI_GPU_API_MARKER : String = "BUIGPUAPI=d3d11"
+
 pub const BUI_GPU_API_MARKER_LEN : Int32 = 32
 
 pub const BUI_GPU_API_OPENGL : Int32 = 3
@@ -793,6 +795,8 @@ pub const BUI_KIT_VERSION_MAJOR : Int32 = 0
 pub const BUI_KIT_VERSION_MINOR : Int32 = 6
 
 pub const BUI_KIT_VERSION_PATCH : Int32 = 0
+
+pub const BUI_KIT_VERSION_STRING : String = "0.6.0"
 
 pub const BUI_MESH_INDEX32 : Int32 = 1
 
@@ -1030,6 +1034,10 @@ pub fn gpu_adapter() -> Int32
 
 pub fn gpu_api() -> Int32
 
+pub fn gpu_backend_sink_get() -> GpuSink?
+
+pub fn gpu_backend_sink_set(GpuSink?) -> Unit
+
 pub fn gpu_default() -> Int32
 
 pub fn gpu_set_adapter(Int32) -> Unit
@@ -1040,7 +1048,13 @@ pub fn gpu_set_default(Int32) -> Unit
 
 pub fn gpu_set_slug(Int32) -> Unit
 
+pub fn gpu_sink_collect() -> Unit
+
+pub fn gpu_sink_new(GpuSinkOps) -> GpuSink
+
 pub fn gpu_slug() -> Int32
+
+pub fn gpu_viewport_size_set(Int32, Int32) -> Unit
 
 pub fn gridview_set_colors(Node, FixedArray[Float], Int32) -> Unit
 
@@ -1944,6 +1958,17 @@ pub fn Ease::set_table(Self, Int32) -> Unit
 #external
 pub type GpuSink
 pub fn GpuSink::is_owned(Self) -> Bool
+
+pub(all) struct GpuSinkOps {
+  begin_frame : ((Int32, Int32) -> Unit)?
+  scissor : ((Int32, Int32, Int32, Int32) -> Unit)?
+  triangles : ((FixedArray[Float], FixedArray[Float], Int32) -> Unit)?
+  lines : ((FixedArray[Float], FixedArray[Float], Int32) -> Unit)?
+  points : ((FixedArray[Float], FixedArray[Float], Int32, Float) -> Unit)?
+  text : ((Float, Float, String, Float, FixedArray[Float]) -> Unit)?
+  end_frame : (() -> Unit)?
+}
+pub fn GpuSinkOps::new(begin_frame? : (Int32, Int32) -> Unit, scissor? : (Int32, Int32, Int32, Int32) -> Unit, triangles? : (FixedArray[Float], FixedArray[Float], Int32) -> Unit, lines? : (FixedArray[Float], FixedArray[Float], Int32) -> Unit, points? : (FixedArray[Float], FixedArray[Float], Int32, Float) -> Unit, text? : (Float, Float, String, Float, FixedArray[Float]) -> Unit, end_frame? : () -> Unit) -> Self
 
 #external
 pub type GpuX11Window

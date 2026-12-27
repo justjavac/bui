@@ -2,12 +2,12 @@
 """K12: every @bui C symbol is either wrapped by @kit or excluded with a reason.
 
 Inputs:
-  scripts/api_spec.json      the 448 C functions of the four public headers
+  scripts/api_spec.json      the C functions of the public headers
   src/kit/*.mbt              (non-test) module sources, scanned for `@bui.<name>`
   docs/kit-coverage.md       generated concept matrix + per-symbol table
                              (written by --write, verified by --check)
 
-Excluded symbols (KIT_PLAN.md appendix B) are listed below with their reason;
+Excluded symbols (docs/archive/KIT_PLAN-v1.md appendix B) are listed below with their reason;
 the Android embedding entry points are not in api_spec at all. Every other C
 function must be reachable from a @kit module (through its @bui binding, or one
 of the documented manual-wrapper aliases).
@@ -46,6 +46,10 @@ EXCLUDED = {
     "BK_set_ref_hooks": "raw host ref hooks: @bui installs its own records",
     # native window handle
     "BK_window_handle": "native HWND/X11/NSWindow pointer: @bui escape hatch only",
+    # GPU_backend_sink.h render-sink / backend viewport layer (in @bui, not kit widgets)
+    "GPU_backend_sink_set": "render sink backend layer: bound in @bui (gpu_backend_sink_set), not kit widgets",
+    "GPU_backend_sink_get": "render sink backend layer: bound in @bui (gpu_backend_sink_get), not kit widgets",
+    "GPU_viewport_size_set": "backend viewport size: bound in @bui (gpu_viewport_size_set), not kit widgets",
 }
 
 # C symbol -> @bui function the module actually calls where it differs from the
@@ -188,10 +192,11 @@ def main() -> int:
 
 def render_doc(mapped) -> str:
     """Returns the full content of docs/kit-coverage.md (generated file)."""
-    header = """# `@kit` Concept Coverage Matrix (K12)
+    excl_n = sum(1 for v in mapped.values() if v[0] == "excluded")
+    header = f"""# `@kit` Concept Coverage Matrix (K12)
 
 This document is generated in full by `python scripts/check_kit_coverage.py --write` (the concept matrix is maintained in the `header` of `render_doc` in that script). Do not edit it by hand.
-Criterion: the 448 C functions in `scripts/api_spec.json` = wrapped (a `@kit` module calls the corresponding `@bui` binding) + excluded (13 exclusions with documented reasons, listed in the per-symbol table below).
+Criterion: the {len(API)} C functions in `scripts/api_spec.json` = wrapped (a `@kit` module calls the corresponding `@bui` binding) + excluded ({excl_n} exclusions with documented reasons, listed in the per-symbol table below).
 
 ## Concept Matrix (17 kit Concept Domains)
 

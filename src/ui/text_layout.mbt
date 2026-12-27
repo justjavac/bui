@@ -27,12 +27,21 @@ pub(all) struct LaidOutText {
 }
 
 ///|
-let g_text_width_cache : Map[String, Double] = Map([])
+#derive(Eq, Hash)
+priv struct TextWKey {
+  s : String
+  fam : String
+  size : Int64
+  flags : Int
+}
+
+let g_text_width_cache : Map[TextWKey, Double] = Map([])
 
 ///|
 /// Drops the text advance-width cache (call explicitly, e.g. between tests).
 pub fn clear_text_metrics_cache() -> Unit {
   g_text_width_cache.clear()
+  g_laid_text_cache.clear()
 }
 
 ///|
@@ -43,13 +52,7 @@ fn measure_raw(s : String, cs : @style.ComputedStyle) -> Double {
     return 0.0
   }
   let flags = font_flags(cs)
-  let key = cs.font_family +
-    "\u{1f}" +
-    cs.font_size.to_string() +
-    "\u{1f}" +
-    flags.to_string() +
-    "\u{1f}" +
-    s
+  let key : TextWKey = { s, fam: cs.font_family, size: cs.font_size.reinterpret_as_int64(), flags }
   match g_text_width_cache.get(key) {
     Some(w) => w
     None => {
@@ -381,6 +384,85 @@ pub fn layout_text(
 ) -> LaidOutText {
   let mw = max_width.unwrap_or(0.0)
   let mh = max_height.unwrap_or(0.0)
+  let to_code = if cs.text_overflow is @style.Ellipsis { 1 } else { 0 }
+  let key : LaidKey = {
+    s,
+    fam: cs.font_family,
+    size: cs.font_size.reinterpret_as_int64(),
+    weight: cs.font_weight.reinterpret_as_int64(),
+    flags: font_flags(cs),
+    ls: cs.letter_spacing.reinterpret_as_int64(),
+    lh: cs.line_height.reinterpret_as_int64(),
+    ws: laid_ws_code(cs),
+    to: to_code,
+    tt: laid_tt_code(cs.text_transform),
+    mw: mw.reinterpret_as_int64(),
+    mh: mh.reinterpret_as_int64(),
+  }
+  match g_laid_text_cache.get(key) {
+    Some(hit) => hit
+    None => {
+      let res = layout_text_uncached(s, cs, mw, mh)
+      if g_laid_text_cache.length() >= 32768 {
+        g_laid_text_cache.clear()
+      }
+      g_laid_text_cache[key] = res
+      res
+    }
+  }
+}
+
+///|
+#derive(Eq, Hash)
+priv struct LaidKey {
+  s : String
+  fam : String
+  size : Int64
+  weight : Int64
+  flags : Int
+  ls : Int64
+  lh : Int64
+  ws : Int
+  to : Int
+  tt : Int
+  mw : Int64
+  mh : Int64
+}
+
+let g_laid_text_cache : Map[LaidKey, LaidOutText] = Map([])
+
+///|
+fn laid_ws_code(cs : @style.ComputedStyle) -> Int {
+  if cs.white_space is @style.Normal {
+    0
+  } else if cs.white_space is @style.Pre {
+    2
+  } else if cs.white_space is @style.PreWrap {
+    3
+  } else {
+    1
+  }
+}
+
+///|
+fn laid_tt_code(tt : @style.TextTransform) -> Int {
+  match tt {
+    @style.None => 0
+    @style.Uppercase => 1
+    @style.Lowercase => 2
+    @style.Capitalize => 3
+  }
+}
+
+///|
+
+///|
+fn layout_text_uncached(
+  s : String,
+  cs : @style.ComputedStyle,
+  mw : Double,
+  mh : Double,
+) -> LaidOutText {
   let preserve = cs.white_space is @style.Pre ||
     cs.white_space is @style.PreWrap
   let wrap_on = cs.white_space is @style.Normal ||

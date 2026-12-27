@@ -3,7 +3,7 @@
 
 Usage: python scripts/verify_all.py [--with-asan] [--with-oracle]
 
-Always runs 10 gates: moon tests, C API coverage (448/448), @kit coverage, zero-Rust
+Always runs 10 gates: moon tests, C API coverage (451/451), @kit coverage, zero-Rust
 check, upstream snapshot integrity, generated HTML/Attrs drift check, rabbita
 parity, style coverage, golden self-test and demo golden comparison (--strict).
 Optional: C oracle byte-comparison (needs build/oracle binaries, --no-cmake) and

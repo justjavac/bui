@@ -85,6 +85,7 @@ pub fn[Model : Eq, Msg] elmish(
 /// session.tick(100)
 /// session.free()
 /// ```
+
 pub struct Session {
   priv root_val : Val[Html]
   priv canvas_sid : Int
@@ -98,7 +99,16 @@ pub struct Session {
   priv hover_path : Ref[String?]
   priv active_path : Ref[String?]
   priv focus_path : Ref[String?]
-  priv prev_styles : Ref[Map[String, @style.ComputedStyle]]
+  priv base_arr : Ref[Array[@style.ComputedStyle]]
+  priv base_flags_arr : Ref[Array[@style.StateFlags]]
+  priv paint_scene_gen : Ref[Int]
+  priv children_cache : Ref[(Int, Array[Array[Int32]])?]
+  priv pb_cache : Ref[(Int, PaintBounds)?]
+  priv win_dmg_bb_cache : Ref[(Int, FixedArray[Double])?]
+  priv win_nodes_gen : Ref[Int]
+  priv cur_dmg_bb_cache : Ref[(Int, FixedArray[Double])?]
+  priv prepared_clock_ms : Ref[Int32]
+  priv canvas_sync_dirty : Ref[Bool]
   priv transitions : Ref[Map[String, Array[ActiveTransition]]]
   priv keyframes : Ref[Map[String, ActiveKeyframes]]
   priv scroll : Ref[Map[String, (Double, Double)]]
@@ -108,6 +118,20 @@ pub struct Session {
   priv popup_capture : Ref[Bool]
   priv last_click : Ref[(Int32, String)?]
   priv kf_active : Ref[Bool]
+  priv laid_w : Ref[Int32]
+  priv laid_h : Ref[Int32]
+  priv last_flags : Ref[Map[String, @style.StateFlags]]
+  priv last_scroll : Ref[Map[String, (Double, Double)]]
+  priv laid_from_base : Ref[Bool]
+  priv win_custom : Ref[@kit.Node?]
+  priv win_nodes : Ref[Array[RNode]?]
+  priv win_overlays : Ref[Map[String, (Int32, Int32, Int32, Int32, Bytes)]]
+  priv win_canvas_rev : Ref[Map[String, Int]]
+  priv win_popups : Ref[Bool]
+  priv win_pw : Ref[Int32]
+  priv win_ph : Ref[Int32]
+  priv win_overlay_gen : Ref[Int]
+  priv win_canvas_epoch : Ref[Int]
 }
 
 ///|
@@ -132,7 +156,16 @@ fn session_of(
     hover_path: Ref(None),
     active_path: Ref(None),
     focus_path: Ref(None),
-    prev_styles: Ref(Map([])),
+    base_arr: Ref([]),
+    base_flags_arr: Ref([]),
+    paint_scene_gen: Ref(0),
+    children_cache: Ref(None),
+    pb_cache: Ref(None),
+    win_dmg_bb_cache: Ref(None),
+    win_nodes_gen: Ref(-1),
+    cur_dmg_bb_cache: Ref(None),
+    prepared_clock_ms: Ref(-1),
+    canvas_sync_dirty: Ref(true),
     transitions: Ref(Map([])),
     keyframes: Ref(Map([])),
     scroll: Ref(Map([])),
@@ -142,6 +175,222 @@ fn session_of(
     popup_capture: Ref(false),
     last_click: Ref(None),
     kf_active: Ref(false),
+    laid_w: Ref(-1),
+    laid_h: Ref(-1),
+    last_flags: Ref(Map([])),
+    last_scroll: Ref(Map([])),
+    laid_from_base: Ref(false),
+    win_custom: Ref(None),
+    win_nodes: Ref(None),
+    win_overlays: Ref(Map([])),
+    win_canvas_rev: Ref(Map([])),
+    win_popups: Ref(false),
+    win_pw: Ref(-1),
+    win_ph: Ref(-1),
+    win_overlay_gen: Ref(-1),
+    win_canvas_epoch: Ref(-1),
+  }
+}
+
+///|
+fn flags_map_eq(
+  a : Map[String, @style.StateFlags],
+  b : Map[String, @style.StateFlags],
+) -> Bool {
+  if a.length() != b.length() {
+    return false
+  }
+  for k, v in a {
+    match b.get(k) {
+      Some(vb) => if v != vb { return false }
+      None => return false
+    }
+  }
+  true
+}
+
+///|
+fn scroll_map_eq(
+  a : Map[String, (Double, Double)],
+  b : Map[String, (Double, Double)],
+) -> Bool {
+  if a.length() != b.length() {
+    return false
+  }
+  for k, v in a {
+    match b.get(k) {
+      Some(vb) => if v.0 != vb.0 || v.1 != vb.1 { return false }
+      None => return false
+    }
+  }
+  true
+}
+
+///|
+fn copy_scroll_map(
+  a : Map[String, (Double, Double)],
+) -> Map[String, (Double, Double)] {
+  let out : Map[String, (Double, Double)] = Map([])
+  for k, v in a {
+    out[k] = v
+  }
+  out
+}
+
+///|
+/// Copies the latest `Html` attributes (including fresh event handler closures)
+/// onto reused layout nodes in pre-order. `nodes[0]` is the synthetic `__root`
+/// wrapper produced by layout, so callers start the cursor at `1`. Call only
+/// when `Html::equal` holds so node order already matches.
+fn sync_html_attrs(html : Html, nodes : Array[RNode], cursor : Ref[Int]) -> Unit {
+  match html {
+    @html.HNothing => ()
+    @html.HFragment(kids) =>
+      for kid in kids {
+        sync_html_attrs(kid, nodes, cursor)
+      }
+    @html.HText(_) => cursor.val = cursor.val + 1
+    @html.HElement(_, attrs, kids) => {
+      let i = cursor.val
+      if i >= 0 && i < nodes.length() {
+        nodes[i] = { ..nodes[i], attrs }
+      }
+      cursor.val = i + 1
+      for kid in kids {
+        sync_html_attrs(kid, nodes, cursor)
+      }
+    }
+  }
+}
+
+///|
+/// Element `StateFlags` on a render node: interaction flags from `flags_map`
+/// combined with `disabled`/`aria-disabled` attributes (matches `build_nodes`).
+fn elem_node_flags(
+  attrs : @html.Attrs,
+  path : String,
+  flags_map : Map[String, @style.StateFlags],
+) -> @style.StateFlags {
+  let base_flags = match flags_map.get(path) {
+    Some(f) => f
+    None => @style.StateFlags::none()
+  }
+  let disabled_attr = (match attrs.get("disabled") {
+      Some(v) => v == "true" || v == "disabled"
+      None => false
+    }) ||
+    (match attrs.get("aria-disabled") {
+      Some(v) => v == "true"
+      None => false
+    })
+  { ..base_flags, disabled: base_flags.disabled || disabled_attr }
+}
+
+///|
+/// Compares two `ComputedStyle`s ignoring only pure paint fields (`bg_paint`,
+/// `shadow`, `transform`, `transform_origin`, `filter`, `backdrop`, `corners`,
+/// `clip_path`, `opacity`, `color`, and border color/radius — border width is
+/// still compared). When true (and text leaves copy parent `color`/`opacity`
+/// onto their style), element boxes and text layouts (`laid`) are unchanged.
+fn layout_style_eq(a : @style.ComputedStyle, b : @style.ComputedStyle) -> Bool {
+  if a == b {
+    return true
+  }
+  a.display == b.display && a.position == b.position &&
+  a.z_index == b.z_index && a.overflow_x == b.overflow_x &&
+  a.overflow_y == b.overflow_y && a.visible == b.visible &&
+  a.pointer_events == b.pointer_events && a.width == b.width &&
+  a.height == b.height && a.min_width == b.min_width &&
+  a.min_height == b.min_height && a.max_width == b.max_width &&
+  a.max_height == b.max_height && a.padding == b.padding &&
+  a.margin == b.margin && a.box_sizing == b.box_sizing &&
+  a.aspect_ratio == b.aspect_ratio && a.direction == b.direction &&
+  a.wrap == b.wrap && a.justify == b.justify && a.align == b.align &&
+  a.align_content == b.align_content &&
+  a.align_self == b.align_self && a.row_gap == b.row_gap &&
+  a.column_gap == b.column_gap && a.grow == b.grow &&
+  a.shrink == b.shrink && a.basis == b.basis && a.order == b.order &&
+  a.grid_template_columns == b.grid_template_columns &&
+  a.grid_template_rows == b.grid_template_rows &&
+  a.grid_auto_rows == b.grid_auto_rows &&
+  a.grid_auto_columns == b.grid_auto_columns &&
+  a.grid_column == b.grid_column && a.grid_row == b.grid_row &&
+  a.top == b.top && a.right == b.right && a.bottom == b.bottom &&
+  a.left == b.left && a.font_size == b.font_size &&
+  a.font_weight == b.font_weight && a.font_family == b.font_family &&
+  a.italic == b.italic && a.underline == b.underline &&
+  a.line_height == b.line_height &&
+  a.letter_spacing == b.letter_spacing &&
+  a.text_align == b.text_align && a.white_space == b.white_space &&
+  a.text_overflow == b.text_overflow &&
+  a.text_transform == b.text_transform &&
+  a.transition == b.transition && a.animation == b.animation &&
+  a.perspective == b.perspective &&
+  a.mix_blend_mode == b.mix_blend_mode &&
+  a.border.width.top == b.border.width.top &&
+  a.border.width.right == b.border.width.right &&
+  a.border.width.bottom == b.border.width.bottom &&
+  a.border.width.left == b.border.width.left
+}
+///|
+fn overrides_layout_paint_only(
+  overrides : Map[String, @style.ComputedStyle],
+  base_styles : Map[String, @style.ComputedStyle],
+) -> Bool {
+  for path, o in overrides {
+    match base_styles.get(path) {
+      Some(b) => if !layout_style_eq(b, o) { return false }
+      None => return false
+    }
+  }
+  true
+}
+
+
+///|
+fn attrs_geom_eq(a : @html.Attrs, b : @html.Attrs) -> Bool {
+  if a.id != b.id ||
+    a.class_name != b.class_name ||
+    a.title != b.title ||
+    a.hidden != b.hidden ||
+    a.inner_html != b.inner_html ||
+    a.values.length() != b.values.length() {
+    return false
+  }
+  for i = 0; i < a.values.length(); i = i + 1 {
+    if a.values[i] != b.values[i] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn html_kids_shape_eq(a : Array[Html], b : Array[Html]) -> Bool {
+  if a.length() != b.length() {
+    return false
+  }
+  for i = 0; i < a.length(); i = i + 1 {
+    if !html_shape_eq(a[i], b[i]) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Structural HTML equality ignoring `attrs.style`, non-layout attributes (such as
+/// `tabindex`/`aria-*`/`id`) and handler closures: tags, text strings, child
+/// structure, `hidden` and input `type` must match. Together
+/// with `layout_style_eq` on every element this guarantees identical geometry.
+fn html_shape_eq(a : Html, b : Html) -> Bool {
+  match (a, b) {
+    (@html.HNothing, @html.HNothing) => true
+    (@html.HText(sa), @html.HText(sb)) => sa == sb
+    (@html.HElement(t1, a1, k1), @html.HElement(t2, a2, k2)) =>
+      t1 == t2 && a1.hidden == a2.hidden && a1.get("type") == a2.get("type") && html_kids_shape_eq(k1, k2)
+    (@html.HFragment(k1), @html.HFragment(k2)) => html_kids_shape_eq(k1, k2)
+    _ => false
   }
 }
 
@@ -166,94 +415,278 @@ pub fn App::mount_headless(
 }
 
 ///|
+/// Cached per-frame base-style walk state. Base styles live in arrays parallel
+/// to the flattened pre-order `nodes` array (`out_base[i]` is the base style of
+/// `nodes[i]`; `#text` slots hold an unused inherited placeholder) so hot frames
+/// avoid string-keyed `Map` inserts/lookups for every element.
+priv struct BaseWalk {
+  theme : @style.Theme
+  flags_map : Map[String, @style.StateFlags]
+  can_index : Bool
+  old_nodes : Array[RNode]
+  old_base_arr : Array[@style.ComputedStyle]
+  old_base_flags : Array[@style.StateFlags]
+  old_map : Map[String, @style.ComputedStyle]?
+  out_base : Array[@style.ComputedStyle]
+  out_base_flags : Array[@style.StateFlags]
+  paths : Array[String]
+  changed : Array[(String, @style.ComputedStyle, @style.ComputedStyle)]
+  anim_list : Array[(String, @style.ComputedStyle)]
+  cursor : Ref[Int]
+  mut elem_count : Int
+  mut layout_changed : Bool
+}
+
+fn BaseWalk::base_style_map(self : BaseWalk) -> Map[String, @style.ComputedStyle] {
+  let m : Map[String, @style.ComputedStyle] = Map([])
+  for i = 0; i < self.out_base.length(); i = i + 1 {
+    let p = self.paths[i]
+    if p != "" {
+      m[p] = self.out_base[i]
+    }
+  }
+  m
+}
+
+///|
+/// Pre-order walk collecting element base `ComputedStyle`s into `out_base`
+/// (parallel to render nodes). When `can_index` and a node's interaction flags
+/// and inherited parent style are unchanged, reuses `old_base_arr[i]` without
+/// calling `@style.resolve`. Records `(path, old_cs, new_cs)` in `changed` only
+/// for elements that existed before and changed.
+fn BaseWalk::run(
+  self : BaseWalk,
+  html : Html,
+  parent_style : @style.ComputedStyle,
+  parent_changed : Bool,
+  path : String,
+) -> Unit {
+  match html {
+    @html.HNothing => ()
+    @html.HFragment(kids) =>
+      for j = 0; j < kids.length(); j = j + 1 {
+        let cp = if self.can_index {
+          ""
+        } else {
+          path + "_" + j.to_string()
+        }
+        self.run(kids[j], parent_style, parent_changed, cp)
+      }
+    @html.HText(s) => {
+      let i = self.cursor.val
+      self.cursor.val = i + 1
+      if i >= self.old_nodes.length() || self.old_nodes[i].text != Some(s) {
+        self.layout_changed = true
+      }
+      self.out_base.push(parent_style)
+      self.out_base_flags.push(@style.StateFlags::none())
+      self.paths.push("")
+    }
+    @html.HElement(tag, attrs, kids) => {
+      let i = self.cursor.val
+      self.cursor.val = i + 1
+      self.elem_count = self.elem_count + 1
+      let npath = if self.can_index && i < self.old_nodes.length() {
+        self.old_nodes[i].path
+      } else {
+        path
+      }
+      let base_flags = match self.flags_map.get(npath) {
+        Some(f) => f
+        None => @style.StateFlags::none()
+      }
+      self.out_base_flags.push(base_flags)
+      self.paths.push(npath)
+
+      let mut reused_cs : @style.ComputedStyle? = None
+      if !parent_changed && self.can_index &&
+        i < self.old_base_arr.length() &&
+        i < self.old_base_flags.length() {
+        let pf = self.old_base_flags[i]
+        if pf.hover == base_flags.hover &&
+          pf.active == base_flags.active &&
+          pf.focus == base_flags.focus &&
+          pf.disabled == base_flags.disabled {
+          reused_cs = Some(self.old_base_arr[i])
+        }
+      }
+
+      let (cs, old_cs_opt, cs_changed) = match reused_cs {
+        Some(old_cs) => (old_cs, Some(old_cs), false)
+        None => {
+          let disabled_attr = (match attrs.get("disabled") {
+              Some(v) => v == "true" || v == "disabled"
+              None => false
+            }) ||
+            (match attrs.get("aria-disabled") {
+              Some(v) => v == "true"
+              None => false
+            })
+          let flags : @style.StateFlags = {
+            ..base_flags,
+            disabled: base_flags.disabled || disabled_attr,
+          }
+          let new_cs = @style.resolve(
+            elem_style_patch(tag, attrs),
+            parent=parent_style,
+            theme=self.theme,
+            flags~,
+          )
+          let old_o : @style.ComputedStyle? = if self.can_index &&
+            i < self.old_base_arr.length() {
+            Some(self.old_base_arr[i])
+          } else {
+            match self.old_map {
+              Some(om) => om.get(npath)
+              None => None
+            }
+          }
+          let chg = match old_o {
+            Some(o) => o != new_cs
+            None => true
+          }
+          (new_cs, old_o, chg)
+        }
+      }
+
+      self.out_base.push(cs)
+      match old_cs_opt {
+        Some(o) =>
+          if o != cs {
+            self.changed.push((npath, o, cs))
+            if !layout_style_eq(o, cs) {
+              self.layout_changed = true
+            }
+          }
+        None => self.layout_changed = true
+      }
+      if cs.animation.length() > 0 {
+        self.anim_list.push((npath, cs))
+      }
+
+      for j = 0; j < kids.length(); j = j + 1 {
+        let cp = if self.can_index {
+          ""
+        } else {
+          npath + "_" + j.to_string()
+        }
+        self.run(kids[j], cs, cs_changed, cp)
+      }
+    }
+  }
+}
+
+///|
 /// Evaluates the root `Val`, runs transitions / keyframe animations against
 /// the virtual clock and returns the render tree for a `w` x `h` viewport.
 fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] {
   let html = self.root_val.evaluate()
-  self.html.val = html
   let now = now_ms()
   let flags = self.current_flags()
-  // Discovery pass: compute base (unanimated) styles for every element path.
-  let base_styles : Map[String, @style.ComputedStyle] = Map([])
-  let empty : Map[String, @style.ComputedStyle] = Map([])
-  let probe_nodes = layout_html(
-    html,
-    w,
-    h,
-    self.theme,
-    flags,
-    empty,
-    Some(base_styles),
-    self.scroll.val,
+  let prev_html = self.html.val
+  let same_doc = self.nodes.val.length() > 0 && html.equal(prev_html)
+  let same_flags = flags_map_eq(flags, self.last_flags.val)
+  let inputs_same =
+    same_doc &&
+    same_flags &&
+    self.laid_from_base.val &&
+    w == self.laid_w.val &&
+    h == self.laid_h.val &&
+    scroll_map_eq(self.scroll.val, self.last_scroll.val)
+  // Whole-layout reuse: when no animations are running, or when the virtual
+  // clock has not advanced since the last compute (e.g. multiple `draw_region`
+  // passes within one kit `render_frame`), transitions/keyframes sample to the
+  // exact same values. Refresh handler closures and keep laid-out nodes.
+  if inputs_same &&
+    (
+      (self.transitions.val.is_empty() && self.keyframes.val.is_empty() && !self.kf_active.val) ||
+      now == self.prepared_clock_ms.val
+    ) {
+    let out = self.nodes.val.copy()
+    sync_html_attrs(html, out, Ref(1))
+    return out
+  }
+
+  self.html.val = html
+  if !same_doc {
+    self.canvas_sync_dirty.val = true
+  }
+  let root_sz_same = w == self.laid_w.val && h == self.laid_h.val
+  let old_base_arr = self.base_arr.val
+  let old_base_flags = self.base_flags_arr.val
+  let old_nodes = self.nodes.val
+  let can_index = same_doc && root_sz_same &&
+    old_base_arr.length() == old_nodes.length() &&
+    old_base_flags.length() == old_nodes.length()
+  let mut old_elem_count = 0
+  let lim0 = if old_base_arr.length() < old_nodes.length() {
+    old_base_arr.length()
+  } else {
+    old_nodes.length()
+  }
+  for k = 1; k < lim0; k = k + 1 {
+    if old_nodes[k].tag != "#text" {
+      old_elem_count = old_elem_count + 1
+    }
+  }
+  let old_map : Map[String, @style.ComputedStyle]? = if can_index {
+    None
+  } else {
+    let m : Map[String, @style.ComputedStyle] = Map([])
+    for k = 1; k < lim0; k = k + 1 {
+      if old_nodes[k].tag != "#text" {
+        m[old_nodes[k].path] = old_base_arr[k]
+      }
+    }
+    Some(m)
+  }
+  let root_style = @style.resolve(
+    @style.Style::new().flex_col().size(width=w.to_double(), height=h.to_double()),
+    theme=self.theme,
   )
+  let bctx = {
+    theme: self.theme,
+    flags_map: flags,
+    can_index,
+    old_nodes,
+    old_base_arr,
+    old_base_flags,
+    old_map,
+    out_base: [root_style],
+    out_base_flags: [@style.StateFlags::none()],
+    paths: [""],
+    changed: [],
+    anim_list: [],
+    cursor: Ref(1),
+    elem_count: 0,
+    layout_changed: !root_sz_same,
+  }
+  // `nodes[0]` is the synthetic `"__root"` wrapper (`out_base[0]` placeholder);
+  // `html` root maps to `nodes[1]` with `build_nodes` path `"n"`.
+  bctx.run(html, root_style, !root_sz_same, "n")
+  if bctx.elem_count != old_elem_count {
+    bctx.layout_changed = true
+  }
+  self.base_arr.val = bctx.out_base
+  self.base_flags_arr.val = bctx.out_base_flags
+
+  let base_styles_map : Map[String, @style.ComputedStyle]? = if !self.transitions.val.is_empty() {
+    Some(bctx.base_style_map())
+  } else {
+    None
+  }
+
   let overrides : Map[String, @style.ComputedStyle] = Map([])
   // 1. advance running transitions onto target base styles, composed in order
   let next_t : Map[String, Array[ActiveTransition]] = Map([])
-  for path, list in self.transitions.val {
-    if base_styles.contains(path) {
-      let mut acc = base_styles[path]
-      let keep : Array[ActiveTransition] = []
-      for at in list {
-        let (finished, next_acc) = transition_project(at, now, acc)
-        acc = next_acc
-        if !finished {
-          keep.push(at)
-        }
-      }
-      if keep.length() > 0 {
-        next_t[path] = keep
-        overrides[path] = acc
-      }
-    }
-  }
-  // 2. start transitions for elements whose base style changed. Each matching
-  // declaration gets its own ActiveTransition; new declarations supersede
-  // running ones on overlapping properties, and unrelated running transitions
-  // keep going.
-  let prev = self.prev_styles.val
-  for path, new_cs in base_styles {
-    match prev.get(path) {
-      Some(old_cs) =>
-        if old_cs != new_cs {
-          let specs = if new_cs.transition.length() > 0 {
-            transition_specs_for_change(new_cs.transition, old_cs, new_cs)
-          } else {
-            []
-          }
-          if specs.length() > 0 || next_t.contains(path) {
-            let from_cs = match overrides.get(path) {
-              Some(o) => o
-              None => old_cs
-            }
-            let surviving : Array[ActiveTransition] = []
-            match next_t.get(path) {
-              Some(cur) =>
-                for at in cur {
-                  let mut superseded = false
-                  for spec in specs {
-                    if transition_specs_overlap(at.spec, spec) {
-                      superseded = true
-                      break
-                    }
-                  }
-                  if !superseded &&
-                    !transition_property_changed(at.spec.property, old_cs, new_cs) {
-                    surviving.push(at)
-                  }
-                }
-              None => ()
-            }
-            for spec in specs {
-              surviving.push({
-                from: from_cs,
-                to: new_cs,
-                start_ms: now,
-                spec,
-              })
-            }
-            let mut acc = new_cs
+  match base_styles_map {
+    Some(bm) =>
+      for path, list in self.transitions.val {
+        match bm.get(path) {
+          Some(bcs) => {
+            let mut acc = bcs
             let keep : Array[ActiveTransition] = []
-            for at in surviving {
+            for at in list {
               let (finished, next_acc) = transition_project(at, now, acc)
               acc = next_acc
               if !finished {
@@ -263,13 +696,71 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
             if keep.length() > 0 {
               next_t[path] = keep
               overrides[path] = acc
-            } else {
-              let _ = next_t.remove(path)
-              let _ = overrides.remove(path)
             }
           }
+          None => ()
         }
-      None => ()
+      }
+    None => ()
+  }
+  // 2. start transitions for elements whose base style changed. Each matching
+  // declaration gets its own ActiveTransition; new declarations supersede
+  // running ones on overlapping properties, and unrelated running transitions
+  // keep going.
+  for item in bctx.changed {
+    let (path, old_cs, new_cs) = item
+    let specs = if new_cs.transition.length() > 0 {
+      transition_specs_for_change(new_cs.transition, old_cs, new_cs)
+    } else {
+      []
+    }
+    if specs.length() > 0 || next_t.contains(path) {
+      let from_cs = match overrides.get(path) {
+        Some(o) => o
+        None => old_cs
+      }
+      let surviving : Array[ActiveTransition] = []
+      match next_t.get(path) {
+        Some(cur) =>
+          for at in cur {
+            let mut superseded = false
+            for spec in specs {
+              if transition_specs_overlap(at.spec, spec) {
+                superseded = true
+                break
+              }
+            }
+            if !superseded &&
+              !transition_property_changed(at.spec.property, old_cs, new_cs) {
+              surviving.push(at)
+            }
+          }
+        None => ()
+      }
+      for spec in specs {
+        surviving.push({
+          from: from_cs,
+          to: new_cs,
+          start_ms: now,
+          spec,
+        })
+      }
+      let mut acc = new_cs
+      let keep : Array[ActiveTransition] = []
+      for at in surviving {
+        let (finished, next_acc) = transition_project(at, now, acc)
+        acc = next_acc
+        if !finished {
+          keep.push(at)
+        }
+      }
+      if keep.length() > 0 {
+        next_t[path] = keep
+        overrides[path] = acc
+      } else {
+        let _ = next_t.remove(path)
+        let _ = overrides.remove(path)
+      }
     }
   }
   // 3. keyframe animations declared on the element's base style.
@@ -278,40 +769,153 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
   // fallbacks) must not restart the clock on the next frame.
   let next_k : Map[String, ActiveKeyframes] = Map([])
   let mut any_kf_playing = false
-  for path, base_cs in base_styles {
-    if base_cs.animation.length() > 0 {
-      let ak = match self.keyframes.val.get(path) {
-        Some(prev_ak) =>
-          if prev_ak.anims != base_cs.animation {
-            { start_ms: now, anims: base_cs.animation, }
-          } else {
-            prev_ak
-          }
-        None => { start_ms: now, anims: base_cs.animation, }
-      }
-      let (cs_opt, active) = keyframes_at(ak, now, base_cs)
-      if active {
-        any_kf_playing = true
-      }
-      next_k[path] = ak
-      match cs_opt {
-        Some(cs) => overrides[path] = cs
-        None => ()
-      }
+  for item in bctx.anim_list {
+    let (path, base_cs) = item
+    let ak = match self.keyframes.val.get(path) {
+      Some(prev_ak) =>
+        if prev_ak.anims != base_cs.animation {
+          { start_ms: now, anims: base_cs.animation, }
+        } else {
+          prev_ak
+        }
+      None => { start_ms: now, anims: base_cs.animation, }
+    }
+    let (cs_opt, active) = keyframes_at(ak, now, base_cs)
+    if active {
+      any_kf_playing = true
+    }
+    next_k[path] = ak
+    match cs_opt {
+      Some(cs) => overrides[path] = cs
+      None => ()
     }
   }
-  self.prev_styles.val = base_styles
   self.transitions.val = next_t
   self.keyframes.val = next_k
   self.kf_active.val = any_kf_playing
-  if overrides.is_empty() {
-    // No transition or keyframe overrides: the second layout pass would receive
-    // identical inputs (`style_sink` is write-only and `wraps` restarts empty
-    // inside each `layout_html` call), so `probe_nodes` already is the exact
-    // render tree. Skipping it avoids re-running layout and text-wrap iterations.
-    probe_nodes
+
+  let base_geom_ok =
+    self.laid_from_base.val &&
+    old_nodes.length() > 0 &&
+    w == self.laid_w.val &&
+    h == self.laid_h.val &&
+    (same_doc || html_shape_eq(html, prev_html)) &&
+    !bctx.layout_changed
+  let mut res_base_geom = true
+
+  let overrides_paint_only = if overrides.is_empty() {
+    true
   } else {
-    layout_html(html, w, h, self.theme, flags, overrides, None, self.scroll.val)
+    let bm = match base_styles_map {
+      Some(m) => m
+      None => bctx.base_style_map()
+    }
+    overrides_layout_paint_only(overrides, bm)
+  }
+
+  let result : Array[RNode] = if base_geom_ok && overrides_paint_only {
+    // Geometry (box positions/sizes and text `laid`) is unchanged: patch element
+    // styles, scroll offsets and handler closures directly on laid-out nodes.
+    let out = old_nodes.copy()
+    patch_laid_nodes(
+      html, out, Ref(1), overrides, bctx.out_base, self.scroll.val, flags,
+    )
+    out
+  } else {
+    let (n3, converged) = layout_html_iter(
+      html, w, h, self.theme, flags, overrides, None, self.scroll.val,
+    )
+    // Only converged layouts without animation overrides are safe geometry
+    // reuse anchors: starting again from empty wraps next time otherwise keeps
+    // the canonical fixed point identical to an uncached layout.
+    res_base_geom = overrides.is_empty() && converged
+    self.canvas_sync_dirty.val = true
+    n3
+  }
+  self.paint_scene_gen.val = self.paint_scene_gen.val + 1
+  self.prepared_clock_ms.val = now
+  self.laid_w.val = w
+  self.laid_h.val = h
+  self.last_flags.val = flags
+  self.last_scroll.val = copy_scroll_map(self.scroll.val)
+  self.laid_from_base.val = res_base_geom
+  result
+}
+
+///|
+/// Patches laid-out `RNode`s in pre-order (single walk aligned with `html`,
+/// which `base_geom_ok` guarantees has the same node shape as `self.nodes`)
+/// refreshing `attrs`, effective style, `flags` and scroll offsets while
+/// keeping box geometry and `laid` text layouts. `base_arr` is parallel to
+/// `out` by node index (element slots only read).
+fn patch_laid_nodes(
+  html : Html,
+  out : Array[RNode],
+  cursor : Ref[Int],
+  overrides : Map[String, @style.ComputedStyle],
+  base_arr : Array[@style.ComputedStyle],
+  scroll_map : Map[String, (Double, Double)],
+  flags : Map[String, @style.StateFlags],
+) -> Unit {
+  match html {
+    @html.HNothing => ()
+    @html.HFragment(kids) =>
+      for kid in kids {
+        patch_laid_nodes(
+          kid, out, cursor, overrides, base_arr, scroll_map, flags,
+        )
+      }
+    @html.HText(_) => {
+      let i = cursor.val
+      cursor.val = i + 1
+      if i >= 0 && i < out.length() {
+        let n = out[i]
+        let sc = match scroll_map.get(n.path) {
+          Some(s) => s
+          None => (0.0, 0.0)
+        }
+        // `#text` `leaf_style` inherits `color` and `opacity` from its parent
+        // (`n.parent < i` in pre-order so parent style is already patched).
+        let pstyle = if n.parent >= 0 && n.parent.to_int() < i {
+          out[n.parent.to_int()].style
+        } else {
+          n.style
+        }
+        let ts : @style.ComputedStyle = {
+          ..n.style,
+          color: pstyle.color,
+          opacity: pstyle.opacity,
+        }
+        out[i] = { ..n, style: ts, scroll_x: sc.0, scroll_y: sc.1 }
+      }
+    }
+    @html.HElement(_, attrs, kids) => {
+      let i = cursor.val
+      cursor.val = i + 1
+      if i >= 0 && i < out.length() {
+        let n = out[i]
+        let sc = match scroll_map.get(n.path) {
+          Some(s) => s
+          None => (0.0, 0.0)
+        }
+        let bcs : @style.ComputedStyle = if i < base_arr.length() {
+          base_arr[i]
+        } else {
+          n.style
+        }
+        let es = match overrides.get(n.path) {
+          Some(o) => o
+          None => bcs
+        }
+        let nf = elem_node_flags(attrs, n.path, flags)
+        out[i] = { ..n, style: es, flags: nf, scroll_x: sc.0, scroll_y: sc.1, attrs }
+      }
+      for kid in kids {
+        patch_laid_nodes(
+          kid, out, cursor, overrides, base_arr, scroll_map, flags,
+        )
+      }
+    }
   }
 }
 
@@ -344,22 +948,70 @@ fn Session::compute_and_prepare(
 ) -> Array[RNode] {
   let nodes = self.compute_nodes(w, h)
   self.nodes.val = nodes
-  session_canvas_sync(self.canvas_sid, nodes)
+  if self.canvas_sync_dirty.val {
+    session_canvas_sync(self.canvas_sid, nodes)
+    self.canvas_sync_dirty.val = false
+  }
   self.prepare_islands(w, h)
   nodes
 }
 
 ///|
+fn Session::paint_children_list(
+  self : Session,
+  nodes : Array[RNode],
+) -> Array[Array[Int32]] {
+  let gen = self.paint_scene_gen.val
+  match self.children_cache.val {
+    Some((g, ch)) if g == gen => ch
+    _ => {
+      let ch = build_paint_children(nodes)
+      self.children_cache.val = Some((gen, ch))
+      ch
+    }
+  }
+}
+
+fn Session::paint_bounds_cached(
+  self : Session,
+  nodes : Array[RNode],
+  children : Array[Array[Int32]],
+) -> PaintBounds {
+  let gen = self.paint_scene_gen.val
+  match self.pb_cache.val {
+    Some((g, pb)) if g == gen => pb
+    _ => {
+      let pb = compute_paint_bounds(nodes, children)
+      self.pb_cache.val = Some((gen, pb))
+      pb
+    }
+  }
+}
+
+///|
+fn Session::hit_idx(self : Session, x : Double, y : Double) -> Int32 {
+  let nodes = self.nodes.val
+  if nodes.length() == 0 {
+    return 0
+  }
+  let ch = self.paint_children_list(nodes)
+  let pb = self.paint_bounds_cached(nodes, ch)
+  hit_test(nodes, x, y, kids_map=ch, pbounds=pb)
+}
+
 fn Session::paint_prepared(
   self : Session,
   raster : @kit.Raster,
   nodes : Array[RNode],
   w : Int32,
   h : Int32,
+  paint_clip? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
   push_island_paint_context(self.island.val)
   defer pop_island_paint_context()
-  paint_nodes(raster, nodes, w, h, self.theme)
+  let ch = self.paint_children_list(nodes)
+  let pb = self.paint_bounds_cached(nodes, ch)
+  paint_nodes(raster, nodes, w, h, self.theme, ch, pb, paint_clip?)
 }
 
 ///|
@@ -380,6 +1032,531 @@ fn Session::render_into(
   }
   let nodes = self.compute_and_prepare(w, h)
   self.paint_prepared(raster, nodes, w, h)
+  self.record_window_paint(nodes, w, h)
+}
+
+
+///|
+/// Visual margin around a node's border box (shadows, filter blur, transforms,
+/// safety padding) used when computing damage rectangles.
+fn node_dmg_margin(cs : @style.ComputedStyle) -> Double {
+  let bd_pad = if cs.backdrop.length() > 0 { filter_pad(cs.backdrop) } else { 0.0 }
+  let mut m = 32.0 + filter_pad(cs.filter) + bd_pad
+  for sh in cs.shadow {
+    if !sh.inset {
+      let sm = sh.x.abs() + sh.y.abs() + sh.spread.abs() + sh.blur + 8.0
+      if sm > m {
+        m = sm
+      }
+    }
+  }
+  m
+}
+
+///|
+/// Bottom-up painted-subtree bounds (`[minx, miny, maxx, maxy]` per node index)
+/// including each node's paint margin. Assumes pre-order `parent < i`.
+fn subtree_dmg_bounds(nodes : Array[RNode]) -> FixedArray[Double] {
+  let n = nodes.length()
+  let bb : FixedArray[Double] = FixedArray::make(n * 4, 0.0)
+  for i = 0; i < n; i = i + 1 {
+    let nd = nodes[i]
+    let m = node_dmg_margin(nd.style) +
+      (if nd.style.transform.is_empty() { 0.0 } else { (nd.w.abs() + nd.h.abs()) * 0.5 + 16.0 })
+    let x0 = nd.x - m
+    let y0 = nd.y - m
+    let x1 = nd.x + nd.w + m
+    let y1 = nd.y + nd.h + m
+    let o = i * 4
+    bb[o] = x0
+    bb[o + 1] = y0
+    bb[o + 2] = x1
+    bb[o + 3] = y1
+  }
+  let mut i = n - 1
+  while i >= 1 {
+    let p = nodes[i].parent.to_int()
+    if p >= 0 && p < i {
+      let io = i * 4
+      let po = p * 4
+      if bb[io] < bb[po] {
+        bb[po] = bb[io]
+      }
+      if bb[io + 1] < bb[po + 1] {
+        bb[po + 1] = bb[io + 1]
+      }
+      if bb[io + 2] > bb[po + 2] {
+        bb[po + 2] = bb[io + 2]
+      }
+      if bb[io + 3] > bb[po + 3] {
+        bb[po + 3] = bb[io + 3]
+      }
+    }
+    i -= 1
+  }
+  bb
+}
+
+///|
+/// Absolute (generously padded) pixel crop and bytes of each native control
+/// overlay, for exact overlay-change detection between window paints.
+fn session_overlay_snapshot(
+  island : InputIsland?,
+  nodes : Array[RNode],
+) -> Map[String, (Int32, Int32, Int32, Int32, Bytes)] {
+  let out : Map[String, (Int32, Int32, Int32, Int32, Bytes)] = Map([])
+  match island {
+    Some(st) =>
+      if st.overlays.length() > 0 {
+        for i = 0; i < nodes.length(); i = i + 1 {
+          if nodes[i].tag == "input" || nodes[i].tag == "textarea" || nodes[i].tag == "select" {
+            let n = nodes[i]
+            match st.overlays.get(n.id) {
+              Some(img) =>
+                out[n.id] = (
+                  fx_floor_int(n.x - img.dx) - 16,
+                  fx_floor_int(n.y - img.dy) - 16,
+                  img.w + 32,
+                  img.h + 32,
+                  img.pixels,
+                )
+              None => ()
+            }
+          }
+        }
+      }
+    None => ()
+  }
+  out
+}
+
+///|
+/// Merges two rectangles into their bounding rectangle.
+fn union_rect4(
+  a : (Int32, Int32, Int32, Int32),
+  b : (Int32, Int32, Int32, Int32),
+) -> (Int32, Int32, Int32, Int32) {
+  let x0 = if a.0 < b.0 { a.0 } else { b.0 }
+  let y0 = if a.1 < b.1 { a.1 } else { b.1 }
+  let x1 = if a.0 + a.2 > b.0 + b.2 { a.0 + a.2 } else { b.0 + b.2 }
+  let y1 = if a.1 + a.3 > b.1 + b.3 { a.1 + a.3 } else { b.1 + b.3 }
+  (x0, y0, x1 - x0, y1 - y0)
+}
+
+///|
+/// True when two rectangles overlap or are within `gap` pixels of each other.
+fn rects_near(a : (Int32, Int32, Int32, Int32), b : (Int32, Int32, Int32, Int32), gap : Int32) -> Bool {
+  a.0 <= b.0 + b.2 + gap &&
+  b.0 <= a.0 + a.2 + gap &&
+  a.1 <= b.1 + b.3 + gap &&
+  b.1 <= a.1 + a.3 + gap
+}
+
+///|
+fn Session::cur_subtree_dmg_bb(
+  self : Session,
+  nodes : Array[RNode],
+) -> FixedArray[Double] {
+  let gen = self.paint_scene_gen.val
+  match self.cur_dmg_bb_cache.val {
+    Some((g, bb)) if g == gen && bb.length() == nodes.length() * 4 => bb
+    _ => {
+      let bb = subtree_dmg_bounds(nodes)
+      self.cur_dmg_bb_cache.val = Some((gen, bb))
+      bb
+    }
+  }
+}
+
+fn Session::record_window_paint(
+  self : Session,
+  nodes : Array[RNode],
+  w : Int32,
+  h : Int32,
+) -> Unit {
+  self.win_nodes.val = Some(nodes)
+  self.win_nodes_gen.val = self.paint_scene_gen.val
+  let need_bb = match self.win_dmg_bb_cache.val {
+    Some((g, bb)) if g == self.paint_scene_gen.val && bb.length() == nodes.length() * 4 => false
+    _ => true
+  }
+  if need_bb {
+    self.win_dmg_bb_cache.val = Some((self.paint_scene_gen.val, subtree_dmg_bounds(nodes)))
+  }
+  self.win_pw.val = w
+  self.win_ph.val = h
+  self.win_overlay_gen.val = match self.island.val {
+    Some(st) => st.overlay_gen
+    None => -1
+  }
+  self.win_canvas_epoch.val = g_canvas_epoch.val
+  self.win_overlays.val = session_overlay_snapshot(self.island.val, nodes)
+  let revs : Map[String, Int] = Map([])
+  for i = 0; i < nodes.length(); i = i + 1 {
+    if nodes[i].tag == "canvas" {
+      match g_canvas_rev.get(nodes[i].id) {
+        Some(rv) => revs[nodes[i].id] = rv
+        None => ()
+      }
+    }
+  }
+  self.win_canvas_rev.val = revs
+  self.win_popups.val = match self.island.val {
+    Some(st) => st.popups.length() > 0
+    None => false
+  }
+}
+
+
+
+///|
+/// Merges `r` into the small cluster list (up to `max_k` rects). Clusters that
+/// overlap or come within `pad` pixels of each other are merged so kit's
+/// `render_frame` (which invokes `draw` once per queued dirty rect) gets a few
+/// disjoint tight rects instead of one huge bounding box spanning disjoint
+/// dirty rows. Returns `false` when damage should fall back to full invalidate.
+fn add_damage_cluster(
+  clusters : Array[(Int32, Int32, Int32, Int32)],
+  r : (Int32, Int32, Int32, Int32),
+  max_k : Int,
+  pad : Int32,
+) -> Bool {
+  if r.2 <= 0 || r.3 <= 0 {
+    return true
+  }
+  let mut cur = r
+  let mut i = 0
+  while i < clusters.length() {
+    let c = clusters[i]
+    // Merge if overlapping or separated by less than `pad` px.
+    if rects_near(cur, c, pad) {
+      cur = union_rect4(cur, c)
+      let _ = clusters.remove(i)
+      i = 0
+    } else {
+      i = i + 1
+    }
+  }
+  if clusters.length() < max_k {
+    clusters.push(cur)
+    return true
+  }
+  // Full: merge into cluster with smallest area increase (or overlapping one).
+  let mut best = 0
+  let mut best_inc : Double = -1.0
+  for k = 0; k < clusters.length(); k = k + 1 {
+    let u = union_rect4(clusters[k], cur)
+    let inc = u.2.to_double() * u.3.to_double() -
+      clusters[k].2.to_double() * clusters[k].3.to_double()
+    if best_inc < 0.0 || inc < best_inc {
+      best_inc = inc
+      best = k
+    }
+  }
+  clusters[best] = union_rect4(clusters[best], cur)
+  true
+}
+
+///|
+/// O(1) proof that `window_damage_rect_list` would find zero damage since the
+/// last window paint: layout/patch scene generation (`paint_scene_gen`),
+/// native overlay generation (`overlay_gen`), and canvas revision epoch
+/// (`g_canvas_epoch`) all match what was recorded at the last window paint,
+/// viewport size matches, and no native popups are open now or at that paint.
+/// Early-return `compute_nodes` passes keep geometry, styles and scroll equal,
+/// so equal `paint_scene_gen` guarantees an empty per-node diff.
+fn Session::window_damage_unchanged_fast(
+  self : Session,
+  cur : Array[RNode],
+  w : Int32,
+  h : Int32,
+) -> Bool {
+  let prev = match self.win_nodes.val {
+    Some(p) => p
+    None => return false
+  }
+  if self.win_pw.val != w || self.win_ph.val != h || prev.length() != cur.length() || cur.length() == 0 {
+    return false
+  }
+  if self.win_popups.val {
+    return false
+  }
+  match self.island.val {
+    Some(st) if st.popups.length() > 0 => return false
+    _ => ()
+  }
+  self.paint_scene_gen.val == self.win_nodes_gen.val &&
+  self.win_canvas_epoch.val == g_canvas_epoch.val &&
+  self.win_overlay_gen.val == (match self.island.val {
+    Some(st) => st.overlay_gen
+    None => -1
+  })
+}
+
+///|
+/// Computes visual damage since the last window paint as `None` for full-frame
+/// repaint (first paint, node count change, resize, popups, or >50% damage
+/// union), `Some([])` when nothing changed, or `Some(rects)` with 1..6 disjoint
+/// tight rects. Pushing a few disjoint rects to kit lets `draw_region` paint only
+/// those small clips while kit still presents only their bounding union.
+fn Session::window_damage_rect_list(
+  self : Session,
+  cur : Array[RNode],
+  cur_ov : Map[String, (Int32, Int32, Int32, Int32, Bytes)],
+  w : Int32,
+  h : Int32,
+) -> Array[(Int32, Int32, Int32, Int32)]? {
+  let prev = match self.win_nodes.val {
+    Some(p) => p
+    None => return None
+  }
+  if self.win_pw.val != w || self.win_ph.val != h || prev.length() != cur.length() || cur.length() == 0 {
+    return None
+  }
+  let has_popups = match self.island.val {
+    Some(st) => st.popups.length() > 0
+    None => false
+  }
+  if has_popups || self.win_popups.val {
+    return None
+  }
+  if self.window_damage_unchanged_fast(cur, w, h) {
+    return Some([])
+  }
+  let prev_bb = match self.win_dmg_bb_cache.val {
+    Some((g, bb)) if bb.length() == prev.length() * 4 && g == self.win_nodes_gen.val => bb
+    _ => subtree_dmg_bounds(prev)
+  }
+  let cur_bb = self.cur_subtree_dmg_bb(cur)
+  let prev_ov = self.win_overlays.val
+  let n = cur.length()
+  let raw : Array[(Int32, Int32, Int32, Int32)] = []
+  let win_wd = w.to_double()
+  let win_ht = h.to_double()
+
+  let add_box = fn(x0 : Double, y0 : Double, x1 : Double, y1 : Double) {
+    if x1 > x0 && y1 > y0 {
+      let cx0 = if x0 < 0.0 { 0.0 } else { x0 }
+      let cy0 = if y0 < 0.0 { 0.0 } else { y0 }
+      let cx1 = if x1 > win_wd { win_wd } else { x1 }
+      let cy1 = if y1 > win_ht { win_ht } else { y1 }
+      if cx1 > cx0 && cy1 > cy0 {
+        raw.push((fx_floor_int(cx0), fx_floor_int(cy0), fx_ceil_int(cx1) - fx_floor_int(cx0), fx_ceil_int(cy1) - fx_floor_int(cy0)))
+      }
+    }
+  }
+
+  for i = 0; i < n; i = i + 1 {
+    if prev[i].x != cur[i].x ||
+      prev[i].y != cur[i].y ||
+      prev[i].w != cur[i].w ||
+      prev[i].h != cur[i].h ||
+      prev[i].parent != cur[i].parent ||
+      prev[i].scroll_x != cur[i].scroll_x ||
+      prev[i].scroll_y != cur[i].scroll_y ||
+      prev[i].tag != cur[i].tag ||
+      prev[i].id != cur[i].id ||
+      prev[i].text != cur[i].text ||
+      prev[i].style != cur[i].style ||
+      !attrs_geom_eq(prev[i].attrs, cur[i].attrs) {
+      let co = i * 4
+      let x0 = if cur_bb[co] < prev_bb[co] { cur_bb[co] } else { prev_bb[co] }
+      let y0 = if cur_bb[co + 1] < prev_bb[co + 1] { cur_bb[co + 1] } else { prev_bb[co + 1] }
+      let x1 = if cur_bb[co + 2] > prev_bb[co + 2] { cur_bb[co + 2] } else { prev_bb[co + 2] }
+      let y1 = if cur_bb[co + 3] > prev_bb[co + 3] { cur_bb[co + 3] } else { prev_bb[co + 3] }
+      add_box(x0, y0, x1, y1)
+    } else if cur[i].tag == "input" || cur[i].tag == "textarea" || cur[i].tag == "select" {
+      if prev_ov.get(cur[i].id) != cur_ov.get(cur[i].id) {
+        let co = i * 4
+        add_box(cur_bb[co], cur_bb[co + 1], cur_bb[co + 2], cur_bb[co + 3])
+      }
+    }
+  }
+  for i = 1; i < n; i = i + 1 {
+    if cur[i].tag == "canvas" {
+      let b_id = cur[i].id
+      let rev_same = match g_canvas_rev.get(b_id) {
+        Some(rv) =>
+          match self.win_canvas_rev.val.get(b_id) {
+            Some(prv) => rv == prv
+            None => false
+          }
+        None => true
+      }
+      if !rev_same {
+        let co = i * 4
+        add_box(cur_bb[co], cur_bb[co + 1], cur_bb[co + 2], cur_bb[co + 3])
+      }
+    }
+  }
+  for k, r in prev_ov {
+    if !cur_ov.contains(k) {
+      add_box(r.0.to_double(), r.1.to_double(), (r.0 + r.2).to_double(), (r.1 + r.3).to_double())
+    }
+  }
+
+  if raw.length() == 0 {
+    return Some([])
+  }
+  if raw.length() > 400 {
+    return None
+  }
+
+  let win_area = win_wd * win_ht
+  let max_area = win_area * 0.5
+  // Collect backdrop rects once (usually empty on non-blur screens).
+  let bd_rects : Array[(Int32, Int32, Int32, Int32)] = []
+  for i = 0; i < n; i = i + 1 {
+    if cur[i].style.backdrop.length() > 0 {
+      let bp = filter_pad(cur[i].style.backdrop) + 16.0
+      let x0 = fx_floor_int(cur[i].x - bp)
+      let y0 = fx_floor_int(cur[i].y - bp)
+      let x1 = fx_ceil_int(cur[i].x + cur[i].w + bp)
+      let y1 = fx_ceil_int(cur[i].y + cur[i].h + bp)
+      bd_rects.push((x0, y0, x1 - x0, y1 - y0))
+    }
+  }
+
+  let clusters : Array[(Int32, Int32, Int32, Int32)] = []
+  for r in raw {
+    if !add_damage_cluster(clusters, r, 6, 8) {
+      return None
+    }
+  }
+
+  // Expand each cluster over intersecting backdrop blur rects (fixpoint <= 4).
+  // Kit's `bk_ctx_dirty_rect` merges overlapping rects at queue time anyway.
+  let out : Array[(Int32, Int32, Int32, Int32)] = []
+  for c0 in clusters {
+    let mut c = c0
+    if bd_rects.length() > 0 {
+      let mut pass = 0
+      let mut grew = true
+      while pass < 4 && grew {
+        pass = pass + 1
+        grew = false
+        for bd in bd_rects {
+          if c.0 + c.2 > bd.0 && c.0 < bd.0 + bd.2 &&
+            c.1 + c.3 > bd.1 && c.1 < bd.1 + bd.3 {
+            let u = union_rect4(c, bd)
+            if u != c {
+              if u.2.to_double() * u.3.to_double() > max_area {
+                return None
+              }
+              c = u
+              grew = true
+            }
+          }
+        }
+      }
+    }
+    if c.2 > 0 && c.3 > 0 {
+      if c.2.to_double() * c.3.to_double() > max_area {
+        return None
+      }
+      out.push(c)
+    }
+  }
+  if out.length() == 0 {
+    return Some([])
+  }
+  if out.length() == 1 {
+    return Some(out)
+  }
+  // If the union of the rects is small anyway, or many clusters exceed kit's
+  // comfort budget, keep them disjoint (kit merges overlapping ones itself).
+  Some(out)
+}
+
+///|
+/// Queues precise kit damage computed from `nodes` (up to 6 disjoint tight
+/// rects, or nothing when unchanged, or full invalidate for `None`). Inside a
+/// `WindowHost` custom event these requests are staged and reconciled into
+/// kit's dirty list at event end; outside an event kit merges overlapping rects
+/// and collapses to one bbox beyond `BK_MAX_DIRTY` (24).
+fn Session::queue_window_damage(self : Session, nodes : Array[RNode]) -> Unit {
+  if self.freed {
+    return
+  }
+  let c = match self.win_custom.val {
+    Some(cc) => cc
+    None => return
+  }
+  let w = self.width.val
+  let h = self.height.val
+  if self.window_damage_unchanged_fast(nodes, w, h) {
+    return
+  }
+  let cur_ov = session_overlay_snapshot(self.island.val, nodes)
+  match self.window_damage_rect_list(nodes, cur_ov, w, h) {
+    None => ui_win_invalidate_ffi(c.raw())
+    Some(rs) =>
+      for r in rs {
+        if r.2 > 0 && r.3 > 0 {
+          if ui_custom_dirty_rect_ffi(c.raw(), r.0, r.1, r.2, r.3) == 0 {
+            ui_win_invalidate_ffi(c.raw())
+            break
+          }
+        }
+      }
+  }
+}
+
+/// Queues precise kit damage for visual changes since the last window paint
+/// (instead of invalidating the whole custom widget), or nothing when the
+/// rendered scene did not change. Call outside `BK_render` (events/timers).
+fn Session::mark_window_repaint(self : Session) -> Unit {
+  if self.freed {
+    return
+  }
+  let w = self.width.val
+  let h = self.height.val
+  let nodes = self.compute_and_prepare(w, h)
+  self.queue_window_damage(nodes)
+}
+
+/// Event-path variant for `WindowHost`: `handle_custom_event` branches all end
+/// with `Session::flush()`, which already ran `compute_and_prepare` on the final
+/// post-event state. Reusing `self.nodes.val` avoids recomputing layout and
+/// native island preparation a second time for the same event.
+fn Session::mark_window_repaint_after_flush(self : Session) -> Unit {
+  if self.freed {
+    return
+  }
+  let nodes = if self.nodes.val.length() > 0 {
+    self.nodes.val
+  } else {
+    self.compute_and_prepare(self.width.val, self.height.val)
+  }
+  self.queue_window_damage(nodes)
+}
+
+///|
+/// Window `draw` callback entry: paints all of kit's current draw clip (which
+/// kit already cleared for this damage region). Main-raster pixel writes,
+/// subtree culling and rounded-clip child layers are restricted to `kit_clip`;
+/// effect layers/backdrops compute their sampled neighborhoods while leaving
+/// pixels outside `kit_clip` untouched on the persistent window raster.
+fn Session::render_window_draw(
+  self : Session,
+  raster : @kit.Raster,
+  w : Int32,
+  h : Int32,
+  kit_clip : (Int32, Int32, Int32, Int32)?,
+) -> Unit {
+  let size_changed = self.width.val != w || self.height.val != h
+  self.width.val = w
+  self.height.val = h
+  if size_changed {
+    let _ = emit_resize(w.to_double(), h.to_double())
+  }
+  let nodes = self.compute_and_prepare(w, h)
+  if size_changed {
+    self.paint_prepared(raster, nodes, w, h)
+  } else {
+    self.paint_prepared(raster, nodes, w, h, paint_clip?=kit_clip)
+  }
+  self.record_window_paint(nodes, w, h)
 }
 
 ///|
@@ -853,7 +2030,7 @@ fn Session::dispatch(
   if nodes.length() == 0 {
     return false
   }
-  let idx = hit_test(nodes, x, y)
+  let idx = self.hit_idx(x, y)
   self.dispatch_from(idx, name, data)
 }
 
@@ -885,7 +2062,7 @@ fn Session::hit_info(
   if nodes.length() == 0 {
     return (0, None, false)
   }
-  let idx = hit_test(nodes, x, y)
+  let idx = self.hit_idx(x, y)
   if idx <= 0 {
     (0, None, false)
   } else {
@@ -979,6 +2156,49 @@ fn mouse_at(x : Double, y : Double) -> @common.Mouse {
 }
 
 ///|
+fn key_spec_matches(spec : String, name : String) -> Bool {
+  name.length() > 0 && spec.contains("\n" + name + "\n")
+}
+
+///|
+fn key_default_prevented(
+  nodes : Array[RNode],
+  idx : Int32,
+  k : @common.Keyboard,
+  keysym : String,
+) -> Bool {
+  let mut i = idx
+  while i >= 0 && i < nodes.length() {
+    let n = nodes[i]
+    match n.attrs.get("prevent_key_default") {
+      Some(spec) =>
+        if spec != "" {
+          let kk = k.key()
+          if key_spec_matches(spec, kk) || key_spec_matches(spec, keysym) {
+            return true
+          }
+          if (kk == "Enter" || keysym == "Enter") && key_spec_matches(spec, "Return") {
+            return true
+          }
+          if (kk == "Return" || keysym == "Return") && key_spec_matches(spec, "Enter") {
+            return true
+          }
+        }
+      None => ()
+    }
+    let stop = match n.attrs.get("stop_propagation") {
+      Some(v) => v == "true"
+      None => false
+    }
+    if stop {
+      break
+    }
+    i = n.parent
+  }
+  false
+}
+
+///|
 fn keyboard_from(
   text : String,
   keysym : String,
@@ -1030,8 +2250,10 @@ pub fn Session::press(self : Session, x : Double, y : Double) -> Bool {
     if self.island_has_popup() {
       self.popup_capture.val = true
       match self.island.val {
-        Some(st) =>
+        Some(st) => {
+          st.render_dirty.val = true
           ignore(st.host.press(x.to_int(), y.to_int(), mods=@kit.MOD_BUTTON1))
+        }
         None => ()
       }
     }
@@ -1065,8 +2287,10 @@ pub fn Session::press(self : Session, x : Double, y : Double) -> Bool {
     popup_consumed = true
     self.popup_capture.val = true
     match self.island.val {
-      Some(st) =>
+      Some(st) => {
+        st.render_dirty.val = true
         ignore(st.host.press(x.to_int(), y.to_int(), mods=@kit.MOD_BUTTON1))
+      }
       None => ()
     }
   } else if idx2 > 0 && !disabled2 {
@@ -1090,6 +2314,7 @@ pub fn Session::press(self : Session, x : Double, y : Double) -> Bool {
                 Some(p) => p
                 None => (x.to_int(), y.to_int())
               }
+              st.render_dirty.val = true
               ignore(st.host.press(pt.0, pt.1, mods=@kit.MOD_BUTTON1))
             }
           }
@@ -1160,13 +2385,16 @@ pub fn Session::release(self : Session, x : Double, y : Double) -> Bool {
   let mut commit_key : String? = None
   if popup_consumed {
     match self.island.val {
-      Some(st) =>
+      Some(st) => {
+        st.render_dirty.val = true
         ignore(st.host.release(x.to_int(), y.to_int(), mods=@kit.MOD_BUTTON1))
+      }
       None => ()
     }
   } else if was_pressed && self.path_is_island(press_path) {
     match self.island.val {
       Some(st) => {
+        st.render_dirty.val = true
         if self.island_has_popup() {
           ignore(st.host.release(x.to_int(), y.to_int(), mods=@kit.MOD_BUTTON1))
         } else if st.pressed_checked {
@@ -1182,6 +2410,7 @@ pub fn Session::release(self : Session, x : Double, y : Double) -> Bool {
           } else {
             (x.to_int(), y.to_int())
           }
+          st.render_dirty.val = true
           ignore(st.host.release(pt.0, pt.1, mods=@kit.MOD_BUTTON1))
           let idx_after = node_index_of_path(self.nodes.val, press_path)
           if idx_after > 0 {
@@ -1332,21 +2561,12 @@ pub fn Session::magnify(
 }
 
 ///|
-/// Moves focus to the element with HTML `id` (`focus`/`blur` boundary events
-/// fire as for a pointer click). Returns `false` when no element has `id`.
-pub fn Session::focus_id(self : Session, id : String) -> Bool {
+fn Session::focus_index_set(self : Session, idx : Int32) -> Bool {
   let nodes = self.nodes.val
-  let mut found = -1
-  for i = 1; i < nodes.length(); i = i + 1 {
-    if nodes[i].id == id && nodes[i].tag != "#text" {
-      found = i
-      break
-    }
-  }
-  if found < 0 || disabled_in_chain(nodes, found) {
+  if idx <= 0 || idx >= nodes.length() || disabled_in_chain(nodes, idx) {
     return false
   }
-  let target = Some(nodes[found].path)
+  let target = Some(nodes[idx].path)
   let old = self.focus_path.val
   let changed = old != target
   self.focus_path.val = target
@@ -1360,8 +2580,138 @@ pub fn Session::focus_id(self : Session, id : String) -> Bool {
 }
 
 ///|
+/// Moves focus to the element with HTML `id` (`focus`/`blur` boundary events
+/// fire as for a pointer click). Returns `false` when no element has `id` or the
+/// element is disabled.
+pub fn Session::focus_id(self : Session, id : String) -> Bool {
+  let nodes = self.nodes.val
+  let mut found = -1
+  for i = 1; i < nodes.length(); i = i + 1 {
+    if nodes[i].id == id && nodes[i].tag != "#text" {
+      found = i
+      break
+    }
+  }
+  if found < 0 {
+    return false
+  }
+  self.focus_index_set(found)
+}
+
+///|
+/// Removes focus from the currently focused element (sets the DOM focus path
+/// to `None`, releases native input-island text focus and dispatches `blur`).
+/// Unlike focusing another widget to steal focus away, no other element gains
+/// a focus ring. Safe to call when nothing is focused. Borrowed session state
+/// is updated in place; no handles are transferred.
+///
+/// ```mbt nocheck
+/// s.blur()
+/// assert_false(s.text_input_focused())
+/// ```
+pub fn Session::blur(self : Session) -> Unit {
+  let old = self.focus_path.val
+  if old is Some(_) {
+    self.focus_path.val = None
+    ignore(self.focus_boundary(old, None))
+  }
+  ignore(self.sync_island_focus())
+  ignore(self.drain_island_events())
+  self.flush()
+}
+
+///|
+/// Moves focus to the next (or previous when `backwards=true`) focusable
+/// element in document order, wrapping around and skipping text nodes,
+/// disabled elements, zero-size elements and elements with `tabindex="-1"`.
+/// Returns `true` when a target was focused. Borrowed session state is updated
+/// in place; no handles are transferred.
+///
+/// Call this from a `Tab` key handler to implement standard keyboard Tab
+/// traversal. It is explicit rather than automatic so apps that use `Tab` as
+/// their own shortcut (editors, spreadsheets, launchers) are not broken.
+///
+/// ```mbt nocheck
+/// if k.key() == "Tab" {
+///   let _ = s.focus_next(backwards=k.shift_key())
+/// }
+/// ```
+pub fn Session::focus_next(self : Session, backwards? : Bool) -> Bool {
+  self.flush()
+  let nodes = self.nodes.val
+  let n = nodes.length()
+  if n <= 1 {
+    return false
+  }
+  let back = backwards.unwrap_or(false)
+  let cur = node_index_of_path(nodes, self.focus_path.val)
+  let mut steps = 0
+  let mut i = cur
+  while steps < n {
+    steps = steps + 1
+    if back {
+      i = if i <= 0 { n - 1 } else { i - 1 }
+    } else {
+      i = if i + 1 >= n { 1 } else { i + 1 }
+    }
+    if i <= 0 {
+      continue
+    }
+    let nd = nodes[i]
+    if nd.tag == "#text" || !nd.focusable || nd.flags.disabled {
+      continue
+    }
+    let skip_tab = match nd.attrs.get("tabindex") {
+      Some(tv) => tv == "-1"
+      None => false
+    }
+    if skip_tab || nd.w <= 0.0 || nd.h <= 0.0 || disabled_in_chain(nodes, i) {
+      continue
+    }
+    return self.focus_index_set(i)
+  }
+  false
+}
+
+///|
+/// Synthesises a click on the currently focused element if that element itself
+/// has a `click` handler (and is not disabled). Returns `true` when a click was
+/// dispatched. Borrowed session state is read synchronously; no handles are
+/// transferred. Use with `focus_next` so Enter/Space can activate the focused
+/// button or clickable row without maintaining an id-prefix list.
+///
+/// ```mbt nocheck
+/// let _ = s.focus_id("save-btn")
+/// let activated = s.click_focused()
+/// ```
+pub fn Session::click_focused(self : Session) -> Bool {
+  let nodes = self.nodes.val
+  match self.focus_path.val {
+    Some(p) => {
+      let idx = node_index_of_path(nodes, Some(p))
+      if idx <= 0 || disabled_in_chain(nodes, idx) {
+        return false
+      }
+      let n = nodes[idx]
+      if !n.attrs.has_handler("click") {
+        return false
+      }
+      let mx = n.x + n.w * 0.5
+      let my = n.y + n.h * 0.5
+      let any = self.dispatch_to_path(n.path, "click", MouseData(mouse_at(mx, my)))
+      self.flush()
+      any
+    }
+    None => false
+  }
+}
+
+///|
 /// Synthesises a pointer move at `(x, y)`: updates the hover flag, dispatches
-/// `mousemove` / `mouse_move`, and notifies `on_mouse_move` subscriptions.
+/// `mousemove` / `pointermove` / `mouse_move`, and notifies `on_mouse_move`
+/// subscriptions. Recomputes layout/prepared overlays only when one of those
+/// handlers/subscriptions/boundary events ran, hover path changed, or native
+/// island work is pending; pure same-node moves with no handlers skip `flush`.
 pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
   let m = mouse_at(x, y)
   let (hit_idx, path, _) = self.hit_info(x, y)
@@ -1375,8 +2725,16 @@ pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
   // Native input islands track hover and text-selection dragging themselves.
   let mods = if self.pressed.val is Some(_) { @kit.MOD_BUTTON1 } else { 0 }
   match self.island.val {
-    Some(st) =>
+    Some(st) => {
       if st.control_count() > 0 {
+        let hk = match self.island_key_at_index(hit_idx) {
+          Some(k) => k
+          None => ""
+        }
+        if self.pressed.val is Some(_) || hk != st.hover_key {
+          st.render_dirty.val = true
+          st.hover_key = hk
+        }
         if self.island_has_popup() {
           ignore(st.host.motion(x.to_int(), y.to_int(), mods~))
         } else {
@@ -1386,12 +2744,23 @@ pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
           }
         }
       }
+    }
     None => ()
   }
   let native_events = self.drain_island_events()
-  let a = self.dispatch("mousemove", MouseData(m), x, y)
-  let pm = self.dispatch("pointermove", MouseData(m), x, y)
-  let b = self.dispatch("mouse_move", MouseData(m), x, y)
+  let mut ev_gen = self.paint_scene_gen.val
+  let mut ev_idx = hit_idx
+  let a = self.dispatch_from(ev_idx, "mousemove", MouseData(m))
+  if self.paint_scene_gen.val != ev_gen {
+    ev_gen = self.paint_scene_gen.val
+    ev_idx = self.hit_idx(x, y)
+  }
+  let pm = self.dispatch_from(ev_idx, "pointermove", MouseData(m))
+  if self.paint_scene_gen.val != ev_gen {
+    ev_gen = self.paint_scene_gen.val
+    ev_idx = self.hit_idx(x, y)
+  }
+  let b = self.dispatch_from(ev_idx, "mouse_move", MouseData(m))
   // Pointer capture while the primary button is held: moves outside the
   // pressed element are also delivered to the pressed element.
   let mut cap = false
@@ -1405,15 +2774,33 @@ pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
     None => ()
   }
   let sub_fired = emit_mouse_move(m)
-  self.flush()
-  a || pm || b || cap || sub_fired || boundary || native_events || hover_changed
+  let island_touched = match self.island.val {
+    Some(st) => st.render_dirty.val || st.host.needs_render()
+    None => false
+  }
+  let changed = a || pm || b || cap || sub_fired || boundary || native_events || hover_changed
+  // No handler, subscription, boundary event, native island effect or hover
+  // path change and no island render work pending: `compute_nodes` would
+  // early-return unchanged nodes, so skip the full flush/prepare pass
+  // (high-frequency pointer moves within one element often hit this case).
+  if changed || island_touched {
+    self.flush()
+  }
+  changed
 }
 
 ///|
 /// Synthesises a key event on the focused node (falling back to node index 1
 /// when nothing has focus and a stale focus path is ignored): dispatches
 /// `keydown` and, when text was typed,
-/// `input`; then notifies `on_key_down` subscriptions.
+/// `input`; then notifies `on_key_down` subscriptions. Keys listed in
+/// `Attrs::prevent_key_default` on the focused node or its ancestors skip the
+/// native widget / default text insertion step while still dispatching DOM
+/// `keydown` and notifying `on_key_down` subscriptions. If native Escape
+/// (`TE_CANCEL`) dropped kit focus on an earlier key, later keys do not
+/// resurrect native focus or insert text into that control; explicit `focus_id`
+/// or a pointer press focuses it again as usual. Return (`TE_CONFIRM`) keeps
+/// focus so editing continues after submit as before.
 pub fn Session::key(
   self : Session,
   text : String,
@@ -1433,36 +2820,67 @@ pub fn Session::key(
   }
   // Route the key to the native control when the focused element is an
   // `<input>` / `<textarea>` backed by the island; the widget edits its text
-  // and emits `input` events through the native change callback.
+  // and emits `input` events through the native change callback. Keys listed in
+  // `prevent_key_default` on the focused node or its ancestors skip only this
+  // default native/text insertion step, never DOM keydown or subscriptions.
+  let pidx = if self.focus_path.val is None && self.nodes.val.length() > 1 {
+    1
+  } else {
+    self.focus_index()
+  }
+  let prevent_native = key_default_prevented(self.nodes.val, pidx, k, keysym)
   let mut native = false
   let mut native_events = false
   match self.desired_focus_key() {
     Some(key) => {
-      let focus_sync = self.sync_island_focus()
-      let allow = !self.island_focus_read_only() ||
-        readonly_key_allowed(text, keysym, mods)
-      match self.island.val {
-        Some(st) =>
-          if allow {
-            native = st.host.key(text, keysym, mods~) || focus_sync
-          } else {
-            native = focus_sync
-          }
-        None => ()
+      // Native Escape (`TE_CANCEL`) releases kit focus without emitting a
+      // change; `esc_blur_key` marks that input so subsequent keys do not
+      // resurrect native focus or inject text into it. Return (`TE_CONFIRM`)
+      // intentionally does not set it so editing continues after submit.
+      // DOM `keydown` and `emit_key_down` always fire; `focus_path` is not
+      // mutated here. Explicit `focus_id`/clicks focus native controls through
+      // `sync_island_focus`, which clears `esc_blur_key`.
+      let skip_native = match self.island.val {
+        Some(st) => st.esc_blur_key == Some(key) && st.host.focused() is None
+        None => false
       }
-      native_events = self.drain_island_events()
-      if allow && self.commit_range_change(key) {
-        native = true
+      if !skip_native {
+        let focus_sync = self.sync_island_focus()
+        let allow = !prevent_native && (!self.island_focus_read_only() ||
+          readonly_key_allowed(text, keysym, mods))
+        match self.island.val {
+          Some(st) =>
+            if allow {
+              st.render_dirty.val = true
+              native = st.host.key(text, keysym, mods~) || focus_sync
+            } else {
+              native = focus_sync
+            }
+          None => ()
+        }
+        native_events = self.drain_island_events()
+        if allow && self.commit_range_change(key) {
+          native = true
+        }
+        match self.island.val {
+          Some(st) =>
+            match st.controls.get(key) {
+              Some(c) =>
+                if is_text_like(c.kind) {
+                  let is_esc = keysym == "Escape" || keysym == "Esc"
+                  st.esc_blur_key = if is_esc && st.host.focused() is None { Some(key) } else { None }
+                } else {
+                  st.esc_blur_key = None
+                }
+              None => st.esc_blur_key = None
+            }
+          None => ()
+        }
       }
     }
     None => {
-      let idx2 = if self.focus_path.val is None && self.nodes.val.length() > 1 {
-        1
-      } else {
-        self.focus_index()
-      }
-      if text.length() > 0 && idx2 > 0 {
-        native = self.dispatch_from(idx2, "input", TextData(text))
+      if !prevent_native && text.length() > 0 && pidx > 0 {
+        native = self.dispatch_from(pidx, "input", TextData(text))
       }
     }
   }
@@ -1567,8 +2985,8 @@ fn Session::apply_scroll_at(
   if nodes.length() == 0 {
     return false
   }
-  let children = nodes_children(nodes)
-  let mut idx = hit_test(nodes, x, y)
+  let children = self.paint_children_list(nodes)
+  let mut idx = self.hit_idx(x, y)
   let mut changed = false
   while idx > 0 && !changed {
     let n = nodes[idx]
@@ -1628,6 +3046,7 @@ pub fn Session::wheel(
           Some(p) => p
           None => (x.to_int(), y.to_int())
         }
+        st.render_dirty.val = true
         native = st.host.wheel(pt.0, pt.1, delta, mods=0)
         false
       }
@@ -1645,7 +3064,8 @@ pub fn Session::wheel(
 
 ///|
 /// Programmatically scrolls the element with id `id` to `(sx, sy)` (clamped
-/// to its content extent) and repaints.
+/// to its content extent) and repaints. When the clamped target already equals
+/// the laid-out scroll offset, returns `true` without an extra layout/paint.
 pub fn Session::scroll_to(
   self : Session,
   id : String,
@@ -1671,6 +3091,10 @@ pub fn Session::scroll_to(
   let (ext_w, ext_h) = scroll_content_extent(nodes, children, found)
   let x = fx_clamp(sx, 0.0, fx_max2(0.0, ext_w - n.w))
   let y = fx_clamp(sy, 0.0, fx_max2(0.0, ext_h - n.h))
+  if n.scroll_x == x && n.scroll_y == y {
+    self.scroll.val[n.path] = (x, y)
+    return true
+  }
   self.scroll.val[n.path] = (x, y)
   self.flush()
   true
@@ -1767,8 +3191,8 @@ fn handle_custom_event(session : Session, e : @kit.CustomEvent) -> Unit {
       session.hover_path.val = None
       if old_hover is Some(_) {
         let _ = session.hover_boundary(old_hover, None)
+        session.flush()
       }
-      session.flush()
     }
     @kit.CustomEventKind::Magnify => {
       let _ = session.magnify(x, y, e.magnify)
@@ -1782,7 +3206,7 @@ fn handle_custom_event(session : Session, e : @kit.CustomEvent) -> Unit {
     @kit.CustomEventKind::Wheel => {
       let _ = session.wheel(x, y, e.wheel_x, e.wheel_y)
     }
-    _ => ()
+    _ => session.flush()
   }
 }
 
@@ -1817,16 +3241,17 @@ fn window_wake_delay(
 
 ///|
 /// Advances the runtime virtual clock by real elapsed monotonic time (capped at
-/// 1s per wake so resuming from a long stall does not burst catch-up ticks).
-fn pump_window_clock(last_wall : Ref[Int32]) -> Unit {
+/// 1s per wake so resuming from a long stall does not burst catch-up ticks) and
+/// returns the number of runtime jobs drained. Never call from inside `draw`.
+fn pump_window_clock(last_wall : Ref[Int32]) -> Int32 {
   let now_w = window_clock_ms_ffi()
   let dt = now_w - last_wall.val
   last_wall.val = now_w
   if dt > 0 {
     let step = if dt > 1000 { 1000 } else { dt }
-    let _ = tick(step)
+    tick(step)
   } else {
-    let _ = drain()
+    drain()
   }
 }
 
@@ -1875,3 +3300,4 @@ pub fn App::mount(self : App, element_id : String) -> Unit {
 pub fn App::hydrate(self : App) -> Unit {
   self.run()
 }
+

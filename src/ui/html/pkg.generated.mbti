@@ -482,6 +482,7 @@ pub fn Attrs::playsinline(Self, Bool) -> Self
 pub fn Attrs::popover(Self, String) -> Self
 pub fn Attrs::poster(Self, String) -> Self
 pub fn Attrs::preload(Self, String) -> Self
+pub fn Attrs::prevent_key_default(Self, Array[String]) -> Self
 pub fn Attrs::readonly_(Self, Bool) -> Self
 pub fn Attrs::referrerpolicy(Self, String) -> Self
 pub fn Attrs::rel(Self, String) -> Self

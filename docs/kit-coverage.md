@@ -1,7 +1,7 @@
 # `@kit` Concept Coverage Matrix (K12)
 
 This document is generated in full by `python scripts/check_kit_coverage.py --write` (the concept matrix is maintained in the `header` of `render_doc` in that script). Do not edit it by hand.
-Criterion: the 448 C functions in `scripts/api_spec.json` = wrapped (a `@kit` module calls the corresponding `@bui` binding) + excluded (13 exclusions with documented reasons, listed in the per-symbol table below).
+Criterion: the 451 C functions in `scripts/api_spec.json` = wrapped (a `@kit` module calls the corresponding `@bui` binding) + excluded (16 exclusions with documented reasons, listed in the per-symbol table below).
 
 ## Concept Matrix (17 kit Concept Domains)
 
@@ -477,3 +477,6 @@ Criterion: the 448 C functions in `scripts/api_spec.json` = wrapped (a `@kit` mo
 | `bui_set_render_sink` | Excluded: render sink layer: bound in @bui, not part of kit widgets |
 | `bui_set_viewport` | Excluded: render sink layer: bound in @bui, not part of kit widgets |
 | `bui_version_string` | Excluded: versioning: @kit.version_string |
+| `GPU_backend_sink_set` | Excluded: render sink backend layer: bound in @bui (gpu_backend_sink_set), not kit widgets |
+| `GPU_backend_sink_get` | Excluded: render sink backend layer: bound in @bui (gpu_backend_sink_get), not kit widgets |
+| `GPU_viewport_size_set` | Excluded: backend viewport size: bound in @bui (gpu_viewport_size_set), not kit widgets |

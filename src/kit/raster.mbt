@@ -393,6 +393,41 @@ pub fn Raster::gradient(
 }
 
 ///|
+/// Draws a horizontal two-colour gradient capsule (pill) at `(x, y, w, h)`
+/// from `c0` on the left to `c1` on the right.
+///
+/// Built from the two end discs and a middle bilinear gradient so there are
+/// no seams between cap and body. When `w <= h` (too narrow for two caps)
+/// draws a solid rounded pill in the midpoint colour `c0.mix(c1, 0.5)`.
+/// Non-positive `w` or `h` draws nothing.
+///
+/// ```mbt nocheck
+/// raster.gradient_pill(10.0, 10.0, 120.0, 6.0, c_start, c_end)
+/// ```
+pub fn Raster::gradient_pill(
+  self : Raster,
+  x : Double,
+  y : Double,
+  w : Double,
+  h : Double,
+  c0 : Rgba,
+  c1 : Rgba
+) -> Unit {
+  if w <= 0.0 || h <= 0.0 {
+    return
+  }
+  if w <= h {
+    self.round_rect(x, y, w, h, h * 0.5, c0.mix(c1, 0.5))
+    return
+  }
+  let rad = h * 0.5
+  let cy = y + rad
+  self.circle(x + rad, cy, rad, 0.0, c0)
+  self.circle(x + w - rad, cy, rad, 0.0, c1)
+  self.gradient(x + rad, y, w - h, h, c0, c1, c1, c0)
+}
+
+///|
 /// C: `void BUI_raster_shadow(BuiRaster * r, float x, float y, float w, float h, float radius, float size, float alpha)`
 ///
 /// Soft drop shadow around a rounded box, fading out over `size` pixels.
@@ -498,12 +533,37 @@ pub fn Raster::sphere(
 }
 
 ///|
+/// Corner bit: top-left rounded corner for `Raster::widget` (`BUI_CORNER_TOP_LEFT`).
+pub const CORNER_TOP_LEFT : Int32 = @bui.BUI_CORNER_TOP_LEFT
+
+///|
+/// Corner bit: top-right rounded corner (`BUI_CORNER_TOP_RIGHT`, value `2`).
+pub const CORNER_TOP_RIGHT : Int32 = @bui.BUI_CORNER_TOP_RIGHT
+
+///|
+/// Corner bit: bottom-right rounded corner (`BUI_CORNER_BOTTOM_RIGHT`, value `4`).
+pub const CORNER_BOTTOM_RIGHT : Int32 = @bui.BUI_CORNER_BOTTOM_RIGHT
+
+///|
+/// Corner bit: bottom-left rounded corner (`BUI_CORNER_BOTTOM_LEFT`, value `8`).
+pub const CORNER_BOTTOM_LEFT : Int32 = @bui.BUI_CORNER_BOTTOM_LEFT
+
+///|
+/// All four corners rounded (`CORNER_TOP_LEFT | CORNER_TOP_RIGHT | CORNER_BOTTOM_RIGHT | CORNER_BOTTOM_LEFT`, value `15`).
+pub const CORNER_ALL : Int32 = @bui.BUI_CORNER_ALL
+
+///|
 /// C: `void BUI_raster_widget(BuiRaster * r, float x, float y, float w, float h, float radius, int corners, const float inner_top[4], const float inner_bottom[4], const float outline[4], float outline_width, const float emboss[4])`
 ///
 /// One Blender widget base in a single pass: gradient fill from `inner_top`
 /// to `inner_bottom`, an inside `outline` of `outline_width`, an `emboss`
 /// line below the box. Any colour may be `None`; corners not in `corners`
-/// (`BUI_CORNER_*` bits) are square.
+/// (`CORNER_*` constants in `@kit`, or `BUI_CORNER_*` bits, e.g. `CORNER_ALL`
+/// for `15`) are square. `outline_width` defaults to `0.0` (an omitted
+/// `outline_width` draws no visible outline even when `outline` is given);
+/// omitting both `inner_top` and `inner_bottom` draws an outline-only shape.
+/// For convenience wrappers with a visible default border width see
+/// `Raster::round_box` and `Raster::round_outline`.
 pub fn Raster::widget(
   self : Raster,
   x : Double,
@@ -565,6 +625,66 @@ pub fn Raster::widget(
   )
 }
 
+///|
+/// Draws a rounded box on `rect` with solid fill (`fill`, or vertical gradient
+/// from `fill` to `fill_bottom` when both given), optional inside border
+/// (`outline`) and corner selection (`corners`, default `CORNER_ALL`).
+///
+/// Unlike `Raster::widget`, `outline_width` defaults to `1.0` so passing
+/// `outline` alone draws a visible 1 px border (C clamps radius to half size).
+///
+/// ```mbt nocheck
+/// raster.round_box(@kit.Rect::new(8, 8, 120, 32), 6.0, fill=bg, outline=border)
+/// ```
+pub fn Raster::round_box(
+  self : Raster,
+  rect : Rect,
+  radius : Double,
+  fill? : Rgba,
+  fill_bottom? : Rgba,
+  outline? : Rgba,
+  outline_width? : Double,
+  corners? : Int
+) -> Unit {
+  let ib = match fill_bottom {
+    Some(b) => Some(b)
+    None => fill
+  }
+  let cs = corners.unwrap_or(CORNER_ALL)
+  self.widget(
+    rect.x.to_double(),
+    rect.y.to_double(),
+    rect.w.to_double(),
+    rect.h.to_double(),
+    radius,
+    cs,
+    inner_top?=fill,
+    inner_bottom?=ib,
+    outline?=outline,
+    outline_width=outline_width.unwrap_or(1.0),
+  )
+}
+
+///|
+/// Draws a rounded-rectangle outline on `rect` with no interior fill
+/// (`width` pixels wide, default `1.0`; `corners` default `CORNER_ALL`).
+pub fn Raster::round_outline(
+  self : Raster,
+  rect : Rect,
+  radius : Double,
+  color : Rgba,
+  width? : Double,
+  corners? : Int
+) -> Unit {
+  self.round_box(
+    rect,
+    radius,
+    outline=color,
+    outline_width=width.unwrap_or(1.0),
+    corners=corners.unwrap_or(CORNER_ALL),
+  )
+}
+
 // ---- text ------------------------------------------------------------------
 
 ///|
@@ -580,6 +700,12 @@ pub fn Raster::set_font(self : Raster, family : String, flags : Int) -> Unit {
 ///
 /// Draws `text` with its baseline at `y` (the pen starts at `x`) at em size
 /// `size` in pixels; returns the drawn width.
+///
+/// Font state note: the raster keeps its current `(family, flags)` font face.
+/// `flags` is only applied by this method together with `family`; when
+/// `family` is omitted the previously selected font on the raster is used
+/// (and is left unchanged). Use `Raster::text_fit` to set both family and
+/// flags explicitly on every call and ellipsize to a width budget.
 pub fn Raster::text(
   self : Raster,
   text : String,
@@ -601,6 +727,42 @@ pub fn Raster::text(
     Float::from_double(y),
     text,
     utf8_byte_len(text),
+    Float::from_double(size),
+    color.to_floats(),
+  )
+}
+
+///|
+/// Draws `text` ellipsized to fit `max_width` pixels and returns the drawn
+/// pixel width (baseline at `y`, pen starts at `x`).
+///
+/// Unlike `Raster::text`, this always sets the raster font to
+/// `(family.unwrap_or(""), flags.unwrap_or(0))` before measuring and drawing,
+/// so `flags` (such as `FONT_BOLD`) always take effect and bold/font choices
+/// never leak in from earlier unrelated draws. Measurement and drawing use
+/// the exact same `(family, flags, size)` parameters. Ellipsizing uses
+/// `text_ellipsize` (see there for truncation rules).
+pub fn Raster::text_fit(
+  self : Raster,
+  text : String,
+  x : Double,
+  y : Double,
+  max_width : Double,
+  size : Double,
+  color : Rgba,
+  flags? : Int32,
+  family? : String,
+) -> Int32 {
+  let fam = family.unwrap_or("")
+  let fl = flags.unwrap_or(0)
+  self.set_font(fam, fl)
+  let fitted = text_ellipsize(text, max_width, family=fam, size~, flags=fl)
+  @bui.raster_text(
+    self.inner,
+    Float::from_double(x),
+    Float::from_double(y),
+    fitted,
+    utf8_byte_len(fitted),
     Float::from_double(size),
     color.to_floats(),
   )

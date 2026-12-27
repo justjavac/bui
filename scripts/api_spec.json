@@ -6551,5 +6551,34 @@
   "name": "bui_version_string",
   "qual": "const char *(void)",
   "params": []
+ },
+ {
+  "name": "GPU_backend_sink_set",
+  "qual": "void (const BuiGpuSink *)",
+  "params": [
+   [
+    "sink",
+    "const BuiGpuSink *"
+   ]
+  ]
+ },
+ {
+  "name": "GPU_backend_sink_get",
+  "qual": "const BuiGpuSink *(void)",
+  "params": []
+ },
+ {
+  "name": "GPU_viewport_size_set",
+  "qual": "void (int, int)",
+  "params": [
+   [
+    "width",
+    "int"
+   ],
+   [
+    "height",
+    "int"
+   ]
+  ]
  }
 ]

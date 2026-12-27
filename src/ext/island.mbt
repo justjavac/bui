@@ -271,6 +271,45 @@ pub fn IslandHost::render_transparent(self : IslandHost) -> Bytes? {
 }
 
 ///|
+/// Clears and renders the island into its internal transparent raster (same
+/// rendering as `render_transparent`) and returns that raster so callers can
+/// crop individual control rectangles directly without copying a full-frame
+/// `Bytes` buffer on every frame.
+///
+/// The returned handle is **borrowed**: it is owned by this `IslandHost`, must
+/// never be freed by the caller, and its pixels are overwritten by the next
+/// render on this host. Its lifetime ends with `IslandHost::free`.
+pub fn IslandHost::render_transparent_raster(self : IslandHost) -> @kit.Raster {
+  self.raster.clear(0, 0, self.width, self.height)
+  let _ = self.ctx.render(self.raster, self.width, self.height, full=true)
+  self.raster
+}
+
+///|
+/// Returns an opaque O(1) token for the node currently holding kit focus in
+/// this island's context (`0` when no node has focus). Unlike `focused`, which
+/// maps focus back to a registered control id and can return `None` when kit
+/// focus sits on an inner child node, this reads `Context::focus` directly.
+/// Borrowed read-only query: transfers no ownership and never frees anything.
+pub fn IslandHost::focus_token(self : IslandHost) -> UInt64 {
+  match self.ctx.focus() {
+    Some(f) => @bui.node_addr(f.raw())
+    None => 0UL
+  }
+}
+
+///|
+/// Reports whether the island's kit context still needs a fresh render pass:
+/// either kit tracks dirty layout/repaint regions (`Context::needs_render`) or
+/// kit widget/scroll/custom animations are still running (`Context::animating`).
+/// Overlay caches in `@ui` must not reuse previously captured overlay bitmaps
+/// while this is `true`, because kit's `render` advances widget animations.
+/// Reads borrowed state only; ownership of the host is unchanged.
+pub fn IslandHost::needs_render(self : IslandHost) -> Bool {
+  self.ctx.needs_render() || self.ctx.animating()
+}
+
+///|
 /// Whether a popup (an open dropdown/select list or menu) is currently open
 /// in this host's kit context.
 pub fn IslandHost::has_popup(self : IslandHost) -> Bool {

@@ -47,7 +47,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYS_LIBS_WIN = ["user32.lib", "gdi32.lib", "imm32.lib"]
 SYS_LIBS_UNIX = ["-lm", "-lpthread", "-ldl"]
-STUB_SUBDIRS = ["kit/include", "gpu/include", "core/include", "api"]
+STUB_SUBDIRS = ["kit/include", "gpu/include", "core/include", "api", "kit/intern"]
 BEGIN = "// BEGIN gen-link-config"
 END = "// END gen-link-config"
 
@@ -118,7 +118,8 @@ def stub_include_dirs() -> list[str]:
 def compute_flags(plat: str, libs: list[str], asan: bool, absolute: bool = False) -> tuple[str, str, str, str]:
     """Returns (stub_flags, link_flags, cc_flags, platform_label) for the target OS."""
     if plat == "windows":
-        stub_flags = "/utf-8 " + " ".join("/I" + d for d in stub_include_dirs())
+        # MoonBit does not add /O2 for native-stub C; -O2 works on MSVC cl, GCC and Clang.
+        stub_flags = "-O2 /utf-8 " + " ".join("/I" + d for d in stub_include_dirs())
         link_flags = " ".join(quote_if_space(rel_or_abs(l, absolute=absolute)) for l in libs) + " " + " ".join(SYS_LIBS_WIN)
         platform = "windows-msvc"
         cc_flags = ""
@@ -134,7 +135,7 @@ def compute_flags(plat: str, libs: list[str], asan: bool, absolute: bool = False
             link_flags += " /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:libucrt.lib clang_rt.asan_dynamic-x86_64.lib clang_rt.asan_dynamic_runtime_thunk-x86_64.lib msvcrt.lib ucrt.lib vcruntime.lib"
         return stub_flags, link_flags, cc_flags, platform
 
-    stub_flags = " ".join("-I" + d for d in stub_include_dirs())
+    stub_flags = "-O2 " + " ".join("-I" + d for d in stub_include_dirs())
     cc_flags = ""
     dirs = " ".join("-L" + quote_if_space(rel_or_abs(os.path.dirname(l), absolute=absolute)) for l in libs)
     lnames = ["-l" + os.path.basename(l).replace("lib", "").replace(".a", "") for l in libs]

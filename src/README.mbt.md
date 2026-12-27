@@ -1,6 +1,6 @@
 # `@bui` (`justjavac/bui`)
 
-`@bui` is the 1:1 MoonBit binding of the public BUI C API (448 C functions). C names drop `BK_`/`BUI_` and become `snake_case` (`BK_node_new` → `@bui.node_new`, `BUI_raster_create` → `@bui.raster_create`).
+`@bui` is the 1:1 MoonBit binding of the public BUI C API (451 C functions). C names drop `BK_`/`BUI_` and become `snake_case` (`BK_node_new` → `@bui.node_new`, `BUI_raster_create` → `@bui.raster_create`).
 
 Prefer higher layers when they fit: **`@kit`** (`justjavac/bui/kit`) for ergonomic wrappers, or **`@ui`** (`justjavac/bui/ui`) for TEA apps. Use `@bui` for raw C flags, out-buffers and C functions not wrapped higher up.
 
@@ -13,6 +13,7 @@ Import `"justjavac/bui"` (default alias `bui`, or `@bui`) in `moon.pkg`. Native 
 - **Nullables**: nullable C pointers return `T?` (`None` for NULL) and nullable `const char *` returns `String?`.
 - **Callbacks**: wrappers in `manual_*.mbt` keep closures in registries — pass `None` or the matching `*_forget_*` before freeing the target so C never calls into freed state.
 - **Two drawing modes**: `raster_*` functions draw immediately into a `Raster`; `render(ctx, raster, ...)` renders a retained `Node` tree through a `Context`.
+- **Render sinks**: `gpu_backend_sink_set`/`gpu_backend_sink_get`/`gpu_viewport_size_set` bind `GPU_backend_sink.h`; `GpuSinkOps` + `gpu_sink_new` build an owned custom sink from MoonBit callbacks (kept alive while installed or referenced; detach with `gpu_backend_sink_set(None)`).
 
 ## Headless render example
 

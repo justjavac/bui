@@ -14,6 +14,16 @@ pub const ANCHOR_S : Int32 = 2
 
 pub const ANCHOR_W : Int32 = 4
 
+pub const CORNER_ALL : Int32 = 15
+
+pub const CORNER_BOTTOM_LEFT : Int32 = 8
+
+pub const CORNER_BOTTOM_RIGHT : Int32 = 4
+
+pub const CORNER_TOP_LEFT : Int32 = 1
+
+pub const CORNER_TOP_RIGHT : Int32 = 2
+
 pub const FONT_BOLD : Int32 = 1
 
 pub const FONT_HAN_JA : Int32 = 16
@@ -352,6 +362,8 @@ pub fn shell_set_app_id(String) -> Unit
 
 pub fn shell_set_callbacks(ShellCallbacks?) -> Unit
 
+pub fn shortcut_normalize(String) -> String?
+
 pub fn spring_bounce(Double, Double) -> Spring
 
 pub fn spring_default() -> Spring
@@ -365,6 +377,8 @@ pub fn stagger(Stagger, Int32) -> Array[Double]
 pub fn text_add_font(String, Int32, Bytes) -> Bool
 
 pub fn text_default_font() -> Bytes?
+
+pub fn text_ellipsize(String, Double, family? : String, size? : Double, flags? : Int32, ellipsis? : String) -> String
 
 pub fn text_font_dir(Int32) -> String?
 
@@ -687,6 +701,12 @@ pub(all) struct CustomEvent {
   magnify : Double
   rotate : Double
 }
+pub fn CustomEvent::alt(Self) -> Bool
+pub fn CustomEvent::ctrl(Self) -> Bool
+pub fn CustomEvent::has_mod(Self, Int32) -> Bool
+pub fn CustomEvent::is_double_click(Self) -> Bool
+pub fn CustomEvent::pos(Self) -> (Double, Double)
+pub fn CustomEvent::shift(Self) -> Bool
 
 pub(all) enum CustomEventKind {
   Press
@@ -855,6 +875,16 @@ pub struct GpuSink {
 }
 pub fn GpuSink::raw(Self) -> @bui.GpuSink
 
+pub(all) struct HitStack[T] {
+  items : Array[(RectF, T)]
+}
+pub fn[T] HitStack::add(Self[T], Rect, T) -> Unit
+pub fn[T] HitStack::add_rectf(Self[T], RectF, T) -> Unit
+pub fn[T] HitStack::clear(Self[T]) -> Unit
+pub fn[T] HitStack::count(Self[T]) -> Int32
+pub fn[T] HitStack::hit_at(Self[T], Double, Double) -> T?
+pub fn[T] HitStack::new() -> Self[T]
+
 pub struct Host {
   // private fields
 }
@@ -955,6 +985,12 @@ pub(all) struct KeyInfo {
   text : String
   keysym : String
 }
+pub fn KeyInfo::is_backspace(Self) -> Bool
+pub fn KeyInfo::is_enter(Self) -> Bool
+pub fn KeyInfo::is_escape(Self) -> Bool
+pub fn KeyInfo::is_space(Self) -> Bool
+pub fn KeyInfo::is_tab(Self) -> Bool
+pub fn KeyInfo::letter(Self) -> Char?
 
 pub(all) struct MenuItem {
   text : String
@@ -1045,6 +1081,7 @@ pub fn Node::get_str(Self, String) -> String?
 pub fn Node::insert(Self, Self, Int32) -> Bool
 pub fn Node::invalidate(Self) -> Unit
 pub fn Node::kind(Self) -> String
+pub fn Node::local_to_window(Self, Double, Double) -> (Double, Double)
 pub fn Node::move(Self, Self, Int32) -> Bool
 pub fn Node::natural(Self) -> Size
 pub fn Node::new(NodeKind) -> Self?
@@ -1067,6 +1104,7 @@ pub fn Node::set_video(Self, Video, fit? : Fit) -> Unit
 pub fn Node::strs(Self, String) -> Array[String]
 pub fn Node::strs_count(Self, String) -> Int32
 pub fn Node::strs_get(Self, String, Int32) -> String?
+pub fn Node::window_to_local(Self, Double, Double) -> (Double, Double)
 
 pub(all) enum NodeKind {
   Frame
@@ -1170,6 +1208,7 @@ pub fn Raster::gpu_pending(Self) -> Bool
 pub fn Raster::gpu_poll(Self) -> Bool
 pub fn Raster::gpu_release(Self) -> Unit
 pub fn Raster::gradient(Self, Double, Double, Double, Double, Rgba, Rgba, Rgba, Rgba) -> Unit
+pub fn Raster::gradient_pill(Self, Double, Double, Double, Double, Rgba, Rgba) -> Unit
 pub fn Raster::height(Self) -> Int32
 pub fn Raster::hsv_circle(Self, Double, Double, Double, Double) -> Unit
 pub fn Raster::image(Self, Double, Double, Double, Double, Bytes, Int32, Int32, src? : Rect, alpha? : Double, nearest? : Bool, key? : UInt64) -> Unit
@@ -1183,6 +1222,8 @@ pub fn Raster::points(Self, Array[(Double, Double)], Array[Rgba], Double) -> Uni
 pub fn Raster::polygon(Self, Array[(Double, Double)], Rgba) -> Unit
 pub fn Raster::present_native(Self, UInt64, full? : Bool) -> Bool
 pub fn Raster::raw(Self) -> @bui.Raster
+pub fn Raster::round_box(Self, Rect, Double, fill? : Rgba, fill_bottom? : Rgba, outline? : Rgba, outline_width? : Double, corners? : Int32) -> Unit
+pub fn Raster::round_outline(Self, Rect, Double, Rgba, width? : Double, corners? : Int32) -> Unit
 pub fn Raster::round_rect(Self, Double, Double, Double, Double, Double, Rgba) -> Unit
 pub fn Raster::set_alpha(Self, Bool) -> Unit
 pub fn Raster::set_clip(Self, Int32, Int32, Int32, Int32) -> Unit
@@ -1193,6 +1234,7 @@ pub fn Raster::sink(Self) -> GpuSink?
 pub fn Raster::sphere(Self, Double, Double, Double, (Double, Double, Double), Rgba) -> Unit
 pub fn Raster::target_clear(Self, Target, Rgba) -> Bool
 pub fn Raster::text(Self, String, Double, Double, Double, Rgba, flags? : Int32, family? : String) -> Int32
+pub fn Raster::text_fit(Self, String, Double, Double, Double, Double, Rgba, flags? : Int32, family? : String) -> Int32
 pub fn Raster::text_run(Self, Double, Double, TextRun, Rgba) -> Unit
 pub fn Raster::triangles(Self, Array[(Double, Double)], Array[Rgba]) -> Unit
 pub fn Raster::view(Self, Self, Int32, Int32, Int32, Int32) -> Unit
@@ -1206,7 +1248,18 @@ pub(all) struct Rect {
   w : Int32
   h : Int32
 }
+pub fn Rect::center(Self) -> (Double, Double)
+pub fn Rect::contains(Self, Double, Double) -> Bool
+pub fn Rect::contains_rect(Self, Self) -> Bool
+pub fn Rect::inflated(Self, Int32, dy? : Int32) -> Self
+pub fn Rect::inset(Self, Int32, dy? : Int32) -> Self
+pub fn Rect::intersect(Self, Self) -> Self?
+pub fn Rect::is_empty(Self) -> Bool
 pub fn Rect::new(Int32, Int32, Int32, Int32) -> Self
+pub fn Rect::offset(Self, Int32, Int32) -> Self
+pub fn Rect::to_float(Self) -> RectF
+pub fn Rect::to_local(Self) -> Self
+pub fn Rect::union(Self, Self) -> Self
 
 pub(all) struct RectF {
   x : Double
@@ -1214,7 +1267,16 @@ pub(all) struct RectF {
   w : Double
   h : Double
 }
+pub fn RectF::center(Self) -> (Double, Double)
+pub fn RectF::contains(Self, Double, Double) -> Bool
+pub fn RectF::inflated(Self, Double, dy? : Double) -> Self
+pub fn RectF::inset(Self, Double, dy? : Double) -> Self
+pub fn RectF::intersect(Self, Self) -> Self?
+pub fn RectF::is_empty(Self) -> Bool
 pub fn RectF::new(Double, Double, Double, Double) -> Self
+pub fn RectF::offset(Self, Double, Double) -> Self
+pub fn RectF::round_rect_px(Self) -> Rect
+pub fn RectF::union(Self, Self) -> Self
 
 pub(all) struct Rgba {
   r : Double
@@ -1223,9 +1285,13 @@ pub(all) struct Rgba {
   a : Double
 }
 pub fn Rgba::hex(String) -> Self?
+pub fn Rgba::mix(Self, Self, Double) -> Self
 pub fn Rgba::new(Double, Double, Double, Double) -> Self
+pub fn Rgba::opacity(Self, Double) -> Self
 pub fn Rgba::rgb(Double, Double, Double) -> Self
 pub fn Rgba::to_floats(Self) -> FixedArray[Float]
+pub fn Rgba::to_hex(Self, alpha? : Bool) -> String
+pub fn Rgba::with_alpha(Self, Double) -> Self
 
 pub(all) struct RowIcon {
   part : RowIconPart
@@ -1267,6 +1333,23 @@ pub(all) enum ScrollKind {
 pub fn ScrollKind::from_int(Int32) -> Self
 pub fn ScrollKind::to_int(Self) -> Int32
 
+pub(all) struct ScrollMetrics {
+  track_len : Double
+  content_len : Double
+  view_len : Double
+  max_offset : Double
+  offset : Double
+  thumb_len : Double
+}
+pub fn ScrollMetrics::can_scroll(Self) -> Bool
+pub fn ScrollMetrics::clamp_offset(Self, Double) -> Double
+pub fn ScrollMetrics::fraction(Self) -> Double
+pub fn ScrollMetrics::new(Double, Double, Double, Double, min_thumb? : Double) -> Self
+pub fn ScrollMetrics::offset_for_pointer(Self, Double, Double, grab_offset? : Double) -> Double
+pub fn ScrollMetrics::scroll_range(Self) -> Double
+pub fn ScrollMetrics::thumb_offset(Self) -> Double
+pub fn ScrollMetrics::thumb_rect(Self, RectF, vertical? : Bool) -> RectF
+
 pub(all) struct ShellCallbacks {
   emit : (ShellEvent) -> Unit
 }
@@ -1290,6 +1373,17 @@ pub fn ShellFeatures::progress(Self) -> Bool
 pub fn ShellFeatures::recent(Self) -> Bool
 pub fn ShellFeatures::to_int(Self) -> Int32
 pub fn ShellFeatures::tray(Self) -> Bool
+
+pub(all) struct ShortcutMap {
+  pairs : Array[(Int32, String, Int32)]
+}
+pub fn ShortcutMap::bind(Self, String, Int32) -> Bool
+pub fn ShortcutMap::clear(Self) -> Unit
+pub fn ShortcutMap::match_key(Self, String, Int32) -> Int32?
+pub fn ShortcutMap::new() -> Self
+pub fn ShortcutMap::size(Self) -> Int32
+pub fn ShortcutMap::token_for(Self, String) -> Int32?
+pub fn ShortcutMap::unbind(Self, String) -> Bool
 
 pub(all) struct Size {
   w : Int32
@@ -1532,9 +1626,13 @@ pub fn Window::render_now(Self) -> Unit
 pub fn Window::request_frame(Self, Bool) -> Unit
 pub fn Window::set_callbacks(Self, WindowCallbacks?) -> Unit
 pub fn Window::set_gpu(Self, Bool) -> Unit
+pub fn Window::set_max_size(Self, Int32, Int32) -> Unit
+pub fn Window::set_min_size(Self, Int32, Int32) -> Unit
+pub fn Window::set_opacity(Self, Double) -> Unit
 pub fn Window::set_progress(Self, ProgressState, Double) -> Bool
 pub fn Window::set_size(Self, Int32, Int32) -> Unit
 pub fn Window::set_title(Self, String) -> Unit
+pub fn Window::set_topmost(Self, Bool) -> Unit
 pub fn Window::show(Self) -> Unit
 pub fn Window::timer(Self, Int32) -> Int32
 pub fn Window::wm(Self, String, Double, Double) -> Unit

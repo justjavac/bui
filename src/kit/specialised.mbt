@@ -207,6 +207,131 @@ pub fn RectF::new(x : Double, y : Double, w : Double, h : Double) -> RectF {
   { x, y, w, h }
 }
 
+fn rf_round_half(v : Double) -> Int32 {
+  if v >= 0.0 {
+    (v + 0.5).to_int()
+  } else {
+    (v - 0.5).to_int()
+  }
+}
+
+///|
+/// `true` when width or height is `<= 0.0`.
+pub fn RectF::is_empty(self : RectF) -> Bool {
+  self.w <= 0.0 || self.h <= 0.0
+}
+
+///|
+/// Half-open point containment `[x, x + w) x [y, y + h)` in fractional
+/// coordinates. Empty rectangles contain no points.
+pub fn RectF::contains(self : RectF, x : Double, y : Double) -> Bool {
+  !self.is_empty() &&
+  x >= self.x &&
+  x < self.x + self.w &&
+  y >= self.y &&
+  y < self.y + self.h
+}
+
+///|
+/// Translates top-left by `(dx, dy)` in fractional pixels.
+pub fn RectF::offset(self : RectF, dx : Double, dy : Double) -> RectF {
+  { x: self.x + dx, y: self.y + dy, w: self.w, h: self.h, }
+}
+
+///|
+/// Symmetrically shrinks all four sides by `dx` (`dy` defaults to `dx`)
+/// fractional pixels. Width and height stay `>= 0.0` and keep their center
+/// when clamped; negative values expand.
+pub fn RectF::inset(self : RectF, dx : Double, dy? : Double) -> RectF {
+  let dyy = dy.unwrap_or(dx)
+  let w0 = self.w - 2.0 * dx
+  let h0 = self.h - 2.0 * dyy
+  let cw = if w0 < 0.0 { 0.0 } else { w0 }
+  let ch = if h0 < 0.0 { 0.0 } else { h0 }
+  {
+    x: self.x + (self.w - cw) * 0.5,
+    y: self.y + (self.h - ch) * 0.5,
+    w: cw,
+    h: ch,
+  }
+}
+
+///|
+/// Symmetrically expands all four sides by `dx` (`dy` defaults to `dx`).
+pub fn RectF::inflated(self : RectF, dx : Double, dy? : Double) -> RectF {
+  let dyy = dy.unwrap_or(dx)
+  let w0 = self.w + 2.0 * dx
+  let h0 = self.h + 2.0 * dyy
+  let cw = if w0 < 0.0 { 0.0 } else { w0 }
+  let ch = if h0 < 0.0 { 0.0 } else { h0 }
+  {
+    x: self.x + (self.w - cw) * 0.5,
+    y: self.y + (self.h - ch) * 0.5,
+    w: cw,
+    h: ch,
+  }
+}
+
+///|
+/// Overlap rectangle, or `None` when there is no positive-area overlap.
+pub fn RectF::intersect(self : RectF, other : RectF) -> RectF? {
+  let nx = if self.x > other.x { self.x } else { other.x }
+  let ny = if self.y > other.y { self.y } else { other.y }
+  let r0 = self.x + self.w
+  let r1 = other.x + other.w
+  let b0 = self.y + self.h
+  let b1 = other.y + other.h
+  let rx = if r0 < r1 { r0 } else { r1 }
+  let ry = if b0 < b1 { b0 } else { b1 }
+  let w = rx - nx
+  let h = ry - ny
+  if w <= 0.0 || h <= 0.0 {
+    None
+  } else {
+    Some({ x: nx, y: ny, w, h, })
+  }
+}
+
+///|
+/// Bounding rectangle of both non-empty rectangles (an empty input is ignored).
+pub fn RectF::union(self : RectF, other : RectF) -> RectF {
+  if self.is_empty() {
+    return other
+  }
+  if other.is_empty() {
+    return self
+  }
+  let x0 = if self.x < other.x { self.x } else { other.x }
+  let y0 = if self.y < other.y { self.y } else { other.y }
+  let r0 = self.x + self.w
+  let r1 = other.x + other.w
+  let b0 = self.y + self.h
+  let b1 = other.y + other.h
+  let rx = if r0 > r1 { r0 } else { r1 }
+  let ry = if b0 > b1 { b0 } else { b1 }
+  { x: x0, y: y0, w: rx - x0, h: ry - y0, }
+}
+
+///|
+/// Fractional center `(cx, cy)` of this rectangle.
+pub fn RectF::center(self : RectF) -> (Double, Double) {
+  (self.x + self.w * 0.5, self.y + self.h * 0.5)
+}
+
+///|
+/// Converts to integer `Rect` (same size/position, fractional parts kept only
+/// after nearest rounding of `x`, `y`, `w`, `h` half away from zero).
+pub fn RectF::round_rect_px(self : RectF) -> Rect {
+  {
+    x: rf_round_half(self.x),
+    y: rf_round_half(self.y),
+    w: rf_round_half(self.w),
+    h: rf_round_half(self.h),
+  }
+}
+
+
+
 ///|
 /// A clip box `[x0, y0, x1, y1]` (for `WidgetDraw`; `x1 <= x0` = no clip).
 pub(all) struct Clip {

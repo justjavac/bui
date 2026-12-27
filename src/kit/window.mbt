@@ -334,6 +334,39 @@ pub fn Window::wm_get(self : Window, key : String) -> (Double, Double)? {
 }
 
 ///|
+/// Typed shorthand for `wm("minsize", w, h)`: requests a minimum window size
+/// of `(w, h)` in pixels (`w`, `h` integers; honored per window manager).
+///
+/// ```mbt nocheck
+/// win.set_min_size(1120, 700)
+/// ```
+pub fn Window::set_min_size(self : Window, w : Int32, h : Int32) -> Unit {
+  self.wm("minsize", w.to_double(), h.to_double())
+}
+
+///|
+/// Typed shorthand for `wm("maxsize", w, h)`: requests a maximum window size
+/// of `(w, h)` in pixels.
+pub fn Window::set_max_size(self : Window, w : Int32, h : Int32) -> Unit {
+  self.wm("maxsize", w.to_double(), h.to_double())
+}
+
+///|
+/// Typed shorthand for `wm("topmost", on, 0)`: keeps the window above normal
+/// windows (`true`) or restores normal z-order (`false`).
+pub fn Window::set_topmost(self : Window, on : Bool) -> Unit {
+  self.wm("topmost", if on { 1.0 } else { 0.0 }, 0.0)
+}
+
+///|
+/// Typed shorthand for `wm("alpha", alpha, 0)`: requests window opacity from
+/// `0.0` (transparent) to `1.0` (opaque; C clamps values outside this range).
+/// Requires a platform window compositor/layered-window path to show effect.
+pub fn Window::set_opacity(self : Window, alpha : Double) -> Unit {
+  self.wm("alpha", alpha, 0.0)
+}
+
+///|
 /// C: `int BK_window_set_progress(BKWindow * win, int state, float fraction)`
 ///
 /// Taskbar progress (`BK_SHELL_PROGRESS` builds); returns `0` when the

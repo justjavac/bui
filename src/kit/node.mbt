@@ -352,12 +352,36 @@ pub fn Node::parent(self : Node) -> Node? {
 ///|
 /// C: `void BK_node_rect(const BKNode * node, int * r_rect)`
 ///
-/// The node's rectangle after layout (zero before the first layout).
+/// The node's rectangle after layout in **window/raster coordinates**
+/// (`x`, `y` include the node position and root scroll offset; zero before
+/// the first layout). Matches the `rect` passed to `CustomClass.draw`;
+/// `CustomEvent.x`/`y` are relative to this rectangle's top-left.
 pub fn Node::rect(self : Node) -> Rect {
   let r : FixedArray[Int] = [0, 0, 0, 0]
   @bui.node_rect(self.inner, r)
   { x: r[0], y: r[1], w: r[2], h: r[3] }
 }
+
+///|
+/// Converts a node-local point (e.g. `CustomEvent.x`, `CustomEvent.y`) into
+/// window/raster pixel coordinates using this node's laid-out `rect()`.
+///
+/// ```mbt nocheck
+/// let (wx, wy) = canvas.local_to_window(ev.x, ev.y)
+/// ```
+pub fn Node::local_to_window(self : Node, x : Double, y : Double) -> (Double, Double) {
+  let r = self.rect()
+  (r.x.to_double() + x, r.y.to_double() + y)
+}
+
+///|
+/// Inverse of `Node::local_to_window`: converts a window/raster point into
+/// coordinates local to this node's top-left corner.
+pub fn Node::window_to_local(self : Node, x : Double, y : Double) -> (Double, Double) {
+  let r = self.rect()
+  (x - r.x.to_double(), y - r.y.to_double())
+}
+
 
 ///|
 /// C: `void BK_node_natural(BKNode * node, int * r_size)`

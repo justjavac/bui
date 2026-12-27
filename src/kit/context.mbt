@@ -381,10 +381,33 @@ pub fn Context::tooltip_visible(self : Context) -> Bool {
 ///|
 /// C: `void BK_bind(BKContext * ctx, const char * combo, void * ref)`
 ///
-/// Binds a shortcut (`"ctrl+s"`) to an integer token; pressing it emits a
-/// `Call` event carrying `EventRef::Token(token)`.
+/// Binds a shortcut to an integer token; when the shortcut triggers kit emits
+/// a `Call` event carrying `EventRef::Token(token)` (`ev.token()` returns it).
+///
+/// Combo strings are normalized with `shortcut_normalize` before reaching C
+/// (case-insensitive modifier names such as `"Ctrl+S"`, trimmed spaces, key
+/// aliases like `"enter"` -> `"Return"`); invalid or unsupported combos (for
+/// example `"meta+s"`, which kit's C modifier mask cannot match) are ignored
+/// rather than silently binding a bare letter key. Canonical lowercase combos
+/// such as `"ctrl+n"` or `"Escape"` pass through unchanged.
+///
+/// Important kit C dispatch rules (`kit_core.c`):
+/// - Bound shortcuts are checked **after** focused widget key handling, open
+///   popups and bubbling node key handlers, and when a widget has keyboard
+///   focus (`ctx.focus() is Some(_)`) kit returns after the focus branch
+///   (`undo_key`) **without checking bound shortcuts at all**. For app-wide
+///   shortcuts that must also fire while typing in text inputs, handle
+///   `EventKind::Key` from host callbacks and call `ctx.key_taken()`.
+/// - The C table is append-only (max `BK_MAX_KEYS` = 64 entries; extra calls
+///   beyond that are silently dropped) and first match in registration order
+///   wins — re-binding the same combo on the same context keeps the old token
+///   and there is no unbind. For runtime-remappable user hotkeys use
+///   `ShortcutMap` (replace in place, `unbind`, no fixed 64-entry cap).
 pub fn Context::bind(self : Context, combo : String, token : Int) -> Unit {
-  @bui.bind(self.inner, combo, token.to_uint64())
+  match shortcut_normalize(combo) {
+    Some(c) => @bui.bind(self.inner, c, token.to_uint64())
+    None => ()
+  }
 }
 
 ///|

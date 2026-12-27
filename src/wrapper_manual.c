@@ -9,6 +9,8 @@
  * handler closures up in a registry and drops calls for unknown tokens.
  */
 #include "bui_common.h"
+#include "GPU_backend_sink.h"
+#include <math.h>
 #include <stdio.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -1572,4 +1574,1095 @@ MOONBIT_FFI_EXPORT int32_t mb_ui_raster_pixels_copy(void *h, moonbit_bytes_t out
     for (int32_t i = 3; i < need; i += 4) out[i] = 0xff;
   }
   return (int32_t)need;
+}
+
+/* Copies only the sub-rectangle `(x0, y0, cw, ch)` of `BUI_raster_pixels` into
+ * `out` as packed rows, avoiding a full-frame copy per backdrop-filter node.
+ * Returns copied byte count, or 0 on invalid arguments. */
+MOONBIT_FFI_EXPORT int32_t mb_ui_raster_region_copy(
+    void *h, int32_t x0, int32_t y0, int32_t cw, int32_t ch,
+    moonbit_bytes_t out, int32_t cap, int32_t set_alpha) {
+  BuiRaster *r = mb_raster_ptr(h);
+  if (!r || !out || cw <= 0 || ch <= 0) return 0;
+  int rw = BUI_raster_width(r), rh = BUI_raster_height(r);
+  if (rw <= 0 || rh <= 0 || x0 < 0 || y0 < 0) return 0;
+  if ((int64_t)x0 + cw > rw || (int64_t)y0 + ch > rh) return 0;
+  int64_t need = (int64_t)cw * (int64_t)ch * 4;
+  if (need > 2147483647LL || (int64_t)cap < need) return 0;
+  const uint32_t *px = BUI_raster_pixels(r);
+  if (!px) return 0;
+  uint8_t *dst = (uint8_t *)out;
+  const uint8_t *src = (const uint8_t *)px;
+  size_t row_bytes = (size_t)cw * 4;
+  size_t src_stride = (size_t)rw * 4;
+  for (int32_t j = 0; j < ch; j++) {
+    uint8_t *drow = dst + (size_t)j * row_bytes;
+    memcpy(drow, src + (size_t)(y0 + j) * src_stride + (size_t)x0 * 4, row_bytes);
+    if (set_alpha) {
+      for (int32_t i = 3; i < (int32_t)row_bytes; i += 4) drow[i] = 0xff;
+    }
+  }
+  return (int32_t)need;
+}
+
+/* ---- @ui software blur and colour-filter kernels -------------------------- */
+
+static double ui_fx_clamp(double v, double lo, double hi) {
+  if (v < lo) return lo;
+  if (v > hi) return hi;
+  return v;
+}
+
+static double ui_fx_clamp01(double v) { return ui_fx_clamp(v, 0.0, 1.0); }
+
+static uint8_t ui_fx_u8_round(double v) {
+  double c = ui_fx_clamp(v, 0.0, 255.0);
+  int32_t t = (int32_t)(c + 0.5);
+  if (t < 0) t = 0;
+  if (t > 255) t = 255;
+  return (uint8_t)t;
+}
+
+#ifdef _WIN32
+#define UI_FX_TLS __declspec(thread)
+#else
+#define UI_FX_TLS _Thread_local
+#endif
+
+/* Grow-only thread-local C scratch buffers: never scanned by the GC and no
+ * per-frame heap page faults. */
+static UI_FX_TLS int32_t *g_ui_fx_ab = NULL;
+static UI_FX_TLS size_t g_ui_fx_ab_cap = 0;
+static UI_FX_TLS int32_t *g_ui_fx_col = NULL;
+static UI_FX_TLS size_t g_ui_fx_col_cap = 0;
+static UI_FX_TLS int32_t *g_ui_fx_lut = NULL;
+static UI_FX_TLS size_t g_ui_fx_lut_cap = 0;
+
+static int ui_fx_ensure_i32(int32_t **slot, size_t *cap, size_t need) {
+  if (*slot && *cap >= need) return 1;
+  void *np = realloc(*slot, need * sizeof(int32_t));
+  if (!np) return 0;
+  *slot = (int32_t *)np;
+  *cap = need;
+  return 1;
+}
+
+/* One sliding-window box blur pass on 4-byte pixels stored as int32 channels.
+ * Exact C port of the previous MoonBit fx_box_pass_int math (same edge
+ * replication, running sums and rounded division via an exact integer LUT). */
+static void ui_box_pass_i32(
+    const int32_t *src, int32_t *dst, int32_t w, int32_t h, int32_t radius,
+    int horizontal, int32_t *lut, int32_t lut_cap) {
+  int32_t size = radius * 2 + 1;
+  int32_t half = size / 2;
+  int64_t n_elem = (int64_t)w * h * 4;
+  if (radius <= 0) {
+    for (int64_t i = 0; i < n_elem; i++) dst[i] = src[i];
+    return;
+  }
+  if (horizontal) {
+    for (int32_t y = 0; y < h; y++) {
+      int64_t row = (int64_t)y * w * 4;
+      int32_t sb = 0, sg = 0, sr = 0, sa = 0;
+      for (int32_t k = -radius; k <= radius; k++) {
+        int32_t sx = k;
+        if (sx < 0) sx = 0;
+        else if (sx >= w) sx = w - 1;
+        int64_t o = row + (int64_t)sx * 4;
+        sb += src[o];
+        sg += src[o + 1];
+        sr += src[o + 2];
+        sa += src[o + 3];
+      }
+      for (int32_t x = 0; x < w; x++) {
+        int64_t o = row + (int64_t)x * 4;
+        int32_t i0 = sb + half, i1 = sg + half, i2 = sr + half, i3 = sa + half;
+        dst[o]     = (i0 >= 0 && i0 < lut_cap) ? lut[i0] : i0 / size;
+        dst[o + 1] = (i1 >= 0 && i1 < lut_cap) ? lut[i1] : i1 / size;
+        dst[o + 2] = (i2 >= 0 && i2 < lut_cap) ? lut[i2] : i2 / size;
+        dst[o + 3] = (i3 >= 0 && i3 < lut_cap) ? lut[i3] : i3 / size;
+        int32_t ax = x + radius + 1;
+        if (ax >= w) ax = w - 1;
+        int32_t rx = x - radius;
+        if (rx < 0) rx = 0;
+        int64_t ao = row + (int64_t)ax * 4;
+        int64_t ro = row + (int64_t)rx * 4;
+        sb = sb + src[ao] - src[ro];
+        sg = sg + src[ao + 1] - src[ro + 1];
+        sr = sr + src[ao + 2] - src[ro + 2];
+        sa = sa + src[ao + 3] - src[ro + 3];
+      }
+    }
+  } else {
+    int32_t *cb = g_ui_fx_col;
+    int32_t *cg = cb + w;
+    int32_t *cr = cg + w;
+    int32_t *ca = cr + w;
+    memset(cb, 0, (size_t)w * 4 * sizeof(int32_t));
+    for (int32_t y = -radius; y <= radius; y++) {
+      int32_t sy = y;
+      if (sy < 0) sy = 0;
+      else if (sy >= h) sy = h - 1;
+      int64_t row = (int64_t)sy * w * 4;
+      for (int32_t x = 0; x < w; x++) {
+        int64_t o = row + (int64_t)x * 4;
+        cb[x] += src[o];
+        cg[x] += src[o + 1];
+        cr[x] += src[o + 2];
+        ca[x] += src[o + 3];
+      }
+    }
+    for (int32_t y = 0; y < h; y++) {
+      int32_t ay = y + radius + 1;
+      if (ay >= h) ay = h - 1;
+      int32_t ry = y - radius;
+      if (ry < 0) ry = 0;
+      int64_t arow = (int64_t)ay * w * 4;
+      int64_t rrow = (int64_t)ry * w * 4;
+      int64_t drow = (int64_t)y * w * 4;
+      for (int32_t x = 0; x < w; x++) {
+        int64_t o = (int64_t)x * 4;
+        int32_t i0 = cb[x] + half, i1 = cg[x] + half, i2 = cr[x] + half, i3 = ca[x] + half;
+        dst[drow + o]     = (i0 >= 0 && i0 < lut_cap) ? lut[i0] : i0 / size;
+        dst[drow + o + 1] = (i1 >= 0 && i1 < lut_cap) ? lut[i1] : i1 / size;
+        dst[drow + o + 2] = (i2 >= 0 && i2 < lut_cap) ? lut[i2] : i2 / size;
+        dst[drow + o + 3] = (i3 >= 0 && i3 < lut_cap) ? lut[i3] : i3 / size;
+        cb[x] = cb[x] + src[arow + o] - src[rrow + o];
+        cg[x] = cg[x] + src[arow + o + 1] - src[rrow + o + 1];
+        cr[x] = cr[x] + src[arow + o + 2] - src[rrow + o + 2];
+        ca[x] = ca[x] + src[arow + o + 3] - src[rrow + o + 3];
+      }
+    }
+  }
+}
+
+void mb_ui_blur_in_place(uint8_t *buf, int32_t w, int32_t h, double sigma) {
+  if (!buf || w <= 0 || h <= 0 || !(sigma > 0.0)) return;
+  int64_t area = (int64_t)w * h;
+  if (area <= 0 || area > 33554432LL) return;
+  size_t len = (size_t)area * 4;
+  if (!ui_fx_ensure_i32(&g_ui_fx_ab, &g_ui_fx_ab_cap, len * 2)) return;
+  if (!ui_fx_ensure_i32(&g_ui_fx_col, &g_ui_fx_col_cap, (size_t)w * 4)) return;
+  int32_t *a = g_ui_fx_ab;
+  int32_t *b = g_ui_fx_ab + len;
+
+  double w_ideal = sqrt(12.0 * sigma * sigma / 3.0 + 1.0);
+  int32_t wl = (int32_t)floor(w_ideal);
+  if (wl % 2 == 0) wl = wl - 1;
+  if (wl < 1) wl = 1;
+  int32_t wu = wl + 2;
+  double m_ideal = (12.0 * sigma * sigma - 3.0 * (double)(wl * wl) -
+                    12.0 * (double)wl - 9.0) /
+                   (0.0 - 4.0 * (double)wl - 4.0);
+  int32_t m = (int32_t)(m_ideal + 0.5);
+  if (m < 0) m = 0;
+  if (m > 3) m = 3;
+  int32_t r0 = (m >= 1 ? wl : wu) / 2;
+  int32_t r1 = (m >= 2 ? wl : wu) / 2;
+  int32_t r2 = (m >= 3 ? wl : wu) / 2;
+
+  int32_t max_r = r0 > r1 ? r0 : r1;
+  if (r2 > max_r) max_r = r2;
+  int64_t max_size = (int64_t)max_r * 2 + 1;
+  if (max_size < 1) max_size = 1;
+  size_t lut_need = (size_t)(256 * max_size + max_size + 16);
+  if (!ui_fx_ensure_i32(&g_ui_fx_lut, &g_ui_fx_lut_cap, lut_need)) return;
+  int32_t lut_cap = (int32_t)g_ui_fx_lut_cap;
+
+  for (size_t i = 0; i < len; i++) a[i] = (int32_t)buf[i];
+
+  int32_t cur_size = -1;
+  int32_t radii[3] = { r0, r1, r2 };
+  for (int pass = 0; pass < 3; pass++) {
+    int32_t radius = radii[pass];
+    int32_t size = radius * 2 + 1;
+    if (size != cur_size) {
+      for (int32_t i = 0; i < lut_cap; i++) g_ui_fx_lut[i] = i / size;
+      cur_size = size;
+    }
+    ui_box_pass_i32(a, b, w, h, radius, 1, g_ui_fx_lut, lut_cap);
+    ui_box_pass_i32(b, a, w, h, radius, 0, g_ui_fx_lut, lut_cap);
+  }
+
+  for (size_t i = 0; i < len; i++) {
+    int32_t v = a[i];
+    if (v < 0) v = 0;
+    if (v > 255) v = 255;
+    buf[i] = (uint8_t)v;
+  }
+}
+
+/* Applies one premultiplied colour filter in place. `kind`:
+ * 0 Brightness, 1 Contrast, 2 Grayscale, 3 Sepia, 4 Invert, 5 Saturate,
+ * 6 HueRotate (matrix in `m[0..8]`), 7 Opacity. Exact port of apply_filters. */
+static void ui_color_filter_raw(
+    uint8_t *buf, int32_t w, int32_t h, int32_t kind, double v, const double *m) {
+  if (!buf || w <= 0 || h <= 0) return;
+  int64_t area = (int64_t)w * h;
+  if (area <= 0 || area > 33554432LL || (int64_t)area * 4 > 2147483647LL) return;
+  if (kind == 6 && !m) return;
+  int64_t n = area;
+  double k = ui_fx_clamp01(v);
+  double sm00 = 0.0, sm01 = 0.0, sm02 = 0.0;
+  double sm10 = 0.0, sm11 = 0.0, sm12 = 0.0;
+  double sm20 = 0.0, sm21 = 0.0, sm22 = 0.0;
+  if (kind == 5) {
+    sm00 = 0.213 + 0.787 * v; sm01 = 0.715 - 0.715 * v; sm02 = 0.072 - 0.072 * v;
+    sm10 = 0.213 - 0.213 * v; sm11 = 0.715 + 0.285 * v; sm12 = 0.072 - 0.072 * v;
+    sm20 = 0.213 - 0.213 * v; sm21 = 0.715 - 0.715 * v; sm22 = 0.072 + 0.928 * v;
+  } else if (kind == 6) {
+    sm00 = m[0]; sm01 = m[1]; sm02 = m[2];
+    sm10 = m[3]; sm11 = m[4]; sm12 = m[5];
+    sm20 = m[6]; sm21 = m[7]; sm22 = m[8];
+  }
+  for (int64_t i = 0; i < n; i++) {
+    int64_t o = i * 4;
+    double a = (double)(int32_t)buf[o + 3] / 255.0;
+    if (a > 0.0) {
+      double sb = ui_fx_clamp01((double)(int32_t)buf[o] / 255.0 / a);
+      double sg = ui_fx_clamp01((double)(int32_t)buf[o + 1] / 255.0 / a);
+      double sr = ui_fx_clamp01((double)(int32_t)buf[o + 2] / 255.0 / a);
+      double nr = sr, ng = sg, nb = sb, na = a;
+      switch (kind) {
+        case 0:
+          nr = sr * v; ng = sg * v; nb = sb * v;
+          break;
+        case 1:
+          nr = (sr - 0.5) * v + 0.5;
+          ng = (sg - 0.5) * v + 0.5;
+          nb = (sb - 0.5) * v + 0.5;
+          break;
+        case 2: {
+          double lum = 0.2126 * sr + 0.7152 * sg + 0.0722 * sb;
+          nr = sr + (lum - sr) * k;
+          ng = sg + (lum - sg) * k;
+          nb = sb + (lum - sb) * k;
+          break;
+        }
+        case 3: {
+          double r2 = 0.393 * sr + 0.769 * sg + 0.189 * sb;
+          double g2 = 0.349 * sr + 0.686 * sg + 0.168 * sb;
+          double b2 = 0.272 * sr + 0.534 * sg + 0.131 * sb;
+          nr = sr + (r2 - sr) * k;
+          ng = sg + (g2 - sg) * k;
+          nb = sb + (b2 - sb) * k;
+          break;
+        }
+        case 4:
+          nr = sr + (1.0 - sr - sr) * k;
+          ng = sg + (1.0 - sg - sg) * k;
+          nb = sb + (1.0 - sb - sb) * k;
+          break;
+        case 5:
+          nr = sm00 * sr + sm01 * sg + sm02 * sb;
+          ng = sm10 * sr + sm11 * sg + sm12 * sb;
+          nb = sm20 * sr + sm21 * sg + sm22 * sb;
+          break;
+        case 6:
+          nr = sm00 * sr + sm01 * sg + sm02 * sb;
+          ng = sm10 * sr + sm11 * sg + sm12 * sb;
+          nb = sm20 * sr + sm21 * sg + sm22 * sb;
+          break;
+        case 7:
+          na = a * k;
+          break;
+        default:
+          break;
+      }
+      double aa = ui_fx_clamp01(na);
+      buf[o]     = ui_fx_u8_round(ui_fx_clamp01(nb) * aa * 255.0);
+      buf[o + 1] = ui_fx_u8_round(ui_fx_clamp01(ng) * aa * 255.0);
+      buf[o + 2] = ui_fx_u8_round(ui_fx_clamp01(nr) * aa * 255.0);
+      buf[o + 3] = ui_fx_u8_round(aa * 255.0);
+    }
+  }
+}
+
+void mb_ui_color_filter(
+    uint8_t *buf, int32_t w, int32_t h, int32_t kind, double v, double *m) {
+  ui_color_filter_raw(buf, w, h, kind, v, (const double *)m);
+}
+
+static double ui_fx_min2(double a, double b) { return a < b ? a : b; }
+static double ui_fx_max2(double a, double b) { return a > b ? a : b; }
+
+/* Exact port of fx_round_rect_cov with explicit corner radii. */
+static double ui_round_rect_cov_c(
+    double px, double py, double x, double y, double w, double h,
+    double rtl, double rtr, double rbr, double rbl) {
+  if (w <= 0.0 || h <= 0.0) return 0.0;
+  if (px < x - 1.0 || py < y - 1.0 || px > x + w + 1.0 || py > y + h + 1.0) return 0.0;
+  double lx = px - x, ly = py - y;
+  double maxr = ui_fx_min2(w, h) / 2.0;
+  int left = lx < w / 2.0, top = ly < h / 2.0;
+  double r0 = left ? (top ? rtl : rbl) : (top ? rtr : rbr);
+  double r = r0 > maxr ? maxr : (r0 < 0.0 ? 0.0 : r0);
+  double u = left ? lx : w - lx;
+  double v = top ? ly : h - ly;
+  double sdf;
+  if (r > 0.0 && u < r && v < r) {
+    double du = r - u, dv = r - v;
+    sdf = hypot(du, dv) - r;
+  } else {
+    sdf = 0.0 - ui_fx_min2(u, v);
+  }
+  return ui_fx_clamp01(0.5 - sdf);
+}
+
+/* Exact port of fx_scale_px (premultiplied byte buffer at pixel offset 0). */
+static void ui_fx_scale_px_raw(uint8_t *b, double cov) {
+  if (cov >= 0.9999) return;
+  if (cov <= 0.0001) { b[0] = 0; b[1] = 0; b[2] = 0; b[3] = 0; return; }
+  b[0] = ui_fx_u8_round((double)(int32_t)b[0] * cov);
+  b[1] = ui_fx_u8_round((double)(int32_t)b[1] * cov);
+  b[2] = ui_fx_u8_round((double)(int32_t)b[2] * cov);
+  b[3] = ui_fx_u8_round((double)(int32_t)b[3] * cov);
+}
+
+static uint8_t ui_fx_trunc_u8(double v) {
+  int32_t t = (int32_t)v;
+  if (t < 0) t = 0;
+  if (t > 255) t = 255;
+  return (uint8_t)t;
+}
+
+static double ui_fx_linear_t_c(double angle_deg, double rx, double ry) {
+  const double pi = 3.141592653589793;
+  double rad = angle_deg * pi / 180.0;
+  double dx = sin(rad);
+  double dy = 0.0 - cos(rad);
+  double denom = fabs(dx) + fabs(dy);
+  if (denom <= 0.0) return 0.5;
+  return 0.5 + (rx * dx + ry * dy) / denom;
+}
+
+/* Applies non-DropShadow, non-HueRotate filter specs `fs = [count, k0, v0, ...]`
+ * (`kind` 100 = Blur(sigma), 0..5,7 = colour filter kinds of ui_color_filter_raw). */
+static void ui_apply_fspec_raw(uint8_t *buf, int32_t w, int32_t h, const double *fs) {
+  if (!fs) return;
+  int32_t count = (int32_t)fs[0];
+  for (int32_t i = 0; i < count; i++) {
+    int32_t kind = (int32_t)fs[1 + 2 * i];
+    double v = fs[2 + 2 * i];
+    if (kind == 100) {
+      mb_ui_blur_in_place(buf, w, h, v);
+    } else if (kind >= 0 && kind <= 7) {
+      ui_color_filter_raw(buf, w, h, kind, v, NULL);
+    }
+  }
+}
+
+static int ui_fx_ensure_u8(uint8_t **slot, size_t *cap, size_t need) {
+  if (*slot && *cap >= need) return 1;
+  void *np = realloc(*slot, need);
+  if (!np) return 0;
+  *slot = (uint8_t *)np;
+  *cap = need;
+  return 1;
+}
+
+static UI_FX_TLS uint8_t *g_ui_bd_in = NULL;
+static UI_FX_TLS size_t g_ui_bd_in_cap = 0;
+static UI_FX_TLS uint8_t *g_ui_bd_out = NULL;
+static UI_FX_TLS size_t g_ui_bd_out_cap = 0;
+static UI_FX_TLS uint8_t *g_ui_px_tmp = NULL;
+static UI_FX_TLS size_t g_ui_px_tmp_cap = 0;
+
+static void ui_c_blit(
+    uint8_t *px, int32_t w, int32_t h, BuiRaster *dst,
+    double x, double y, double dw, double dh) {
+  BuiPixmap img;
+  memset(&img, 0, sizeof(img));
+  img.px = (const uint32_t *)(const void *)px;
+  img.w = w;
+  img.h = h;
+  img.format = BUI_PIXMAP_ARGB;
+  BUI_raster_image(dst, (float)x, (float)y, (float)dw, (float)dh, &img, NULL, 1.0f, 0);
+}
+
+void mb_ui_raster_clear_full_c(void *h) {
+  BuiRaster *r = mb_raster_ptr(h);
+  if (!r) return;
+  BUI_raster_set_clip(r, 0, 0, 0, 0);
+  BUI_raster_clear(r, 0, 0, BUI_raster_width(r), BUI_raster_height(r));
+}
+
+/* Zero-copy layer composite for pooled CPU offscreen rasters.
+ * `p` (length 16): [0]dx, [1]dy, [2]lw, [3]lh, [4]mode, [5..8]box x,y,w,h,
+ * [9..12]corners tl,tr,br,bl, [13]opacity, [14]apply_op, [15]has_mask.
+ * mode 0: optional opacity then `fs` filters; mode 1: optional mask then optional
+ * opacity; mode 2: rounded mask. Blits `off` directly into `dst` via BUI_raster_image.
+ * Returns 1 when drawn in C, 0 when caller should use fallback path. */
+int32_t mb_ui_layer_comp_c(void *off_h, void *dst_h, double *p, double *fs) {
+  BuiRaster *off = mb_raster_ptr(off_h);
+  BuiRaster *dst = mb_raster_ptr(dst_h);
+  if (!off || !dst || !p || BUI_raster_is_gpu(off)) return 0;
+  int32_t lw = (int32_t)p[2], lh = (int32_t)p[3];
+  if (lw <= 0 || lh <= 0) return 0;
+  uint8_t *px = (uint8_t *)(void *)BUI_raster_pixels(off);
+  if (!px) return 0;
+  int mode = (int)p[4];
+  int64_t npix = (int64_t)lw * lh;
+  double rtl = p[9], rtr = p[10], rbr = p[11], rbl = p[12];
+  double bx = p[5], by = p[6], bw = p[7], bh = p[8];
+
+  double rmax = rtl;
+  if (rtr > rmax) rmax = rtr;
+  if (rbr > rmax) rmax = rbr;
+  if (rbl > rmax) rmax = rbl;
+  if (rmax < 0.0) rmax = 0.0;
+  const double bix0 = bx + rmax + 1.0, bix1 = bx + bw - rmax - 1.0;
+  const double biy0 = by + rmax + 1.0, biy1 = by + bh - rmax - 1.0;
+  const int has_interior = (bix1 > bix0 && biy1 > biy0);
+
+  if (mode == 0) {
+    if (p[14] != 0.0) {
+      for (int64_t i = 0; i < npix; i++) ui_fx_scale_px_raw(px + i * 4, p[13]);
+    }
+    ui_apply_fspec_raw(px, lw, lh, fs);
+  } else if (mode == 1) {
+    if (p[15] != 0.0) {
+      for (int32_t y = 0; y < lh; y++) {
+        double py = (double)y + 0.5;
+        int in_y = has_interior && py >= biy0 && py < biy1;
+        for (int32_t x = 0; x < lw; x++) {
+          double fx = (double)x + 0.5;
+          if (in_y && fx >= bix0 && fx < bix1) continue; /* cov == 1: untouched */
+          double cov = ui_round_rect_cov_c(fx, py, bx, by, bw, bh, rtl, rtr, rbr, rbl);
+          ui_fx_scale_px_raw(px + ((int64_t)y * lw + x) * 4, cov);
+        }
+      }
+    }
+    if (p[14] != 0.0) {
+      for (int64_t i = 0; i < npix; i++) ui_fx_scale_px_raw(px + i * 4, p[13]);
+    }
+  } else {
+    for (int32_t y = 0; y < lh; y++) {
+      double py = (double)y + 0.5;
+      int in_y = has_interior && py >= biy0 && py < biy1;
+      for (int32_t x = 0; x < lw; x++) {
+        double fx = (double)x + 0.5;
+        if (in_y && fx >= bix0 && fx < bix1) continue; /* cov == 1: untouched */
+        double cov = ui_round_rect_cov_c(fx, py, bx, by, bw, bh, rtl, rtr, rbr, rbl);
+        ui_fx_scale_px_raw(px + ((int64_t)y * lw + x) * 4, cov);
+      }
+    }
+  }
+  ui_c_blit(px, lw, lh, dst, p[0], p[1], lw, lh);
+  return 1;
+}
+
+/* Backdrop blur + colour filters + rounded mask in C without intermediate
+ * MoonBit buffers. `p` (length 19): [0]cx0, [1]cy0, [2]bw, [3]bh, [4]ex0, [5]ey0,
+ * [6]ew, [7]eh, [8]x, [9]y, [10]w, [11]h, [12..15]corners, [16]rmax,
+ * [17]square_no_cp, [18]set_alpha. `fs` filter specs as above. */
+void mb_ui_backdrop_fast_c(void *dst_h, double *p, double *fs) {
+  BuiRaster *dst = mb_raster_ptr(dst_h);
+  if (!dst || !p) return;
+  int32_t cx0 = (int32_t)p[0], cy0 = (int32_t)p[1], bw = (int32_t)p[2], bh = (int32_t)p[3];
+  int32_t ex0 = (int32_t)p[4], ey0 = (int32_t)p[5], ew = (int32_t)p[6], eh = (int32_t)p[7];
+  if (bw <= 0 || bh <= 0 || ew <= 0 || eh <= 0) return;
+  if ((int64_t)ew * eh * 4 > 2147483647LL || (int64_t)bw * bh * 4 > 2147483647LL) return;
+  if (!ui_fx_ensure_u8(&g_ui_bd_in, &g_ui_bd_in_cap, (size_t)ew * eh * 4) ||
+      !ui_fx_ensure_u8(&g_ui_bd_out, &g_ui_bd_out_cap, (size_t)bw * bh * 4)) return;
+  const uint8_t *src = (const uint8_t *)BUI_raster_pixels(dst);
+  if (!src) return;
+  size_t src_stride = (size_t)BUI_raster_width(dst) * 4;
+  for (int32_t j = 0; j < eh; j++) {
+    memcpy(g_ui_bd_in + (size_t)j * ew * 4,
+           src + (size_t)(ey0 + j) * src_stride + (size_t)ex0 * 4,
+           (size_t)ew * 4);
+  }
+  if (p[18] != 0.0) {
+    for (int32_t i = 3; i < ew * eh * 4; i += 4) g_ui_bd_in[i] = 0xff;
+  }
+  ui_apply_fspec_raw(g_ui_bd_in, ew, eh, fs);
+
+  uint8_t *in = g_ui_bd_in;
+  uint8_t *out = g_ui_bd_out;
+  memset(out, 0, (size_t)bw * bh * 4);
+  double x = p[8], y = p[9], w = p[10], h = p[11], rmax = p[16];
+  double rtl = p[12], rtr = p[13], rbr = p[14], rbl = p[15];
+  double bix0 = x + rmax + 1.0, bix1 = x + w - rmax - 1.0;
+  double biy0 = y + rmax + 1.0, biy1 = y + h - rmax - 1.0;
+  int has_interior = (bix1 > bix0 && biy1 > biy0);
+  int square_no_cp = (p[17] != 0.0);
+  int32_t offx = cx0 - ex0, offy = cy0 - ey0;
+  for (int32_t j = 0; j < bh; j++) {
+    double py = (double)(cy0 + j) + 0.5;
+    for (int32_t i = 0; i < bw; i++) {
+      double px = (double)(cx0 + i) + 0.5;
+      int in_int = has_interior && px >= bix0 && px < bix1 && py >= biy0 && py < biy1;
+      int64_t so = ((int64_t)(offy + j) * ew + (offx + i)) * 4;
+      int64_t dof = ((int64_t)j * bw + i) * 4;
+      if (square_no_cp || in_int) {
+        out[dof] = in[so]; out[dof + 1] = in[so + 1];
+        out[dof + 2] = in[so + 2]; out[dof + 3] = in[so + 3];
+      } else {
+        double cov = ui_round_rect_cov_c(px, py, x, y, w, h, rtl, rtr, rbr, rbl);
+        if (cov >= 1.0) {
+          out[dof] = in[so]; out[dof + 1] = in[so + 1];
+          out[dof + 2] = in[so + 2]; out[dof + 3] = in[so + 3];
+        } else if (cov > 0.0) {
+          out[dof]     = ui_fx_u8_round((double)(int32_t)in[so] * cov);
+          out[dof + 1] = ui_fx_u8_round((double)(int32_t)in[so + 1] * cov);
+          out[dof + 2] = ui_fx_u8_round((double)(int32_t)in[so + 2] * cov);
+          out[dof + 3] = ui_fx_u8_round((double)(int32_t)in[so + 3] * cov);
+        }
+      }
+    }
+  }
+  ui_c_blit(out, bw, bh, dst, (double)cx0, (double)cy0, (double)bw, (double)bh);
+}
+
+/* Rounded border ring fill + direct blit.
+ * `p` (length 29): [0]bx, [1]by, [2]bw, [3]bh, [4]x, [5]y, [6]w, [7]h,
+ * [8..11]outer corners, [12]ix, [13]iy, [14]iw, [15]ih, [16..19]inner corners,
+ * [20..23]sk_x0, sk_y0, sk_x1, sk_y1, [24]has_skip, [25..27]b,g,r (0..255), [28]ca. */
+void mb_ui_border_rounded_c(void *dst_h, double *p) {
+  BuiRaster *dst = mb_raster_ptr(dst_h);
+  if (!dst || !p) return;
+  int32_t bx = (int32_t)p[0], by = (int32_t)p[1], bw = (int32_t)p[2], bh = (int32_t)p[3];
+  if (bw <= 0 || bh <= 0 || (int64_t)bw * bh * 4 > 2147483647LL) return;
+  if (!ui_fx_ensure_u8(&g_ui_px_tmp, &g_ui_px_tmp_cap, (size_t)bw * bh * 4)) return;
+  uint8_t *buf = g_ui_px_tmp;
+  memset(buf, 0, (size_t)bw * bh * 4);
+  double x = p[4], y = p[5], w = p[6], h = p[7];
+  double rtl = p[8], rtr = p[9], rbr = p[10], rbl = p[11];
+  double ix = p[12], iy = p[13], iw = p[14], ih = p[15];
+  double itl = p[16], itr = p[17], ibr = p[18], ibl = p[19];
+  double sk_x0 = p[20], sk_y0 = p[21], sk_x1 = p[22], sk_y1 = p[23];
+  int has_skip = (p[24] != 0.0);
+  double cb = p[25], cg = p[26], cr = p[27], ca = p[28];
+  for (int32_t j = 0; j < bh; j++) {
+    double py = (double)(by + j) + 0.5;
+    int row_in = has_skip && py >= sk_y0 && py < sk_y1;
+    for (int32_t i = 0; i < bw; i++) {
+      double px = (double)(bx + i) + 0.5;
+      if (row_in && px >= sk_x0 && px < sk_x1) continue;
+      double outer = ui_round_rect_cov_c(px, py, x, y, w, h, rtl, rtr, rbr, rbl);
+      double inner_cov = (iw > 0.0 && ih > 0.0)
+        ? ui_round_rect_cov_c(px, py, ix, iy, iw, ih, itl, itr, ibr, ibl) : 0.0;
+      double cov = ui_fx_clamp01(outer - inner_cov);
+      if (cov > 0.0) {
+        double a = ui_fx_clamp01(ca * cov);
+        int64_t o = ((int64_t)j * bw + i) * 4;
+        buf[o]     = ui_fx_u8_round(cb * a);
+        buf[o + 1] = ui_fx_u8_round(cg * a);
+        buf[o + 2] = ui_fx_u8_round(cr * a);
+        buf[o + 3] = ui_fx_u8_round(255.0 * a);
+      }
+    }
+  }
+  ui_c_blit(buf, bw, bh, dst, p[0], p[1], p[2], p[3]);
+}
+
+/* Multi-stop linear gradient fill via precomputed premultiplied LUT + direct
+ * blit. `p` (length 17): [0]bx, [1]by, [2]bw, [3]bh, [4]x, [5]y, [6]w, [7]h,
+ * [8]angle, [9..12]ix0, ix1, iy0, iy1, [13..16]corners tl,tr,br,bl. */
+void mb_ui_linear_grad_c(void *dst_h, double *p, moonbit_bytes_t lut) {
+  BuiRaster *dst = mb_raster_ptr(dst_h);
+  if (!dst || !p || !lut) return;
+  int32_t bx = (int32_t)p[0], by = (int32_t)p[1], bw = (int32_t)p[2], bh = (int32_t)p[3];
+  if (bw <= 0 || bh <= 0 || (int64_t)bw * bh * 4 > 2147483647LL) return;
+  if (Moonbit_array_length(lut) < 4096) return;
+  if (!ui_fx_ensure_u8(&g_ui_px_tmp, &g_ui_px_tmp_cap, (size_t)bw * bh * 4)) return;
+  uint8_t *buf = g_ui_px_tmp;
+  memset(buf, 0, (size_t)bw * bh * 4);
+  double x = p[4], y = p[5], w = p[6], h = p[7], angle = p[8];
+  double ix0 = p[9], ix1 = p[10], iy0 = p[11], iy1 = p[12];
+  double rtl = p[13], rtr = p[14], rbr = p[15], rbl = p[16];
+  double dt_x = ui_fx_linear_t_c(angle, 1.0 / w, 0.0) - ui_fx_linear_t_c(angle, 0.0, 0.0);
+  double px_first = (double)bx + 0.5;
+  for (int32_t j = 0; j < bh; j++) {
+    double py = (double)(by + j) + 0.5;
+    double t = ui_fx_linear_t_c(angle, (px_first - x) / w - 0.5, (py - y) / h - 0.5);
+    for (int32_t i = 0; i < bw; i++) {
+      int64_t o = ((int64_t)j * bw + i) * 4;
+      double px = (double)(bx + i) + 0.5;
+      if (px >= ix0 && px < ix1 && py >= iy0 && py < iy1) {
+        int32_t ti = (int32_t)(ui_fx_clamp01(t) * 1023.0 + 0.5);
+        if (ti < 0) ti = 0;
+        if (ti > 1023) ti = 1023;
+        int32_t idx = ti * 4;
+        buf[o] = lut[idx]; buf[o + 1] = lut[idx + 1];
+        buf[o + 2] = lut[idx + 2]; buf[o + 3] = lut[idx + 3];
+      } else {
+        double cov = ui_round_rect_cov_c(px, py, x, y, w, h, rtl, rtr, rbr, rbl);
+        if (cov > 0.0) {
+          int32_t ti = (int32_t)(ui_fx_clamp01(t) * 1023.0 + 0.5);
+          if (ti < 0) ti = 0;
+          if (ti > 1023) ti = 1023;
+          int32_t idx = ti * 4;
+          if (cov >= 1.0) {
+            buf[o] = lut[idx]; buf[o + 1] = lut[idx + 1];
+            buf[o + 2] = lut[idx + 2]; buf[o + 3] = lut[idx + 3];
+          } else {
+            buf[o]     = ui_fx_trunc_u8((double)(int32_t)lut[idx] * cov);
+            buf[o + 1] = ui_fx_trunc_u8((double)(int32_t)lut[idx + 1] * cov);
+            buf[o + 2] = ui_fx_trunc_u8((double)(int32_t)lut[idx + 2] * cov);
+            buf[o + 3] = ui_fx_trunc_u8((double)(int32_t)lut[idx + 3] * cov);
+          }
+        }
+      }
+      t += dt_x;
+    }
+  }
+  ui_c_blit(buf, bw, bh, dst, p[0], p[1], p[2], p[3]);
+}
+
+
+#include "kit_intern.h"
+
+/* Reads kit's active draw clip (`bk_draw.clip`, intersected with the active
+ * damage rect by kit's `draw_region`) when `h` is the raster currently being
+ * drawn by kit. Returns 1 and writes `(x, y, w, h)` into `out[4]`, or 0 when
+ * the clip is empty or `h` is not kit's active draw raster. */
+int32_t mb_ui_kit_draw_clip_c(void *h, int32_t *out) {
+  BuiRaster *r = mb_raster_ptr(h);
+  if (!r || !out) return 0;
+  int32_t rw = (int32_t)BUI_raster_width(r);
+  int32_t rh = (int32_t)BUI_raster_height(r);
+  int32_t x0 = 0, y0 = 0, x1 = rw, y1 = rh;
+  if (bk_draw.r == r) {
+    x0 = (int32_t)bk_draw.clip[0];
+    y0 = (int32_t)bk_draw.clip[1];
+    x1 = (int32_t)bk_draw.clip[2];
+    y1 = (int32_t)bk_draw.clip[3];
+  }
+  if (x0 < 0) x0 = 0;
+  if (y0 < 0) y0 = 0;
+  if (x1 > rw) x1 = rw;
+  if (y1 > rh) y1 = rh;
+  out[0] = x0;
+  out[1] = y0;
+  out[2] = x1 - x0;
+  out[3] = y1 - y0;
+  return (x1 > x0 && y1 > y0) ? 1 : 0;
+}
+
+
+/* Window custom-event damage staging. Inside a `WindowHost` custom event kit's
+ * own hover bookkeeping (`set_hover` -> `bk_invalidate(custom)`) queues the
+ * whole custom node (full window) into `ctx->dirty`, which then absorbs all of
+ * `@ui`'s precise scene-diff damage rects through overlap union. While a window
+ * custom event is bracketed by `mb_ui_win_dmg_begin_c` / `mb_ui_win_dmg_end_c`,
+ * `@ui` damage requests are staged separately; `end` discards rects kit added
+ * during the event and rebuilds `ctx->dirty` from the rects present before the
+ * event plus our staged rects (or `full_dirty` when full damage was requested). */
+#define UI_WIN_DMG_CAP 128
+static UI_FX_TLS int g_uipd_depth = 0;
+static UI_FX_TLS BKContext *g_uipd_ctx = NULL;
+static UI_FX_TLS BKRect g_uipd_pre[UI_WIN_DMG_CAP];
+static UI_FX_TLS int g_uipd_pre_n = 0;
+static UI_FX_TLS int g_uipd_pre_full = 0;
+static UI_FX_TLS BKRect g_uipd_rects[UI_WIN_DMG_CAP];
+static UI_FX_TLS int g_uipd_n = 0;
+static UI_FX_TLS int g_uipd_full = 0;
+
+void mb_ui_win_dmg_begin_c(void *node_h) {
+  BKNode *n = mb_node_ptr(node_h);
+  if (!n) return;
+  BKContext *ctx = bk_ctx(n);
+  if (!ctx) return;
+  if (g_uipd_depth == 0) {
+    g_uipd_ctx = ctx;
+    g_uipd_pre_full = ctx->full_dirty ? 1 : 0;
+    int pn = ctx->ndirty;
+    if (pn < 0) pn = 0;
+    if (pn > UI_WIN_DMG_CAP) pn = UI_WIN_DMG_CAP;
+    g_uipd_pre_n = pn;
+    if (pn > 0) memcpy(g_uipd_pre, ctx->dirty, (size_t)pn * sizeof(BKRect));
+    g_uipd_n = 0;
+    g_uipd_full = 0;
+  }
+  g_uipd_depth += 1;
+}
+
+void mb_ui_win_invalidate_c(void *node_h) {
+  BKNode *n = mb_node_ptr(node_h);
+  if (!n) return;
+  if (g_uipd_depth > 0 && bk_ctx(n) == g_uipd_ctx) {
+    g_uipd_full = 1;
+    return;
+  }
+  BK_node_invalidate(n);
+}
+
+void mb_ui_win_dmg_end_c(void *node_h) {
+  (void)node_h;
+  if (g_uipd_depth == 0) return;
+  g_uipd_depth -= 1;
+  if (g_uipd_depth > 0) return;
+  BKContext *ctx = g_uipd_ctx;
+  g_uipd_ctx = NULL;
+  if (!ctx) return;
+  bool cur_full = ctx->full_dirty;
+  int want_full = (g_uipd_pre_full || g_uipd_full || cur_full) ? 1 : 0;
+  ctx->ndirty = 0;
+  if (!want_full) {
+    for (int i = 0; i < g_uipd_pre_n; i++) bk_ctx_dirty_rect(ctx, g_uipd_pre[i]);
+    for (int i = 0; i < g_uipd_n; i++) bk_ctx_dirty_rect(ctx, g_uipd_rects[i]);
+  }
+  if (want_full) {
+    ctx->full_dirty = true;
+    bk_ctx_request(ctx);
+  }
+}
+
+/* Queues a pixel damage rectangle `(x, y, w, h)` on the BKContext owning
+ * custom node `node_h` (same internal path as `BK_node_invalidate`, but for a
+ * sub-rectangle of the node). Returns 1 when queued, 0 otherwise. Must only be
+ * called outside `BK_render`'s draw pass (e.g. from event/timer callbacks). */
+int32_t mb_ui_custom_dirty_rect_c(void *node_h, int32_t x, int32_t y, int32_t w, int32_t h) {
+  BKNode *n = mb_node_ptr(node_h);
+  if (!n || w <= 0 || h <= 0) return 0;
+  BKContext *ctx = bk_ctx(n);
+  if (!ctx) return 0;
+  if (g_uipd_depth > 0 && ctx == g_uipd_ctx) {
+    if (g_uipd_full) return 1;
+    if (g_uipd_n >= UI_WIN_DMG_CAP) {
+      g_uipd_full = 1;
+      g_uipd_n = 0;
+      return 1;
+    }
+    BKRect sr = {x, y, x + w, y + h};
+    g_uipd_rects[g_uipd_n++] = sr;
+    return 1;
+  }
+  BKRect r = {x, y, x + w, y + h};
+  bk_ctx_dirty_rect(ctx, r);
+  return 1;
+}
+
+static UI_FX_TLS uint8_t *g_ui_comp_buf = NULL;
+static UI_FX_TLS size_t g_ui_comp_cap = 0;
+
+static inline void ui_comp_tap(
+    const uint8_t *src, int32_t w, int32_t h,
+    int32_t x, int32_t y, double wt, double *acc) {
+  if (x >= 0 && x < w && y >= 0 && y < h) {
+    size_t o = ((size_t)y * (size_t)w + (size_t)x) * 4u;
+    acc[0] = acc[0] + (double)src[o] * wt;
+    acc[1] = acc[1] + (double)src[o + 1] * wt;
+    acc[2] = acc[2] + (double)src[o + 2] * wt;
+    acc[3] = acc[3] + (double)src[o + 3] * wt;
+  }
+}
+
+/* Normal-blend premultiplied layer composite through homography `hmap`.
+ * `p` (length 24): [0..8] inverse a..i, [9..17] forward a..i, [18] src_is_bytes,
+ * [19] has_dmg, [20..23] dmg x,y,w,h. Computes projected layer bbox intersected
+ * with the target raster bounds (and `dmg` when present), bilinearly samples
+ * premultiplied BGRA source and blits once via BUI_raster_image. Returns 1 when
+ * handled (including an empty result rect), 0 for caller fallback. */
+int32_t mb_ui_composite_normal_c(
+    void *src_r_h, void *dst_h, moonbit_bytes_t src_bytes,
+    int32_t sw, int32_t sh, double *p) {
+  BuiRaster *dst = mb_raster_ptr(dst_h);
+  if (!dst || !p || sw <= 0 || sh <= 0) return 0;
+  const uint8_t *src = NULL;
+  if (p[18] > 0.5) {
+    if (!src_bytes || (int64_t)Moonbit_array_length(src_bytes) < (int64_t)sw * sh * 4) return 0;
+    src = (const uint8_t *)src_bytes;
+  } else {
+    BuiRaster *sr = mb_raster_ptr(src_r_h);
+    if (!sr || BUI_raster_width(sr) != sw || BUI_raster_height(sr) != sh) return 0;
+    src = (const uint8_t *)BUI_raster_pixels(sr);
+    if (!src) return 0;
+  }
+  double fa = p[9], fb = p[10], fc = p[11], fd = p[12], fe = p[13], ff = p[14];
+  double fg = p[15], fh = p[16], fi = p[17];
+  double xs[4] = {0.0, (double)sw, (double)sw, 0.0};
+  double ys[4] = {0.0, 0.0, (double)sh, (double)sh};
+  double px[4], py[4];
+  for (int k = 0; k < 4; k++) {
+    double w = fg * xs[k] + fh * ys[k] + fi;
+    if (fabs(w) < 0.000000000001) return 1;
+    px[k] = (fa * xs[k] + fb * ys[k] + fc) / w;
+    py[k] = (fd * xs[k] + fe * ys[k] + ff) / w;
+  }
+  double w0 = fi, w1 = fg * (double)sw + fi;
+  double w2 = fg * (double)sw + fh * (double)sh + fi;
+  double w3 = fh * (double)sh + fi;
+  if (w0 <= 0.0001 || w1 <= 0.0001 || w2 <= 0.0001 || w3 <= 0.0001) return 1;
+  double minx = px[0], maxx = px[0], miny = py[0], maxy = py[0];
+  for (int k = 1; k < 4; k++) {
+    if (px[k] < minx) minx = px[k];
+    if (px[k] > maxx) maxx = px[k];
+    if (py[k] < miny) miny = py[k];
+    if (py[k] > maxy) maxy = py[k];
+  }
+  if (minx < -1.0e9 || miny < -1.0e9 || maxx > 1.0e9 || maxy > 1.0e9) return 0;
+  int32_t bx0 = (int32_t)minx; if (minx < (double)bx0) bx0 -= 1;
+  int32_t by0 = (int32_t)miny; if (miny < (double)by0) by0 -= 1;
+  int32_t bx1 = (int32_t)maxx; if (maxx > (double)bx1) bx1 += 1;
+  int32_t by1 = (int32_t)maxy; if (maxy > (double)by1) by1 += 1;
+  int32_t rw_s = BUI_raster_width(dst), rh_s = BUI_raster_height(dst);
+  int32_t x0 = bx0 < 0 ? 0 : bx0;
+  int32_t y0 = by0 < 0 ? 0 : by0;
+  int32_t x1 = bx1 > rw_s ? rw_s : bx1;
+  int32_t y1 = by1 > rh_s ? rh_s : by1;
+  if (p[19] > 0.5) {
+    int32_t dx0 = (int32_t)p[20], dy0 = (int32_t)p[21];
+    int32_t dx1 = dx0 + (int32_t)p[22], dy1 = dy0 + (int32_t)p[23];
+    if (dx0 > x0) x0 = dx0;
+    if (dy0 > y0) y0 = dy0;
+    if (dx1 < x1) x1 = dx1;
+    if (dy1 < y1) y1 = dy1;
+  }
+  if (x1 <= x0 || y1 <= y0) return 1;
+  int32_t dw = x1 - x0, dh = y1 - y0;
+  if ((int64_t)dw * dh * 4 > 2147483647LL) return 0;
+  if (!ui_fx_ensure_u8(&g_ui_comp_buf, &g_ui_comp_cap, (size_t)dw * (size_t)dh * 4u)) return 0;
+  uint8_t *out = g_ui_comp_buf;
+  memset(out, 0, (size_t)dw * (size_t)dh * 4u);
+  double ia = p[0], ib = p[1], ic = p[2], id = p[3], ie = p[4], ifw = p[5];
+  double ig = p[6], ih = p[7], ii = p[8];
+  for (int32_t j = 0; j < dh; j++) {
+    double gy = (double)(y0 + j) + 0.5;
+    for (int32_t i = 0; i < dw; i++) {
+      double gxx = (double)(x0 + i) + 0.5;
+      double w = ig * gxx + ih * gy + ii;
+      if (fabs(w) < 0.000000000001) continue;
+      double sx = (ia * gxx + ib * gy + ic) / w;
+      double sy = (id * gxx + ie * gy + ifw) / w;
+      double fx = sx - 0.5, fy = sy - 0.5;
+      int32_t x0s = (int32_t)fx; if (fx < (double)x0s) x0s -= 1;
+      int32_t y0s = (int32_t)fy; if (fy < (double)y0s) y0s -= 1;
+      double tx = fx - (double)x0s, ty = fy - (double)y0s;
+      double acc[4] = {0.0, 0.0, 0.0, 0.0};
+      ui_comp_tap(src, sw, sh, x0s, y0s, (1.0 - tx) * (1.0 - ty), acc);
+      ui_comp_tap(src, sw, sh, x0s + 1, y0s, tx * (1.0 - ty), acc);
+      ui_comp_tap(src, sw, sh, x0s, y0s + 1, (1.0 - tx) * ty, acc);
+      ui_comp_tap(src, sw, sh, x0s + 1, y0s + 1, tx * ty, acc);
+      size_t o = ((size_t)j * (size_t)dw + (size_t)i) * 4u;
+      if (acc[3] > 0.0) {
+        out[o] = ui_fx_u8_round(acc[0]);
+        out[o + 1] = ui_fx_u8_round(acc[1]);
+        out[o + 2] = ui_fx_u8_round(acc[2]);
+        out[o + 3] = ui_fx_u8_round(acc[3]);
+      }
+    }
+  }
+  ui_c_blit(out, dw, dh, dst, (double)x0, (double)y0, (double)dw, (double)dh);
+  return 1;
+}
+
+
+/* Copies a sub-rectangle of raw raster pixels (same row-major uint32 layout as
+ * BUI_raster_pixels memcpy in mbx_raster_pixels_copy) into caller `out` without
+ * allocating/copying a full-window MoonBit Bytes buffer. Returns bytes copied. */
+MOONBIT_FFI_EXPORT int32_t mb_ui_crop_rgba_c(void *raster_h, int32_t sx, int32_t sy, int32_t cw, int32_t ch, moonbit_bytes_t out) {
+  BuiRaster *r = mb_raster_ptr(raster_h);
+  if (!r || !out || cw <= 0 || ch <= 0) return 0;
+  int32_t rw = (int32_t)BUI_raster_width(r);
+  int32_t rh = (int32_t)BUI_raster_height(r);
+  if (rw <= 0 || rh <= 0 || sx < 0 || sy < 0 || sx + cw > rw || sy + ch > rh) return 0;
+  const uint32_t *px = BUI_raster_pixels(r);
+  if (!px) return 0;
+  uint8_t *dst = (uint8_t *)out;
+  const size_t row_bytes = (size_t)cw * 4u;
+  for (int32_t row = 0; row < ch; row++) {
+    memcpy(dst + (size_t)row * row_bytes, px + (size_t)(sy + row) * (size_t)rw + (size_t)sx, row_bytes);
+  }
+  return (int32_t)(row_bytes * (size_t)ch);
+}
+
+
+/* ---- GPU_backend_sink.h and custom MoonBit BuiGpuSink callbacks -------------
+ *
+ * Follows the HostOps callback model: C shims forward to global trampoline
+ * function pointers (MoonBit `FuncRef`s registered once from manual_gpu_sink.mbt)
+ * with a `uint64_t` token in `user` (`BuiGpuSink.user` is passed back verbatim by
+ * upstream and never dereferenced there). Shims never dereference `user` as a
+ * pointer and never read the `MbCustomSink` struct again after invoking a
+ * trampoline, so replacing/uninstalling a sink from inside a callback is safe.
+ *
+ * Lifetime: `MbCustomSink.sink` is its first member (so `&rec->sink == rec` and
+ * `user` holds only the integer token). Each custom handle's `MbBox` owns its
+ * record (`owned = 1`); the box finalizer only stores `mb_handle_dead = 1` on that
+ * record and never walks the list or frees memory. List pruning and `free()`
+ * run only on the main thread inside custom-sink FFI entry points, and free a
+ * record only when `mb_handle_dead` is set AND it is not the currently installed
+ * global sink (`GPU_backend_sink_get()`). Callback closures in the MoonBit
+ * registry are dropped for tokens whose C record no longer exists. */
+
+typedef struct MbCustomSink {
+  BuiGpuSink sink;
+  uint64_t token;
+  volatile int32_t mb_handle_dead;
+  struct MbCustomSink *next;
+} MbCustomSink;
+
+static MbCustomSink *g_custom_sinks_head = NULL;
+
+static void (*g_gs_begin_frame)(uint64_t, int32_t, int32_t);
+static void (*g_gs_scissor)(uint64_t, int32_t, int32_t, int32_t, int32_t);
+static void (*g_gs_triangles)(uint64_t, float *, float *, int32_t);
+static void (*g_gs_lines)(uint64_t, float *, float *, int32_t);
+static void (*g_gs_points)(uint64_t, float *, float *, int32_t, float);
+static void (*g_gs_text)(uint64_t, float, float, uint64_t, float, float *);
+static void (*g_gs_end_frame)(uint64_t);
+
+MOONBIT_FFI_EXPORT void mb_register_gs_begin_frame(void (*f)(uint64_t, int32_t, int32_t)) { g_gs_begin_frame = f; }
+MOONBIT_FFI_EXPORT void mb_register_gs_scissor(void (*f)(uint64_t, int32_t, int32_t, int32_t, int32_t)) { g_gs_scissor = f; }
+MOONBIT_FFI_EXPORT void mb_register_gs_triangles(void (*f)(uint64_t, float *, float *, int32_t)) { g_gs_triangles = f; }
+MOONBIT_FFI_EXPORT void mb_register_gs_lines(void (*f)(uint64_t, float *, float *, int32_t)) { g_gs_lines = f; }
+MOONBIT_FFI_EXPORT void mb_register_gs_points(void (*f)(uint64_t, float *, float *, int32_t, float)) { g_gs_points = f; }
+MOONBIT_FFI_EXPORT void mb_register_gs_text(void (*f)(uint64_t, float, float, uint64_t, float, float *)) { g_gs_text = f; }
+MOONBIT_FFI_EXPORT void mb_register_gs_end_frame(void (*f)(uint64_t)) { g_gs_end_frame = f; }
+
+static void shim_gs_begin_frame(void *user, int viewport_w, int viewport_h) {
+  if (g_gs_begin_frame) g_gs_begin_frame((uint64_t)(uintptr_t)user, (int32_t)viewport_w, (int32_t)viewport_h);
+}
+
+static void shim_gs_scissor(void *user, int x, int y, int w, int h) {
+  if (g_gs_scissor) g_gs_scissor((uint64_t)(uintptr_t)user, (int32_t)x, (int32_t)y, (int32_t)w, (int32_t)h);
+}
+
+static void c_gs_emit_2d(void (*cb)(uint64_t, float *, float *, int32_t), void *user,
+                         const float (*coords)[2], const float (*colors)[4], int count) {
+  if (!cb) return;
+  if (count < 0 || count > 16777216) count = 0;
+  float *mc = moonbit_make_float_array_raw((int32_t)(count * 2));
+  float *mcol = moonbit_make_float_array_raw((int32_t)(count * 4));
+  if (!mc || !mcol) return;
+  if (count > 0 && coords) memcpy(mc, coords, (size_t)count * 2u * sizeof(float));
+  if (count > 0 && colors) memcpy(mcol, colors, (size_t)count * 4u * sizeof(float));
+  cb((uint64_t)(uintptr_t)user, mc, mcol, (int32_t)count);
+}
+
+static void shim_gs_triangles(void *user, const float (*coords)[2], const float (*colors)[4], int count) {
+  c_gs_emit_2d(g_gs_triangles, user, coords, colors, count);
+}
+
+static void shim_gs_lines(void *user, const float (*coords)[2], const float (*colors)[4], int count) {
+  c_gs_emit_2d(g_gs_lines, user, coords, colors, count);
+}
+
+static void shim_gs_points(void *user, const float (*coords)[2], const float (*colors)[4], int count, float size) {
+  if (!g_gs_points) return;
+  if (count < 0 || count > 16777216) count = 0;
+  float *mc = moonbit_make_float_array_raw((int32_t)(count * 2));
+  float *mcol = moonbit_make_float_array_raw((int32_t)(count * 4));
+  if (!mc || !mcol) return;
+  if (count > 0 && coords) memcpy(mc, coords, (size_t)count * 2u * sizeof(float));
+  if (count > 0 && colors) memcpy(mcol, colors, (size_t)count * 4u * sizeof(float));
+  g_gs_points((uint64_t)(uintptr_t)user, mc, mcol, (int32_t)count, size);
+}
+
+static void shim_gs_text(void *user, float x, float y, const char *text, float size, const float rgba[4]) {
+  if (!g_gs_text) return;
+  float *mrgba = moonbit_make_float_array_raw(4);
+  if (!mrgba) return;
+  if (rgba) {
+    memcpy(mrgba, rgba, 4u * sizeof(float));
+  } else {
+    memset(mrgba, 0, 4u * sizeof(float));
+    mrgba[3] = 1.0f;
+  }
+  g_gs_text((uint64_t)(uintptr_t)user, x, y, (uint64_t)(uintptr_t)(text ? text : ""), size, mrgba);
+}
+
+static void shim_gs_end_frame(void *user) {
+  if (g_gs_end_frame) g_gs_end_frame((uint64_t)(uintptr_t)user);
+}
+
+/* Main-thread only. Never call from a GC finalizer or inside a callback. */
+static void c_prune_custom_sinks(void) {
+  const BuiGpuSink *installed = GPU_backend_sink_get();
+  MbCustomSink **link = &g_custom_sinks_head;
+  while (*link) {
+    MbCustomSink *rec = *link;
+    if (rec->mb_handle_dead != 0 && installed != &rec->sink) {
+      *link = rec->next;
+      free(rec);
+    } else {
+      link = &rec->next;
+    }
+  }
+}
+
+/* Called from the generated GpuSink MbBox finalizer: single volatile flag store
+ * on this record only, never touches list links, free() or MoonBit GC APIs. */
+void mbx_custom_gpusink_mark_dead(BuiGpuSink *p) {
+  if (!p) return;
+  MbCustomSink *rec = (MbCustomSink *)p;
+  *(volatile int32_t *)&rec->mb_handle_dead = 1;
+}
+
+MOONBIT_FFI_EXPORT void *mbx_custom_gpusink_new(uint64_t token, int32_t mask) {
+  c_prune_custom_sinks();
+  MbCustomSink *rec = (MbCustomSink *)calloc(1, sizeof(MbCustomSink));
+  if (!rec) return NULL;
+  rec->token = token;
+  rec->mb_handle_dead = 0;
+  rec->next = g_custom_sinks_head;
+  g_custom_sinks_head = rec;
+  rec->sink.user = (void *)(uintptr_t)token;
+  if (mask & 1) rec->sink.begin_frame = shim_gs_begin_frame;
+  if (mask & 2) rec->sink.scissor = shim_gs_scissor;
+  if (mask & 4) rec->sink.triangles = shim_gs_triangles;
+  if (mask & 8) rec->sink.lines = shim_gs_lines;
+  if (mask & 16) rec->sink.points = shim_gs_points;
+  if (mask & 32) rec->sink.text = shim_gs_text;
+  if (mask & 64) rec->sink.end_frame = shim_gs_end_frame;
+  return mb_gpusink_box(&rec->sink, 1);
+}
+
+MOONBIT_FFI_EXPORT int32_t mbx_custom_gpusink_token_live(uint64_t token) {
+  c_prune_custom_sinks();
+  for (MbCustomSink *it = g_custom_sinks_head; it; it = it->next) {
+    if (it->token == token) return 1;
+  }
+  return 0;
+}
+
+/* GPU_backend_sink.h direct entry points. Box handles travel as their MbBox*
+ * address integer (`gpu_sink_handle_id`) so `GpuSink?` NULL is explicit. */
+MOONBIT_FFI_EXPORT void mbx_gpu_backend_sink_set(uint64_t h_box) {
+  c_prune_custom_sinks();
+  BuiGpuSink *p = h_box ? mb_gpusink_ptr((void *)(uintptr_t)h_box) : NULL;
+  GPU_backend_sink_set(p);
+  c_prune_custom_sinks();
+}
+
+MOONBIT_FFI_EXPORT void *mbx_gpu_backend_sink_get(void) {
+  c_prune_custom_sinks();
+  return mb_gpusink_box((BuiGpuSink *)GPU_backend_sink_get(), 0);
+}
+
+MOONBIT_FFI_EXPORT void mbx_gpu_viewport_size_set(int32_t width, int32_t height) {
+  GPU_viewport_size_set((int)width, (int)height);
+}
+
+/* Whitebox test dispatch helper: declared only in *_wbtest.mbt (never in main
+ * package `.mbti` and ignored by check_coverage.py's non-test scan). */
+extern void GPU_scissor(int x, int y, int width, int height);
+MOONBIT_FFI_EXPORT void mbx_gpu_sink_wbtest_emit(void) {
+  GPU_scissor(3, 4, 50, 60);
+  const BuiGpuSink *s = GPU_backend_sink_get();
+  if (!s) return;
+  if (s->begin_frame) s->begin_frame(s->user, 320, 200);
+  if (s->triangles) {
+    const float co[3][2] = {{10.0f, 20.0f}, {30.0f, 20.0f}, {20.0f, 40.0f}};
+    const float col[3][4] = {{1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 1.0f}};
+    s->triangles(s->user, co, col, 3);
+  }
+  if (s->lines) {
+    const float co[2][2] = {{1.0f, 2.0f}, {7.0f, 8.0f}};
+    const float col[2][4] = {{0.1f, 0.2f, 0.3f, 1.0f}, {0.4f, 0.5f, 0.6f, 1.0f}};
+    s->lines(s->user, co, col, 2);
+  }
+  if (s->points) {
+    const float co[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
+    const float col[4][4] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.5f, 0.5f, 0.5f, 1.0f}, {0.25f, 0.25f, 0.25f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}};
+    s->points(s->user, co, col, 4, 5.5f);
+  }
+  if (s->text) {
+    const float rgba[4] = {0.25f, 0.5f, 0.75f, 1.0f};
+    s->text(s->user, 12.0f, 24.0f, "sink-hello", 14.0f, rgba);
+  }
+  if (s->end_frame) s->end_frame(s->user);
 }

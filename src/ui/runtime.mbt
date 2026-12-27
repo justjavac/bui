@@ -131,6 +131,36 @@ fn tag_default_style(tag : String) -> @style.Style {
 ///|
 /// Converts an `Html` forest into a `UiNode` forest, resolving styles against
 /// the parent element and measuring text leaves with the kit text engine.
+///|
+/// Author `Style` merged over the UA/tag default style (before interaction
+/// `flags` and parent inheritance are resolved).
+fn elem_style_patch(tag : String, attrs : @html.Attrs) -> @style.Style {
+  let author = attrs.style.unwrap_or(@style.Style::new())
+  let mut base = tag_default_style(tag)
+  let input_hidden = tag == "input" && attrs.get("type") == Some("hidden")
+  if tag == "input" && !input_hidden {
+    match attrs.get("type") {
+      Some("checkbox") | Some("radio") =>
+        base = @style.Style::new().width(20.0).height(19.0)
+      Some("range") => base = @style.Style::new().width(129.0).height(16.0)
+      _ => ()
+    }
+  }
+  // HTML `hidden` is a UA `display: none` rule (explicit author `display`
+  // may override it); `<input type="hidden">` is never displayed. Applying
+  // `visible(false)` alongside `display_none` matches the `option` default.
+  let hidden_css = @style.Style::new().display_none().visible(false)
+  if attrs.hidden {
+    base = base.merge(hidden_css)
+  }
+  if input_hidden {
+    base.merge(author).merge(hidden_css)
+  } else {
+    base.merge(author)
+  }
+}
+
+
 fn build_nodes(
   html : Html,
   parent_style : @style.ComputedStyle,
@@ -223,45 +253,8 @@ fn build_nodes(
       ]
     }
     HElement(tag, attrs, kids) => {
-      let author = attrs.style.unwrap_or(@style.Style::new())
-      let mut base = tag_default_style(tag)
-      let input_hidden = tag == "input" && attrs.get("type") == Some("hidden")
-      if tag == "input" && !input_hidden {
-        match attrs.get("type") {
-          Some("checkbox") | Some("radio") =>
-            base = @style.Style::new().width(20.0).height(19.0)
-          Some("range") => base = @style.Style::new().width(129.0).height(16.0)
-          _ => ()
-        }
-      }
-      // HTML `hidden` is a UA `display: none` rule (explicit author `display`
-      // may override it); `<input type="hidden">` is never displayed. Applying
-      // `visible(false)` alongside `display_none` matches the `option` default.
-      let hidden_css = @style.Style::new().display_none().visible(false)
-      if attrs.hidden {
-        base = base.merge(hidden_css)
-      }
-      let patch = if input_hidden {
-        base.merge(author).merge(hidden_css)
-      } else {
-        base.merge(author)
-      }
-      let base_flags = match flags_map.get(path) {
-        Some(f) => f
-        None => @style.StateFlags::none()
-      }
-      let disabled_attr = (match attrs.get("disabled") {
-          Some(v) => v == "true" || v == "disabled"
-          None => false
-        }) ||
-        (match attrs.get("aria-disabled") {
-          Some(v) => v == "true"
-          None => false
-        })
-      let flags : @style.StateFlags = {
-        ..base_flags,
-        disabled: base_flags.disabled || disabled_attr,
-      }
+      let patch = elem_style_patch(tag, attrs)
+      let flags = elem_node_flags(attrs, path, flags_map)
       let cs = @style.resolve(patch, parent=parent_style, theme~, flags~)
       match style_sink {
         Some(sink) => sink[path] = cs
@@ -394,9 +387,9 @@ fn parent_inner_width(parent : RNode) -> Double {
 }
 
 ///|
-/// Computes the render tree, iterating layout and text wrapping until the
-/// available widths for text leaves stabilize (bounded to 4 passes).
-fn layout_html(
+/// Runs up to 4 layout passes starting from `start_wraps`, iterating text wrap
+/// widths until they stabilize. Returns `(nodes, converged, last_wraps)`.
+fn layout_pass_loop(
   html : Html,
   w : Int32,
   h : Int32,
@@ -405,14 +398,15 @@ fn layout_html(
   overrides : Map[String, @style.ComputedStyle],
   style_sink : Map[String, @style.ComputedStyle]?,
   scroll_map : Map[String, (Double, Double)],
-) -> Array[RNode] {
+  start_wraps : Map[String, Double],
+) -> (Array[RNode], Bool, Map[String, Double]) {
   let root_style = @style.resolve(
     @style.Style::new()
     .flex_col()
     .size(width=w.to_double(), height=h.to_double()),
     theme~,
   )
-  let mut wraps : Map[String, Double] = Map([])
+  let mut wraps = start_wraps.copy()
   let mut out : Array[RNode] = []
   for _iter = 0; _iter < 4; _iter = _iter + 1 {
     let top = build_nodes(
@@ -448,12 +442,36 @@ fn layout_html(
       }
     }
     if !changed {
-      break
+      return (out, true, next_wraps)
     }
     wraps = next_wraps
   }
-  out
+  (out, false, wraps)
 }
+
+
+///|
+/// Computes the laid-out render tree by running `layout_pass_loop` from an
+/// empty `wraps` map so the text-wrap convergence trajectory and fixed point
+/// match the uncached reference layout exactly (warm seeds can lock
+/// shrink-to-fit boxes into a narrower wrapped fixed point). Returns
+/// `(nodes, converged)`; geometry is only cacheable when `converged`.
+fn layout_html_iter(
+  html : Html,
+  w : Int32,
+  h : Int32,
+  theme : @style.Theme,
+  flags_map : Map[String, @style.StateFlags],
+  overrides : Map[String, @style.ComputedStyle],
+  style_sink : Map[String, @style.ComputedStyle]?,
+  scroll_map : Map[String, (Double, Double)],
+) -> (Array[RNode], Bool) {
+  let (out, conv, _nw) = layout_pass_loop(
+    html, w, h, theme, flags_map, overrides, style_sink, scroll_map, Map([]),
+  )
+  (out, conv)
+}
+
 
 ///|
 fn overflow_clips(cs : @style.ComputedStyle) -> Bool {
@@ -611,9 +629,10 @@ fn paint_scrollbars(
 
 ///|
 /// Paints the children of an overflow-clipping node with rounded corners into
-/// an offscreen layer masked by the rounded border box, then composites it
-/// back at the node's box (so `overflow: hidden` + `border-radius` clips
-/// children to the rounded shape).
+/// a pooled offscreen layer masked by the rounded border box, then composites
+/// it back at the node's box (so `overflow: hidden` + `border-radius` clips
+/// children to the rounded shape). Child painting and C rounded-mask blit are
+/// restricted to `dmg` (already included in `raster`'s main clip) when given.
 fn paint_children_rounded_clip(
   raster : @kit.Raster,
   nodes : Array[RNode],
@@ -623,11 +642,15 @@ fn paint_children_rounded_clip(
   ox : Double,
   oy : Double,
   n : RNode,
+  cull~ : Bool = false,
+  dmg? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
   let lx = fx_floor_int(n.x + ox)
   let ly = fx_floor_int(n.y + oy)
-  let mut lw = fx_ceil_int(n.x + ox + n.w) - lx
-  let mut lh = fx_ceil_int(n.y + oy + n.h) - ly
+  let full_lw = fx_ceil_int(n.x + ox + n.w) - lx
+  let full_lh = fx_ceil_int(n.y + oy + n.h) - ly
+  let mut lw = full_lw
+  let mut lh = full_lh
   if lw > 32768 {
     lw = 32768
   }
@@ -641,32 +664,62 @@ fn paint_children_rounded_clip(
     lw = lw / 2
     lh = lh / 2
   }
-  let off = match @kit.Raster::new(lw, lh) {
+  let off = match lease_off_raster(lw, lh) {
     Some(r) => r
     None => return
   }
-  off.set_alpha(true)
-  let local_clip : (Int32, Int32, Int32, Int32)? = match clip {
-    Some(c) => {
-      let mapped = (c.0 - lx, c.1 - ly, c.2, c.3)
-      let c2 = intersect_clip(None, mapped)
-      apply_raster_clip(off, c2)
-      Some(c2)
-    }
-    None => None
+  let c_base = match clip {
+    Some(c) => intersect_clip(Some((0, 0, lw, lh)), (c.0 - lx, c.1 - ly, c.2, c.3))
+    None => (0, 0, lw, lh)
   }
+  let mut c_use = c_base
+  let mut dmg_local : (Int32, Int32, Int32, Int32)? = None
+  match dmg {
+    Some(d) if d.2 > 0 && d.3 > 0 => {
+      let dl = (d.0 - lx, d.1 - ly, d.2, d.3)
+      c_use = intersect_clip(Some(c_base), dl)
+      dmg_local = Some(dl)
+    }
+    _ => ()
+  }
+  if c_use.2 <= 0 || c_use.3 <= 0 {
+    return_off_raster(lw, lh, off)
+    return
+  }
+  apply_raster_clip(off, c_use)
   let sox = ox - lx.to_double() - n.scroll_x
   let soy = oy - ly.to_double() - n.scroll_y
-  paint_children(off, nodes, children, ci, local_clip, sox, soy)
+  paint_children(off, nodes, children, ci, Some(c_use), sox, soy, cull~, dmg?=dmg_local)
+  let corners = n.style.corners4()
+  if lw == full_lw && lh == full_lh {
+    let p = FixedArray::make(16, 0.0)
+    p[0] = lx.to_double()
+    p[1] = ly.to_double()
+    p[2] = lw.to_double()
+    p[3] = lh.to_double()
+    p[4] = 2.0
+    p[5] = n.x + ox - lx.to_double()
+    p[6] = n.y + oy - ly.to_double()
+    p[7] = n.w
+    p[8] = n.h
+    p[9] = corners.top_left
+    p[10] = corners.top_right
+    p[11] = corners.bottom_right
+    p[12] = corners.bottom_left
+    if ui_layer_comp_c_ffi(off.raw(), raster.raw(), p, g_empty_fspec) != 0 {
+      return_off_raster(lw, lh, off)
+      return
+    }
+  }
   let off_px = match off.pixels() {
-    Some(p) => p
+    Some(px) => px
     None => {
-      let _ = off.free()
+      return_off_raster(lw, lh, off)
       return
     }
   }
   let buf = off_px.to_fixedarray()
-  let _ = off.free()
+  return_off_raster(lw, lh, off)
   fx_mask_rounded_layer(
     buf,
     lw,
@@ -675,7 +728,7 @@ fn paint_children_rounded_clip(
     n.y + oy - ly.to_double(),
     n.w,
     n.h,
-    n.style.corners4(),
+    corners,
   )
   let bytes = fx_bytes(buf)
   raster.image(
@@ -700,6 +753,7 @@ fn paint_node_direct(
   ox : Double,
   oy : Double,
   cull~ : Bool = false,
+  dmg? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
   let n = nodes[ci]
   if n.tag == "#text" {
@@ -724,13 +778,12 @@ fn paint_node_direct(
     if corners.any() {
       rounded_clip = true
     } else {
-      let c = new_clip.unwrap()
-      apply_raster_clip(raster, c)
+      set_main_clip(raster, combine_dmg_clip(dmg, new_clip))
       changed = true
     }
   }
   if rounded_clip {
-    paint_children_rounded_clip(raster, nodes, children, ci, clip, ox, oy, n)
+    paint_children_rounded_clip(raster, nodes, children, ci, clip, ox, oy, n, cull~, dmg?)
   } else {
     paint_children(
       raster,
@@ -741,13 +794,11 @@ fn paint_node_direct(
       ox - n.scroll_x,
       oy - n.scroll_y,
       cull~,
+      dmg?,
     )
   }
   if changed {
-    match clip {
-      Some(c) => apply_raster_clip(raster, c)
-      None => raster.set_clip_none()
-    }
+    set_main_clip(raster, combine_dmg_clip(dmg, clip))
   }
   paint_scrollbars(raster, nodes, children, ci, ox, oy)
 }
@@ -785,6 +836,30 @@ fn apply_raster_clip(
     raster.set_clip(-10, -10, 1, 1)
   } else {
     raster.set_clip(c.0, c.1, c.2, c.3)
+  }
+}
+
+///|
+fn set_main_clip(
+  raster : @kit.Raster,
+  c : (Int32, Int32, Int32, Int32)?,
+) -> Unit {
+  match c {
+    Some(cc) => apply_raster_clip(raster, cc)
+    None => raster.set_clip_none()
+  }
+}
+
+///|
+fn combine_dmg_clip(
+  dmg : (Int32, Int32, Int32, Int32)?,
+  c : (Int32, Int32, Int32, Int32)?,
+) -> (Int32, Int32, Int32, Int32)? {
+  match (dmg, c) {
+    (Some(d), Some(lc)) => Some(intersect_clip(Some(d), lc))
+    (Some(d), None) => Some(d)
+    (None, Some(lc)) => Some(lc)
+    (None, None) => None
   }
 }
 
@@ -898,6 +973,7 @@ fn paint_layer_node(
   clip : (Int32, Int32, Int32, Int32)?,
   ox : Double,
   oy : Double,
+  dmg? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
   let n = nodes[ci]
   let cs = n.style
@@ -1033,11 +1109,10 @@ fn paint_layer_node(
     lw = lw / 2
     lh = lh / 2
   }
-  let off = match @kit.Raster::new(lw, lh) {
+  let off = match lease_off_raster(lw, lh) {
     Some(r) => r
     None => return
   }
-  off.set_alpha(true)
   let sox = ox - lx.to_double()
   let soy = oy - ly.to_double()
   // CSS group opacity: paint the element's own box at full alpha inside the
@@ -1051,15 +1126,76 @@ fn paint_layer_node(
     nodes
   }
   paint_node_direct(off, layer_nodes, children, ci, None, sox, soy)
+  let hmap = if cs.transform.is_empty() {
+    @style.Homography::translate(lx.to_double(), ly.to_double())
+  } else {
+    // The homography is in element-local coordinates around transform-origin;
+    // conjugate it into the layer's coordinate space (layer origin = lx/ly,
+    // source coordinates = layer pixel coords).
+    let h_local = node_homography(nodes, n)
+    let olx = base_x - lx.to_double()
+    let oly = base_y - ly.to_double()
+    @style.Homography::translate(base_x, base_y)
+    .mul(h_local)
+    .mul(@style.Homography::translate(0.0 - olx, 0.0 - oly))
+  }
+  if cs.clip_path is None && cs.mix_blend_mode == @style.Normal && hmap_pure_translation(hmap) {
+    match c_filter_specs(cs.filter) {
+      Some(fs) => {
+        let p = FixedArray::make(16, 0.0)
+        p[0] = hmap.c
+        p[1] = hmap.f
+        p[2] = lw.to_double()
+        p[3] = lh.to_double()
+        p[4] = 0.0
+        p[13] = cs.opacity
+        p[14] = if cs.opacity < 1.0 { 1.0 } else { 0.0 }
+        if ui_layer_comp_c_ffi(off.raw(), raster.raw(), p, fs) != 0 {
+          return_off_raster(lw, lh, off)
+          return
+        }
+      }
+      None => ()
+    }
+  }
+  // Non-translation transform layers without extra filters/opacity go straight
+  // from pooled offscreen pixels through the C homography compositor, with loop
+  // bounds cropped to the optional main-raster damage rectangle (`dmg`).
+  if cs.clip_path is None &&
+    cs.mix_blend_mode == @style.Normal &&
+    cs.filter.length() == 0 &&
+    cs.opacity >= 1.0 {
+    match hmap.invert() {
+      Some(inv) => {
+        let m = normal_comp_params(hmap, inv, false, dmg)
+        if ui_composite_normal_c_ffi(
+            off.raw(),
+            raster.raw(),
+            b"",
+            lw,
+            lh,
+            m,
+          ) !=
+          0 {
+          return_off_raster(lw, lh, off)
+          return
+        }
+      }
+      None => {
+        return_off_raster(lw, lh, off)
+        return
+      }
+    }
+  }
   let off_px = match off.pixels() {
-    Some(p) => p
+    Some(px) => px
     None => {
-      let _ = off.free()
+      return_off_raster(lw, lh, off)
       return
     }
   }
   let buf = off_px.to_fixedarray()
-  let _ = off.free()
+  return_off_raster(lw, lh, off)
   if cs.opacity < 1.0 {
     let np = lw * lh
     for pi = 0; pi < np; pi = pi + 1 {
@@ -1083,20 +1219,7 @@ fn paint_layer_node(
       )
     None => ()
   }
-  let hmap = if cs.transform.is_empty() {
-    @style.Homography::translate(lx.to_double(), ly.to_double())
-  } else {
-    // The homography is in element-local coordinates around transform-origin;
-    // conjugate it into the layer's coordinate space (layer origin = lx/ly,
-    // source coordinates = layer pixel coords).
-    let h_local = node_homography(nodes, n)
-    let olx = base_x - lx.to_double()
-    let oly = base_y - ly.to_double()
-    @style.Homography::translate(base_x, base_y)
-    .mul(h_local)
-    .mul(@style.Homography::translate(0.0 - olx, 0.0 - oly))
-  }
-  fx_composite_layer(raster, buf, lw, lh, hmap, cs.mix_blend_mode)
+  fx_composite_layer(raster, buf, lw, lh, hmap, cs.mix_blend_mode, dmg?)
 }
 
 ///|
@@ -1249,6 +1372,44 @@ fn compute_paint_bounds(
 }
 
 ///|
+///|
+/// Builds the parent->children adjacency list sorted once per node list in
+/// stable `(z_index, original_index)` order (shared by paint and hit-testing).
+fn build_paint_children(nodes : Array[RNode]) -> Array[Array[Int32]] {
+  let n = nodes.length()
+  let children : Array[Array[Int32]] = Array(capacity=n)
+  for i = 0; i < n; i = i + 1 {
+    children.push([])
+  }
+  for i = 1; i < n; i = i + 1 {
+    let p = nodes[i].parent
+    if p >= 0 && p < children.length() {
+      children[p].push(i)
+    }
+  }
+  for i = 0; i < n; i = i + 1 {
+    let kids = children[i]
+    if kids.length() > 1 {
+      kids.sort_by(fn(a : Int32, b : Int32) -> Int32 {
+        let za = nodes[a].style.z_index
+        let zb = nodes[b].style.z_index
+        if za < zb {
+          -1
+        } else if za > zb {
+          1
+        } else if a < b {
+          -1
+        } else if a > b {
+          1
+        } else {
+          0
+        }
+      })
+    }
+  }
+  children
+}
+
 fn paint_children(
   raster : @kit.Raster,
   nodes : Array[RNode],
@@ -1258,23 +1419,10 @@ fn paint_children(
   ox : Double,
   oy : Double,
   cull~ : Bool = false,
+  dmg? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
-  let kids = children[idx].copy()
-  kids.sort_by(fn(a : Int32, b : Int32) -> Int32 {
-    let za = nodes[a].style.z_index
-    let zb = nodes[b].style.z_index
-    if za < zb {
-      -1
-    } else if za > zb {
-      1
-    } else if a < b {
-      -1
-    } else if a > b {
-      1
-    } else {
-      0
-    }
-  })
+  // `children` is already in stable `(z_index, original_index)` order.
+  let kids = children[idx]
   let vis_clip = match clip {
     Some(c) => intersect_clip(Some((0, 0, raster.width(), raster.height())), c)
     None => (0, 0, raster.width(), raster.height())
@@ -1317,6 +1465,24 @@ fn paint_children(
         continue
       }
     }
+    // Damage clip culling (main raster only): skip subtrees whose painted
+    // footprint plus safety margin cannot touch the damage rectangle.
+    match dmg {
+      Some(d) =>
+        if ci < bnds.rsafe.length() && bnds.rsafe[ci] {
+          let dx0 = bnds.rminx[ci] + n.x + ox - 24.0
+          let dy0 = bnds.rminy[ci] + n.y + oy - 24.0
+          let dx1 = bnds.rmaxx[ci] + n.x + ox + 24.0
+          let dy1 = bnds.rmaxy[ci] + n.y + oy + 24.0
+          if dx1 < d.0.to_double() ||
+            dy1 < d.1.to_double() ||
+            dx0 > (d.0 + d.2).to_double() ||
+            dy0 > (d.1 + d.3).to_double() {
+            continue
+          }
+        }
+      None => ()
+    }
     let cs = n.style
     if cs.backdrop.length() > 0 {
       fx_apply_backdrop(
@@ -1335,9 +1501,9 @@ fn paint_children(
       cs.filter.length() > 0 ||
       cs.mix_blend_mode != @style.Normal ||
       cs.clip_path is Some(_) {
-      paint_layer_node(raster, nodes, children, ci, clip, ox, oy)
+      paint_layer_node(raster, nodes, children, ci, clip, ox, oy, dmg?)
     } else {
-      paint_node_direct(raster, nodes, children, ci, clip, ox, oy, cull~)
+      paint_node_direct(raster, nodes, children, ci, clip, ox, oy, cull~, dmg?)
     }
   }
 }
@@ -1345,31 +1511,33 @@ fn paint_children(
 ///|
 /// Paints the render list onto `raster` (background filled with the theme
 /// background first). Children are painted per parent in stable `z-index`
-/// order; elements with non-visible overflow clip their subtree.
+/// order; elements with non-visible overflow clip their subtree. When
+/// `paint_clip` is `Some` with positive size, pixel writes on `raster` are
+/// clipped to that rectangle (via the C raster clip) while offscreen layers and
+/// backdrop regions are still computed as in a full paint; pixels outside it
+/// are left untouched (callers supply them on a persistent raster).
 fn paint_nodes(
   raster : @kit.Raster,
   nodes : Array[RNode],
   w : Int32,
   h : Int32,
   theme : @style.Theme,
+  children : Array[Array[Int32]],
+  pbounds : PaintBounds,
+  paint_clip? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
-  raster.set_clip_none()
+  let root_dmg : (Int32, Int32, Int32, Int32)? = match paint_clip {
+    Some(pc) if pc.2 > 0 && pc.3 > 0 => Some(pc)
+    _ => None
+  }
+  set_main_clip(raster, root_dmg)
   raster.fill_rect(0.0, 0.0, w.to_double(), h.to_double(), to_rgba(theme.bg))
-  let children : Array[Array[Int32]] = []
-  for i = 0; i < nodes.length(); i = i + 1 {
-    children.push([])
-  }
-  for i = 1; i < nodes.length(); i = i + 1 {
-    let p = nodes[i].parent
-    if p >= 0 && p < children.length() {
-      children[p].push(i)
-    }
-  }
-  g_paint_bounds.val = Some(compute_paint_bounds(nodes, children))
+  g_paint_bounds.val = Some(pbounds)
   if nodes.length() > 0 {
-    paint_children(raster, nodes, children, 0, None, 0.0, 0.0, cull=true)
+    paint_children(raster, nodes, children, 0, None, 0.0, 0.0, cull=true, dmg?=root_dmg)
   }
   g_paint_bounds.val = None
+  set_main_clip(raster, root_dmg)
   paint_native_popups(raster)
 }
 
@@ -1956,25 +2124,114 @@ fn hit_local_point(
 
 ///|
 /// Deepest hit node at `(x, y)` (ignoring text nodes and `pointer-events: none`).
-fn hit_test(nodes : Array[RNode], x : Double, y : Double) -> Int32 {
-  for i = nodes.length() - 1; i >= 1; i = i - 1 {
-    let n = nodes[i]
-    if n.tag != "#text" && n.style.visible && n.style.pointer_events {
-      let (px, py) = hit_local_point(nodes, i, x, y)
-      if contains(n, px, py) {
-        let mut ok = true
-        match n.style.clip_path {
-          Some(cp) =>
-            if !fx_clip_contains(cp, px - n.x, py - n.y, n.w, n.h) {
-              ok = false
-            }
-          None => ()
+fn hit_test(
+  nodes : Array[RNode],
+  x : Double,
+  y : Double,
+  kids_map? : Array[Array[Int32]],
+  pbounds? : PaintBounds,
+) -> Int32 {
+  if nodes.length() == 0 {
+    return 0
+  }
+  let ch = match kids_map {
+    Some(km) => km
+    None => build_paint_children(nodes)
+  }
+  let hit = hit_test_subtree(nodes, ch, 0, x, y, 0.0, 0.0, pbounds)
+  if hit >= 0 {
+    hit
+  } else {
+    0
+  }
+}
+
+///|
+/// Reverse paint-order hit test over pre-sorted `children` (stable
+/// `(z_index, original_index)` ascending, visited from the end). Mirrors
+/// `paint_children` exactly without allocating per-node child arrays.
+/// `(ox, oy)` is the same accumulated offset `paint_children` receives for
+/// these children; when `pb` is given, subtrees whose `rsafe` painted bounds
+/// (the same bounds `paint_children` culls with) cannot reach `(x, y)` skip
+/// recursion entirely.
+fn hit_test_subtree(
+  nodes : Array[RNode],
+  children : Array[Array[Int32]],
+  idx : Int32,
+  x : Double,
+  y : Double,
+  ox : Double,
+  oy : Double,
+  pb : PaintBounds?,
+) -> Int32 {
+  let ci = idx.to_int()
+  if ci < 0 || ci >= children.length() {
+    return -1
+  }
+  let kids = children[ci]
+  let mut k = kids.length() - 1
+  while k >= 0 {
+    let child = kids[k]
+    let node = nodes[child]
+    let mut outside = false
+    match pb {
+      Some(b) =>
+        if child < b.rsafe.length() && b.rsafe[child] {
+          let bx0 = node.x + ox + b.rminx[child]
+          let by0 = node.y + oy + b.rminy[child]
+          let bx1 = node.x + ox + b.rmaxx[child]
+          let by1 = node.y + oy + b.rmaxy[child]
+          if x < bx0 || y < by0 || x > bx1 || y > by1 {
+            outside = true
+          }
         }
-        if ok {
-          return i
+      None => ()
+    }
+    if !outside {
+      // Effect layers and rounded overflow layers paint children into an
+      // offscreen raster with its own offset frame (`sox`/`soy` or homography),
+      // so only prune this child itself here and disable `bnds` pruning below.
+      let cs = node.style
+      let child_offscreen = !cs.transform.is_empty() ||
+        cs.filter.length() > 0 ||
+        cs.mix_blend_mode != @style.Normal ||
+        cs.clip_path is Some(_) ||
+        (overflow_clips(cs) && cs.corners4().any())
+      let sub = if child_offscreen {
+        hit_test_subtree(nodes, children, child, x, y, 0.0, 0.0, None)
+      } else {
+        hit_test_subtree(
+          nodes,
+          children,
+          child,
+          x,
+          y,
+          ox - node.scroll_x,
+          oy - node.scroll_y,
+          pb,
+        )
+      }
+      if sub >= 0 {
+        return sub
+      }
+      if node.tag != "#text" && node.style.visible && node.style.pointer_events {
+        let (px, py) = hit_local_point(nodes, child, x, y)
+        if contains(node, px, py) {
+          let mut ok = true
+          match node.style.clip_path {
+            Some(cp) =>
+              if !fx_clip_contains(cp, px - node.x, py - node.y, node.w, node.h) {
+                ok = false
+              }
+            None => ()
+          }
+          if ok {
+            return child
+          }
         }
       }
     }
+    k = k - 1
   }
-  0
+  -1
 }

@@ -2,7 +2,7 @@
 """Generate the 1:1 @bui bindings for the BUI C API.
 
 Inputs (checked in):
-  scripts/api_spec.json     function declarations extracted from the 4 public headers
+  scripts/api_spec.json     function declarations extracted from the 4 public headers plus GPU_backend_sink.h
   scripts/structs_spec.json struct field lists extracted from the same headers
 
 Outputs (machine generated, do not edit by hand):
@@ -31,6 +31,7 @@ HEADERS = [
     "third_party/bui/kit/include/BUI_anim.h",
     "third_party/bui/gpu/include/GPU_raster.h",
     "third_party/bui/api/bui_c_api.h",
+    "third_party/bui/gpu/include/GPU_backend_sink.h",
 ]
 
 API = json.load(open(os.path.join(ROOT, "scripts", "api_spec.json"), encoding="utf-8"))
@@ -116,6 +117,10 @@ MANUAL_FUNCS = {
     "BK_context_set_header",
     "BK_focus_node",
     "BK_tree_select",
+    # GPU_backend_sink.h render-sink entry points (manual_gpu_sink.mbt: nullable sink, snake_case names)
+    "GPU_backend_sink_set",
+    "GPU_backend_sink_get",
+    "GPU_viewport_size_set",
 }
 
 MB_KEYWORDS = {
@@ -157,6 +162,7 @@ def eval_const_expr(expr: str, env: dict[str, int]) -> int:
 def collect_constants():
     env: dict[str, int] = {}
     items: list[tuple[str, int]] = []
+    str_items: list[tuple[str, str]] = []
     for rel in HEADERS:
         raw = open(os.path.join(ROOT, rel), encoding="utf-8").read()
         # C phase 2 line splicing happens before comment removal (phase 3):
@@ -193,6 +199,9 @@ def collect_constants():
         for m in re.finditer(r"#define\s+((?:BK|BUI)_[A-Z0-9_]+)\s+([^\n]+)", s):
             name, expr = m.group(1), m.group(2).strip()
             if expr.startswith('"'):
+                sm = re.fullmatch(r'"([^"\\]*)"', expr)
+                if sm and all(prev_name != name for prev_name, _ in str_items):
+                    str_items.append((name, sm.group(1)))
                 continue
             expr = re.sub(r"/\*.*", "", expr).strip()
             if not expr or expr.endswith("\\"):
@@ -222,10 +231,10 @@ def collect_constants():
 
     for name in define_order:
         items.append((name, env[name]))
-    return items, env
+    return items, env, str_items
 
 
-CONSTANTS, CONST_ENV = collect_constants()
+CONSTANTS, CONST_ENV, STRING_CONSTANTS = collect_constants()
 
 # ---------------------------------------------------------------------------
 # structs
@@ -692,6 +701,16 @@ def gen_handles():
                 c.append(f"    {free_fn}(p);")
             c.append(f"  }}")
             c.append(f"}}")
+        elif mbt == "GpuSink":
+            c.append("void mbx_custom_gpusink_mark_dead(BuiGpuSink *p);")
+            c.append(f"static void {finalize}(void *self) {{")
+            c.append(f"  MbBox *b = (MbBox *)self;")
+            c.append(f"  if (b && b->owned && b->ptr) {{")
+            c.append(f"    mbx_custom_gpusink_mark_dead((BuiGpuSink *)b->ptr);")
+            c.append(f"    b->ptr = NULL;")
+            c.append(f"    b->owned = 0;")
+            c.append(f"  }}")
+            c.append(f"}}")
         else:
             c.append(f"static void {finalize}(void *self) {{ (void)self; }}")
         c.append(f"static void *mb_{mbt.lower()}_box({base} *p, int owned) {{")
@@ -1025,6 +1044,11 @@ def main():
             consts.append(f"pub const {name} : Int = {val}")
         else:
             consts.append(f"pub const {name} : Int64 = {val}L")
+    for name, sval in STRING_CONSTANTS:
+        esc = sval.replace("\\", "\\\\").replace('"', '\\"')
+        consts.append("///|")
+        consts.append(f"/// C macro string constant `{name}` (`{sval}`).")
+        consts.append(f'pub const {name} : String = "{esc}"')
     consts_out = "\n".join(consts) + "\n"
 
     if errors:
@@ -1049,7 +1073,7 @@ def main():
         else:
             with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(content)
-    print(f"auto functions: {len(auto_funcs)}, manual: {len(manual_funcs)}, constants: {len(CONSTANTS)}, structs: {len(STRUCT_MB)}")
+    print(f"auto functions: {len(auto_funcs)}, manual: {len(manual_funcs)}, constants: {len(CONSTANTS)} (+{len(STRING_CONSTANTS)} string), structs: {len(STRUCT_MB)}")
     if not check_only:
         # touch wrapper.c so moon recompiles the stub that includes wrapper_gen.c
         os.utime(os.path.join(SRC, "wrapper.c"), None)

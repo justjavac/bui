@@ -93,6 +93,73 @@ pub fn Rgba::to_floats(self : Rgba) -> FixedArray[Float] {
   out
 }
 
+fn rgba_clamp01(v : Double) -> Double {
+  if v < 0.0 {
+    0.0
+  } else if v > 1.0 {
+    1.0
+  } else {
+    v
+  }
+}
+
+///|
+fn rgba_hex_byte(sb : StringBuilder, v : Double) -> Unit {
+  let n0 = (v * 255.0 + 0.5).to_int()
+  let n = if n0 < 0 { 0 } else if n0 > 255 { 255 } else { n0 }
+  let digits = "0123456789abcdef".to_array()
+  sb.write_char(digits[n / 16])
+  sb.write_char(digits[n % 16])
+}
+
+///|
+/// Returns this colour with its alpha replaced by `a` (`0.0..1.0`, clamped;
+/// `r`, `g`, `b` are unchanged, still straight/unpremultiplied).
+///
+/// ```mbt nocheck
+/// let c = @kit.Rgba::rgb(0.2, 0.5, 1.0).with_alpha(0.5)
+/// ```
+pub fn Rgba::with_alpha(self : Rgba, a : Double) -> Rgba {
+  Rgba::new(self.r, self.g, self.b, rgba_clamp01(a))
+}
+
+///|
+/// Returns this colour with alpha multiplied by `factor` (`a * factor`,
+/// result clamped to `0.0..1.0`). Useful for hover/disabled fades that
+/// preserve a colour's existing alpha relative scaling.
+pub fn Rgba::opacity(self : Rgba, factor : Double) -> Rgba {
+  Rgba::new(self.r, self.g, self.b, rgba_clamp01(self.a * factor))
+}
+
+///|
+/// Linearly interpolates all four straight channels from `self` (`t = 0`)
+/// to `other` (`t = 1`), with `t` clamped to `0.0..1.0`.
+pub fn Rgba::mix(self : Rgba, other : Rgba, t : Double) -> Rgba {
+  let u = rgba_clamp01(t)
+  Rgba::new(
+    self.r + (other.r - self.r) * u,
+    self.g + (other.g - self.g) * u,
+    self.b + (other.b - self.b) * u,
+    self.a + (other.a - self.a) * u,
+  )
+}
+
+///|
+/// Formats as a lowercase hex colour string `#rrggbb`, or `#rrggbbaa` when
+/// `alpha` is `true`. Channels are clamped to `0.0..1.0` and rounded to the
+/// nearest byte, so `Rgba::hex` round-trips within half a byte (`0.002`).
+pub fn Rgba::to_hex(self : Rgba, alpha? : Bool) -> String {
+  let sb = StringBuilder()
+  sb.write_char('#')
+  rgba_hex_byte(sb, self.r)
+  rgba_hex_byte(sb, self.g)
+  rgba_hex_byte(sb, self.b)
+  if alpha.unwrap_or(false) {
+    rgba_hex_byte(sb, self.a)
+  }
+  sb.to_string()
+}
+
 ///|
 fn rgba_from_floats(a : FixedArray[Float]) -> Rgba {
   Rgba::new(a[0].to_double(), a[1].to_double(), a[2].to_double(), a[3].to_double())
@@ -115,6 +182,148 @@ pub(all) struct Rect {
 /// Builds a `Rect` with top-left `(x, y)` and size `(w, h)` in pixels.
 pub fn Rect::new(x : Int, y : Int, w : Int, h : Int) -> Rect {
   { x, y, w, h }
+}
+
+///|
+/// `true` when width or height is non-positive.
+pub fn Rect::is_empty(self : Rect) -> Bool {
+  self.w <= 0 || self.h <= 0
+}
+
+///|
+/// Half-open point containment `[x, x + w) x [y, y + h)`: the right and bottom
+/// edges belong to the adjacent rectangle, so tiled button/hit boxes never
+/// both claim a boundary point. Empty rectangles contain no points.
+pub fn Rect::contains(self : Rect, x : Double, y : Double) -> Bool {
+  !self.is_empty() &&
+  x >= self.x.to_double() &&
+  x < (self.x + self.w).to_double() &&
+  y >= self.y.to_double() &&
+  y < (self.y + self.h).to_double()
+}
+
+///|
+/// `true` when `other` is non-empty and lies entirely inside this rectangle.
+pub fn Rect::contains_rect(self : Rect, other : Rect) -> Bool {
+  !other.is_empty() &&
+  other.x >= self.x &&
+  other.y >= self.y &&
+  other.x + other.w <= self.x + self.w &&
+  other.y + other.h <= self.y + self.h
+}
+
+///|
+/// Translates top-left by `(dx, dy)` pixels, keeping width and height.
+pub fn Rect::offset(self : Rect, dx : Int32, dy : Int32) -> Rect {
+  { x: self.x + dx, y: self.y + dy, w: self.w, h: self.h, }
+}
+
+///|
+/// Same size with top-left moved to `(0, 0)` (node-local origin). Useful for
+/// `CustomClass.draw` callbacks, whose `rect` carries the node's position in
+/// raster coordinates rather than `(0, 0)`.
+pub fn Rect::to_local(self : Rect) -> Rect {
+  { x: 0, y: 0, w: self.w, h: self.h, }
+}
+
+///|
+/// Converts integer `Rect` to fractional `RectF` (exact `Double` conversion
+/// for layout and hit-testing math).
+pub fn Rect::to_float(self : Rect) -> RectF {
+  {
+    x: self.x.to_double(),
+    y: self.y.to_double(),
+    w: self.w.to_double(),
+    h: self.h.to_double(),
+  }
+}
+
+///|
+/// Symmetrically shrinks all four sides by `dx` pixels (`dy` defaults to `dx`).
+/// Width and height never go below `0`; when clamped, the center stays fixed.
+/// Negative `dx`/`dy` expand instead (`inset(-n)` = `inflated(n)`).
+pub fn Rect::inset(self : Rect, dx : Int32, dy? : Int32) -> Rect {
+  let dyy = dy.unwrap_or(dx)
+  let w0 = self.w - 2 * dx
+  let h0 = self.h - 2 * dyy
+  let cw = if w0 < 0 { 0 } else { w0 }
+  let ch = if h0 < 0 { 0 } else { h0 }
+  {
+    x: self.x + (self.w - cw) / 2,
+    y: self.y + (self.h - ch) / 2,
+    w: cw,
+    h: ch,
+  }
+}
+
+///|
+/// Symmetrically expands all four sides by `dx` pixels (`dy` defaults to
+/// `dx`) — handy for enlarging hit targets around small switches/checkboxes.
+/// Width and height are clamped to stay non-negative.
+pub fn Rect::inflated(self : Rect, dx : Int32, dy? : Int32) -> Rect {
+  let dyy = dy.unwrap_or(dx)
+  let w0 = self.w + 2 * dx
+  let h0 = self.h + 2 * dyy
+  let cw = if w0 < 0 { 0 } else { w0 }
+  let ch = if h0 < 0 { 0 } else { h0 }
+  {
+    x: self.x + (self.w - cw) / 2,
+    y: self.y + (self.h - ch) / 2,
+    w: cw,
+    h: ch,
+  }
+}
+
+///|
+/// Overlap rectangle of two rectangles, or `None` when they do not overlap
+/// with positive area (touching edges only also gives `None`).
+pub fn Rect::intersect(self : Rect, other : Rect) -> Rect? {
+  let nx = if self.x > other.x { self.x } else { other.x }
+  let ny = if self.y > other.y { self.y } else { other.y }
+  let r0 = self.x + self.w
+  let r1 = other.x + other.w
+  let b0 = self.y + self.h
+  let b1 = other.y + other.h
+  let rx = if r0 < r1 { r0 } else { r1 }
+  let ry = if b0 < b1 { b0 } else { b1 }
+  let w = rx - nx
+  let h = ry - ny
+  if w <= 0 || h <= 0 {
+    None
+  } else {
+    Some({ x: nx, y: ny, w, h, })
+  }
+}
+
+///|
+/// Smallest rectangle containing both non-empty rectangles. An empty input
+/// (`is_empty()`) is ignored and returns the other rectangle.
+pub fn Rect::union(self : Rect, other : Rect) -> Rect {
+  if self.is_empty() {
+    return other
+  }
+  if other.is_empty() {
+    return self
+  }
+  let x0 = if self.x < other.x { self.x } else { other.x }
+  let y0 = if self.y < other.y { self.y } else { other.y }
+  let r0 = self.x + self.w
+  let r1 = other.x + other.w
+  let b0 = self.y + self.h
+  let b1 = other.y + other.h
+  let rx = if r0 > r1 { r0 } else { r1 }
+  let ry = if b0 > b1 { b0 } else { b1 }
+  { x: x0, y: y0, w: rx - x0, h: ry - y0, }
+}
+
+///|
+/// Center point `(cx, cy)` as fractional `Double` coordinates (so odd pixel
+/// widths/heights give exact `.5` centers).
+pub fn Rect::center(self : Rect) -> (Double, Double) {
+  (
+    self.x.to_double() + self.w.to_double() * 0.5,
+    self.y.to_double() + self.h.to_double() * 0.5,
+  )
 }
 
 ///|

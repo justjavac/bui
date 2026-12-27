@@ -1212,3 +1212,9 @@ pub const BUI_EFFECT_MAX_FLOATS : Int = 256
 ///|
 /// C macro constant `BUI_EFFECT_MAX_SOURCE` (numeric value `65536`).
 pub const BUI_EFFECT_MAX_SOURCE : Int = 65536
+///|
+/// C macro string constant `BUI_KIT_VERSION_STRING` (`0.6.0`).
+pub const BUI_KIT_VERSION_STRING : String = "0.6.0"
+///|
+/// C macro string constant `BUI_GPU_API_MARKER` (`BUIGPUAPI=d3d11`).
+pub const BUI_GPU_API_MARKER : String = "BUIGPUAPI=d3d11"

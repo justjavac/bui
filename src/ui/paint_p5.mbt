@@ -399,19 +399,6 @@ fn fx_fill_rounded(
 }
 
 ///|
-fn fx_linear_t(angle_deg : Double, rx : Double, ry : Double) -> Double {
-  let rad = angle_deg * @math.PI / 180.0
-  let dx = @math.sin(rad)
-  let dy = 0.0 - @math.cos(rad)
-  let denom = dx.abs() + dy.abs()
-  if denom <= 0.0 {
-    0.5
-  } else {
-    0.5 + (rx * dx + ry * dy) / denom
-  }
-}
-
-///|
 /// Fills a rounded rectangle with the computed background paint in software:
 /// linear gradients (rounded corners), radial gradients and anti-aliased
 /// rounded solid fills.
@@ -462,78 +449,30 @@ fn fx_fill_shaped_paint(
         return
       }
       let lut = fx_paint_lut(cs.bg_paint, cs.opacity)
-      let dt_x = fx_linear_t(angle, 1.0 / w, 0.0) - fx_linear_t(angle, 0.0, 0.0)
       let rmax = corners.max().min(fx_min2(w, h) / 2.0)
       let ix0 = x + rmax + 1.0
       let ix1 = x + w - rmax - 1.0
       let iy0 = y + rmax + 1.0
       let iy1 = y + h - rmax - 1.0
-      let buf : FixedArray[Byte] = FixedArray::make(bw * bh * 4, b'\x00')
-      let px_first = bx.to_double() + 0.5
-      for j = 0; j < bh; j = j + 1 {
-        let py = (by + j).to_double() + 0.5
-        let mut t = fx_linear_t(
-          angle,
-          (px_first - x) / w - 0.5,
-          (py - y) / h - 0.5,
-        )
-        for i = 0; i < bw; i = i + 1 {
-          let o = (j * bw + i) * 4
-          let px = (bx + i).to_double() + 0.5
-          if px >= ix0 && px < ix1 && py >= iy0 && py < iy1 {
-            let idx = (fx_clamp01(t) * 1023.0 + 0.5)
-              .to_int()
-              .clamp(min=0, max=1023) *
-              4
-            buf[o] = lut[idx]
-            buf[o + 1] = lut[idx + 1]
-            buf[o + 2] = lut[idx + 2]
-            buf[o + 3] = lut[idx + 3]
-          } else {
-            let cov = fx_round_rect_cov(px, py, x, y, w, h, corners)
-            if cov > 0.0 {
-              let idx = (fx_clamp01(t) * 1023.0 + 0.5)
-                .to_int()
-                .clamp(min=0, max=1023) *
-                4
-              if cov >= 1.0 {
-                buf[o] = lut[idx]
-                buf[o + 1] = lut[idx + 1]
-                buf[o + 2] = lut[idx + 2]
-                buf[o + 3] = lut[idx + 3]
-              } else {
-                buf[o] = (lut[idx].to_int().to_double() * cov)
-                  .to_int()
-                  .clamp(min=0, max=255)
-                  .to_byte()
-                buf[o + 1] = (lut[idx + 1].to_int().to_double() * cov)
-                  .to_int()
-                  .clamp(min=0, max=255)
-                  .to_byte()
-                buf[o + 2] = (lut[idx + 2].to_int().to_double() * cov)
-                  .to_int()
-                  .clamp(min=0, max=255)
-                  .to_byte()
-                buf[o + 3] = (lut[idx + 3].to_int().to_double() * cov)
-                  .to_int()
-                  .clamp(min=0, max=255)
-                  .to_byte()
-              }
-            }
-          }
-          t += dt_x
-        }
-      }
-      let bytes = fx_bytes(buf)
-      raster.image(
-        bx.to_double(),
-        by.to_double(),
-        bw.to_double(),
-        bh.to_double(),
-        bytes,
-        bw,
-        bh,
-      )
+      let p = FixedArray::make(17, 0.0)
+      p[0] = bx.to_double()
+      p[1] = by.to_double()
+      p[2] = bw.to_double()
+      p[3] = bh.to_double()
+      p[4] = x
+      p[5] = y
+      p[6] = w
+      p[7] = h
+      p[8] = angle
+      p[9] = ix0
+      p[10] = ix1
+      p[11] = iy0
+      p[12] = iy1
+      p[13] = corners.top_left
+      p[14] = corners.top_right
+      p[15] = corners.bottom_right
+      p[16] = corners.bottom_left
+      ui_linear_grad_c_ffi(raster.raw(), p, fx_bytes(lut))
     }
     @style.RadialGradient(cx_pct, cy_pct, r_pct, stops) => {
       if stops.length() == 0 {
@@ -655,8 +594,6 @@ fn fx_paint_border_rounded(
     fx_max2(0.0, corners.bottom_right - (bb + br) / 2.0),
     fx_max2(0.0, corners.bottom_left - (bb + bl) / 2.0),
   )
-  let buf : FixedArray[Byte] = FixedArray::make(bw * bh * 4, b'\x00')
-  let ca = border.color.a * opacity
   let ormax = corners.max().min(fx_min2(w, h) / 2.0)
   let irmax = inner.max().min(fx_min2(iw, ih) / 2.0)
   let sk_x0 = fx_max2(x + ormax + 1.0, x + bl + irmax + 1.0)
@@ -664,41 +601,37 @@ fn fx_paint_border_rounded(
   let sk_x1 = fx_min2(x + w - ormax - 1.0, x + bl + iw - irmax - 1.0)
   let sk_y1 = fx_min2(y + h - ormax - 1.0, y + bt + ih - irmax - 1.0)
   let has_skip = sk_x1 > sk_x0 && sk_y1 > sk_y0
-  for j = 0; j < bh; j = j + 1 {
-    let py = (by + j).to_double() + 0.5
-    let row_in = has_skip && py >= sk_y0 && py < sk_y1
-    for i = 0; i < bw; i = i + 1 {
-      let px = (bx + i).to_double() + 0.5
-      if row_in && px >= sk_x0 && px < sk_x1 {
-        continue
-      }
-      let outer = fx_round_rect_cov(px, py, x, y, w, h, corners)
-      let inner_cov = if iw > 0.0 && ih > 0.0 {
-        fx_round_rect_cov(px, py, x + bl, y + bt, iw, ih, inner)
-      } else {
-        0.0
-      }
-      let cov = fx_clamp01(outer - inner_cov)
-      if cov > 0.0 {
-        let a = fx_clamp01(ca * cov)
-        let o = (j * bw + i) * 4
-        buf[o] = fx_to_u8_round(border.color.b.to_double() * a)
-        buf[o + 1] = fx_to_u8_round(border.color.g.to_double() * a)
-        buf[o + 2] = fx_to_u8_round(border.color.r.to_double() * a)
-        buf[o + 3] = fx_to_u8_round(255.0 * a)
-      }
-    }
-  }
-  let bytes = fx_bytes(buf)
-  raster.image(
-    bx.to_double(),
-    by.to_double(),
-    bw.to_double(),
-    bh.to_double(),
-    bytes,
-    bw,
-    bh,
-  )
+  let p = FixedArray::make(29, 0.0)
+  p[0] = bx.to_double()
+  p[1] = by.to_double()
+  p[2] = bw.to_double()
+  p[3] = bh.to_double()
+  p[4] = x
+  p[5] = y
+  p[6] = w
+  p[7] = h
+  p[8] = corners.top_left
+  p[9] = corners.top_right
+  p[10] = corners.bottom_right
+  p[11] = corners.bottom_left
+  p[12] = x + bl
+  p[13] = y + bt
+  p[14] = iw
+  p[15] = ih
+  p[16] = inner.top_left
+  p[17] = inner.top_right
+  p[18] = inner.bottom_right
+  p[19] = inner.bottom_left
+  p[20] = sk_x0
+  p[21] = sk_y0
+  p[22] = sk_x1
+  p[23] = sk_y1
+  p[24] = if has_skip { 1.0 } else { 0.0 }
+  p[25] = border.color.b.to_double()
+  p[26] = border.color.g.to_double()
+  p[27] = border.color.r.to_double()
+  p[28] = border.color.a * opacity
+  ui_border_rounded_c_ffi(raster.raw(), p)
 }
 
 // ---- backdrop-filter and mix-blend-mode -------------------------------------
@@ -707,6 +640,19 @@ fn fx_paint_border_rounded(
 /// Applies the element's `backdrop-filter` to the pixels currently in
 /// `raster` under its border box (clipped to the ancestor clip rect, the
 /// rounded corners and `clip-path`), before the element itself is painted.
+#borrow(r, out)
+extern "c" fn ui_raster_region_copy_ffi(
+  r : @bui.Raster,
+  x0 : Int,
+  y0 : Int,
+  cw : Int,
+  ch : Int,
+  out : Bytes,
+  cap : Int,
+  set_alpha : Int,
+) -> Int = "mb_ui_raster_region_copy"
+
+///|
 fn fx_apply_backdrop(
   raster : @kit.Raster,
   x : Double,
@@ -753,10 +699,6 @@ fn fx_apply_backdrop(
   if bw <= 0 || bh <= 0 {
     return
   }
-  let all = match raster.pixels() {
-    Some(p) => p
-    None => return
-  }
   let padf = filter_pad(filters)
   let pad = if padf > 0.0 { @math.ceil(padf).to_int() } else { 0 }
   let ex0 = if cx0 - pad < 0 { 0 } else { cx0 - pad }
@@ -765,21 +707,51 @@ fn fx_apply_backdrop(
   let ey1 = if cy1 + pad > rh { rh } else { cy1 + pad }
   let ew = ex1 - ex0
   let eh = ey1 - ey0
+  if ew <= 0 || eh <= 0 {
+    return
+  }
   let frame_alpha = raster.alpha()
-  let buf : FixedArray[Byte] = FixedArray::make(ew * eh * 4, b'\x00')
-  for j = 0; j < eh; j = j + 1 {
-    let sy = ey0 + j
-    for i = 0; i < ew; i = i + 1 {
-      let sx = ex0 + i
-      let so = (sy * rw + sx) * 4
-      let dof = (j * ew + i) * 4
-      buf[dof] = all[so]
-      buf[dof + 1] = all[so + 1]
-      buf[dof + 2] = all[so + 2]
-      // opaque frames store 0x00RRGGBB (alpha byte 0): treat as opaque
-      buf[dof + 3] = if frame_alpha { all[so + 3] } else { b'\xff' }
+  if cp is None {
+    match c_filter_specs(filters) {
+      Some(fs) => {
+        let rmax = corners.max().min(fx_min2(w, h) / 2.0)
+        let p = FixedArray::make(19, 0.0)
+        p[0] = cx0.to_double()
+        p[1] = cy0.to_double()
+        p[2] = bw.to_double()
+        p[3] = bh.to_double()
+        p[4] = ex0.to_double()
+        p[5] = ey0.to_double()
+        p[6] = ew.to_double()
+        p[7] = eh.to_double()
+        p[8] = x
+        p[9] = y
+        p[10] = w
+        p[11] = h
+        p[12] = corners.top_left
+        p[13] = corners.top_right
+        p[14] = corners.bottom_right
+        p[15] = corners.bottom_left
+        p[16] = rmax
+        p[17] = if corners.any() { 0.0 } else { 1.0 }
+        p[18] = if frame_alpha { 0.0 } else { 1.0 }
+        ui_backdrop_fast_c_ffi(raster.raw(), p, fs)
+        return
+      }
+      None => ()
     }
   }
+  let nbytes = ew * eh * 4
+  let px_bytes = Bytes::make(nbytes, b'\x00')
+  // Opaque frames store 0x00RRGGBB (alpha byte 0): fill alpha with 0xff in C.
+  let set_a = if frame_alpha { 0 } else { 1 }
+  let got = ui_raster_region_copy_ffi(
+    raster.raw(), ex0, ey0, ew, eh, px_bytes, nbytes, set_a,
+  )
+  if got != nbytes {
+    return
+  }
+  let buf = px_bytes.to_fixedarray()
   apply_filters(buf, ew, eh, filters)
   let out : FixedArray[Byte] = FixedArray::make(bw * bh * 4, b'\x00')
   let offx = cx0 - ex0
@@ -1034,6 +1006,7 @@ fn fx_composite_layer(
   sh : Int32,
   hmap : @style.Homography,
   blend : @style.MixBlendMode,
+  dmg? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
   if sw <= 0 || sh <= 0 {
     return
@@ -1103,14 +1076,45 @@ fn fx_composite_layer(
       let by0 = fx_floor_int(miny)
       let bx1 = fx_ceil_int(maxx)
       let by1 = fx_ceil_int(maxy)
-      let x0 = if bx0 < 0 { 0 } else { bx0 }
-      let y0 = if by0 < 0 { 0 } else { by0 }
-      let x1 = if bx1 > rw { rw } else { bx1 }
-      let y1 = if by1 > rh { rh } else { by1 }
+      let mut x0 = if bx0 < 0 { 0 } else { bx0 }
+      let mut y0 = if by0 < 0 { 0 } else { by0 }
+      let mut x1 = if bx1 > rw { rw } else { bx1 }
+      let mut y1 = if by1 > rh { rh } else { by1 }
+      match dmg {
+        Some(d) => {
+          if d.0 > x0 {
+            x0 = d.0
+          }
+          if d.1 > y0 {
+            y0 = d.1
+          }
+          if d.0 + d.2 < x1 {
+            x1 = d.0 + d.2
+          }
+          if d.1 + d.3 < y1 {
+            y1 = d.1 + d.3
+          }
+        }
+        None => ()
+      }
       let dw = x1 - x0
       let dh = y1 - y0
       if dw <= 0 || dh <= 0 {
         return
+      }
+      if blend == Normal {
+        let m = normal_comp_params(hmap, inv, true, None)
+        if ui_composite_normal_c_ffi(
+            raster.raw(),
+            raster.raw(),
+            fx_bytes(src),
+            sw,
+            sh,
+            m,
+          ) !=
+          0 {
+          return
+        }
       }
       let out : FixedArray[Byte] = FixedArray::make(dw * dh * 4, b'\x00')
       let has_blend = blend != Normal

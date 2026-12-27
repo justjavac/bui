@@ -105,6 +105,7 @@ pub fn IslandHost::clipboard_get(Self) -> String?
 pub fn IslandHost::clipboard_set(Self, String) -> Unit
 pub fn IslandHost::control_count(Self) -> Int32
 pub fn IslandHost::focus(Self, String?) -> Bool
+pub fn IslandHost::focus_token(Self) -> UInt64
 pub fn IslandHost::focused(Self) -> String?
 pub fn IslandHost::free(Self) -> Unit
 pub fn IslandHost::has_control(Self, String) -> Bool
@@ -114,6 +115,7 @@ pub fn IslandHost::hit_kind(Self, Int32, Int32) -> String?
 pub fn IslandHost::key(Self, String, String, mods? : Int32) -> Bool
 pub fn IslandHost::key_release(Self, String, mods? : Int32) -> Bool
 pub fn IslandHost::motion(Self, Int32, Int32, mods? : Int32) -> Bool
+pub fn IslandHost::needs_render(Self) -> Bool
 pub fn IslandHost::new(width? : Int32, height? : Int32, draw? : (Painter) -> Unit) -> Self
 pub fn IslandHost::pixels(Self) -> Bytes?
 pub fn IslandHost::place(Self, String, Double, Double, Double, Double) -> Bool
@@ -125,6 +127,7 @@ pub fn IslandHost::remove_control(Self, String) -> Bool
 pub fn IslandHost::render(Self) -> Bytes?
 pub fn IslandHost::render_to(Self, @kit.Raster, Int32, Int32) -> Int32
 pub fn IslandHost::render_transparent(Self) -> Bytes?
+pub fn IslandHost::render_transparent_raster(Self) -> @kit.Raster
 pub fn IslandHost::root(Self) -> @kit.Node
 pub fn IslandHost::set_event_callback(Self, (@kit.Event) -> Unit) -> Unit
 pub fn IslandHost::set_text(Self, String, String) -> Bool

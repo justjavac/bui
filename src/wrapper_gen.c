@@ -282,7 +282,15 @@ static BuiTextRun *mb_textrun_ptr(void *h) {
 }
 
 #define MB_MAGIC_GpuSink 0x4D42000Cu
-static void mb_gpusink_finalize(void *self) { (void)self; }
+void mbx_custom_gpusink_mark_dead(BuiGpuSink *p);
+static void mb_gpusink_finalize(void *self) {
+  MbBox *b = (MbBox *)self;
+  if (b && b->owned && b->ptr) {
+    mbx_custom_gpusink_mark_dead((BuiGpuSink *)b->ptr);
+    b->ptr = NULL;
+    b->owned = 0;
+  }
+}
 static void *mb_gpusink_box(BuiGpuSink *p, int owned) {
   if (!p) return NULL;
   MbBox *b = (MbBox *)moonbit_make_external_object(mb_gpusink_finalize, sizeof(MbBox));

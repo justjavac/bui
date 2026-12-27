@@ -81,7 +81,7 @@ jobs:
       - name: Upstream snapshot integrity (upstream.lock)
         run: python -B scripts/sync_upstream.py --check
 
-      - name: C API coverage (448/448)
+      - name: C API coverage (451/451)
         run: python scripts/check_coverage.py
 
       - name: '@kit coverage and doc drift'

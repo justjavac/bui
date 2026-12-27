@@ -6,7 +6,7 @@ Practical guidance for choosing C kit feature profiles, minimizing final executa
 
 `bui` compiles the upstream C runtime (`third_party/bui`) into four static libraries (`bui_kit`, `bui_api`, `bui_gpu`, `bui_core`). Upstream supports per-feature CMake options (`third_party/bui/features.json`):
 
-- A part that is **off** compiles **zero** sources and **costs no binary size**, while its **C API stays linked** (`@bui` keeps all **448/448** C functions bound) and reports the missing part at runtime.
+- A part that is **off** compiles **zero** sources and **costs no binary size**, while its **C API stays linked** (`@bui` keeps all **451/451** C functions bound) and reports the missing part at runtime.
 - Feature macros (`BUI_IMAGE_PNG`, etc.) are `PRIVATE` to C target compilation — they never change public headers, struct layouts or MoonBit FFI ABI.
 
 `build_kit.py --profile` choices (never edit `third_party/bui/features.json`):
@@ -20,7 +20,7 @@ Practical guidance for choosing C kit feature profiles, minimizing final executa
 
 Notes:
 
-- All profiles share the same C API coverage (`python scripts/check_coverage.py` stays **448/448**) and keep `@kit`'s `image_probe_file` / painter image APIs linked — with `default`, trying to decode an EXR/AVIF/JXL file simply reports unsupported/missing part, exactly as upstream designed.
+- All profiles share the same C API coverage (`python scripts/check_coverage.py` stays **451/451**) and keep `@kit`'s `image_probe_file` / painter image APIs linked — with `default`, trying to decode an EXR/AVIF/JXL file simply reports unsupported/missing part, exactly as upstream designed.
 - Note that `@ui` PNG screenshot saving (`Session::save_png`, `App::run_cli`, `encode_png_rgb`) uses pure-MoonBit `mizchi/image`, **not** BUI's C PNG decoder, so screenshots and headless tests work identically across profiles.
 - `default` and `full` both write into `build/kit-full` so `gen_link_config.py`, C oracle builds and CI scripts find the four `.lib` / `.a` archives in the same place. When switching profile or generator in an existing `build/kit-full`, pass `--clean` (and rebuild `build/oracle` via `python -B scripts/check_oracle.py` if switching CMake generator or Ninja/MSBuild layout) before running `gen_link_config.py` and tests.
 
@@ -83,4 +83,5 @@ What changed internally:
 - **Avoid per-frame heavy tree allocations**: memoize static subtrees with `Val` or stable helpers; keep `update` pure and use `Session::tick(ms)` to drive virtual time in tests.
 - **Do not poll `Session::pixels()` every frame unless needed**: even optimized, it copies the full `w*h*4` framebuffer (~3.2 MB at 1040×780). Hoist it out of loops and only capture when saving a screenshot (`Session::save_png` or `App::run_cli`).
 - **Async I/O belongs in `ui/async_window`**: use `@async_window.run_window` instead of blocking `App::run` `@cmd` async bridges so network downloads never block UI frames.
+- **Cheap pointer feedback**: prefer CSS `.hover(...)` over `on_mouseenter`/`on_mousemove` model `Msg` updates for hover styles, pass a stable `rev` to `@ui.canvas` for static icons/covers, and give `@html.input` shortcuts `.stop_plain_keydown()`. When driving `WindowHost` manually, `host.frames()` counts presented frames so idle pumps should advance it by `0`.
 - **Native text inputs**: `Session` hosts `@html.input`/`textarea`/`select` as native controls; avoid redrawing offscreen layers when only text changes, and use `Session::click_id`/`type_text` in tests instead of hand-rolled coordinate loops.

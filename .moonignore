@@ -42,7 +42,6 @@ skills-lock.json
 /selftest_downloads/
 
 # Packaging-only exclusions: 101 MB pixel baselines and historical dev plans
-# are not needed by consumers building apps with bui from mooncakes.
+# under docs/archive/ are not needed by consumers building apps from mooncakes.
 goldens/
-PLAN.md
-KIT_PLAN.md
+docs/archive/

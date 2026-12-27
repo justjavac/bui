@@ -52,8 +52,14 @@ priv struct InputIsland {
   by_addr : Map[UInt64, String]
   pending : Ref[Array[(String, String)]]
   mut pressed_checked : Bool
+  mut esc_blur_key : String?
   overlays : Map[String, NativeOverlayImage]
   mut popups : Array[NativePopupOverlay]
+  render_dirty : Ref[Bool]
+  mut sig_hash : Int64
+  mut last_render_ms : Int32
+  mut hover_key : String
+  mut overlay_gen : Int
 }
 
 // ---- Per-control native pixel overlays ------------------------------------
@@ -180,8 +186,10 @@ fn attach_island_events(
   host : @ext.IslandHost,
   by_addr : Map[UInt64, String],
   pending : Ref[Array[(String, String)]],
+  render_dirty : Ref[Bool],
 ) -> Unit {
   host.set_event_callback(fn(e : @kit.Event) {
+    render_dirty.val = true
     let raw = match e.kind {
       @kit.EventKind::Change => Some("change")
       @kit.EventKind::Submit => Some("submit")
@@ -205,7 +213,8 @@ fn make_island_state(w : Int32, h : Int32) -> InputIsland {
   let by_addr : Map[UInt64, String] = Map([])
   let pending : Ref[Array[(String, String)]] = Ref([])
   let host = new_island_host(w, h)
-  attach_island_events(host, by_addr, pending)
+  let render_dirty : Ref[Bool] = Ref(true)
+  attach_island_events(host, by_addr, pending, render_dirty)
   {
     host,
     width: w,
@@ -214,8 +223,14 @@ fn make_island_state(w : Int32, h : Int32) -> InputIsland {
     by_addr,
     pending,
     pressed_checked: false,
+    esc_blur_key: None,
     overlays: Map([]),
     popups: [],
+    render_dirty,
+    sig_hash: 0L,
+    last_render_ms: 0,
+    hover_key: "",
+    overlay_gen: 0,
   }
 }
 
@@ -692,6 +707,8 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
         }
         st.overlays.clear()
         st.popups = []
+        st.overlay_gen = st.overlay_gen + 1
+        st.render_dirty.val = true
       }
       None => ()
     }
@@ -729,10 +746,11 @@ fn Session::sync_input_island(self : Session, w : Int32, h : Int32) -> Unit {
     // Preserve user events queued before the resize rebuild; programmatic
     // sync notifications appended below are still trimmed past pending_before.
     let host = new_island_host(w, h)
-    attach_island_events(host, st.by_addr, st.pending)
+    attach_island_events(host, st.by_addr, st.pending, st.render_dirty)
     st.host = host
     st.width = w
     st.height = h
+    st.render_dirty.val = true
   }
   // Drop any native change notifications caused by programmatic sync below:
   // model-driven value writes must not echo back as user `input`/`change`.
@@ -1247,6 +1265,115 @@ fn capture_native_overlays(
 /// Re-synchronises the native controls with `self.nodes`, renders them to a
 /// transparent buffer and captures per-control overlay images. Call before
 /// `paint_nodes` so `paint_element` can draw them inside the element layer.
+#borrow(r, out)
+extern "c" fn mb_ui_crop_raster_ffi(
+  r : @bui.Raster,
+  sx : Int,
+  sy : Int,
+  cw : Int,
+  ch : Int,
+  out : Bytes,
+) -> Int = "mb_ui_crop_rgba_c"
+
+///|
+/// C row-memcpy crop of each visible control straight from the borrowed island
+/// raster. Only called when no native popups are open (popup masking uses the
+/// full-frame path in `capture_native_overlays`). Produces byte-identical
+/// overlay `pixels` to the full-frame copy path.
+fn capture_native_overlays_fast(st : InputIsland, r : @kit.Raster, w : Int32, h : Int32) -> Unit {
+  for key, c in st.controls {
+    if !c.visible {
+      continue
+    }
+    let x0 = fx_floor_int(c.x)
+    let y0 = fx_floor_int(c.y)
+    let x1 = fx_ceil_int(c.x + c.w)
+    let y1 = fx_ceil_int(c.y + c.h)
+    let (sx, sy, cw, ch) = clamp_rect(x0, y0, x1, y1, w, h)
+    if cw <= 0 || ch <= 0 {
+      continue
+    }
+    let arr : FixedArray[Byte] = FixedArray::make(cw * ch * 4, b'\x00')
+    let bytes = FixedArray::unsafe_reinterpret_as_bytes(arr)
+    let got = mb_ui_crop_raster_ffi(r.raw(), sx, sy, cw, ch, bytes)
+    if got == cw * ch * 4 {
+      st.overlays[key] = {
+        w: cw,
+        h: ch,
+        dx: c.x - sx.to_double(),
+        dy: c.y - sy.to_double(),
+        pixels: bytes,
+      }
+    }
+  }
+}
+
+///|
+fn island_mix_i64(h : Int64, v : Int64) -> Int64 {
+  (h ^ v) * 1099511628211L
+}
+
+///|
+fn island_hash_str(h : Int64, s : String) -> Int64 {
+  let mut acc = h
+  for ch in s {
+    acc = island_mix_i64(acc, ch.to_int().to_int64())
+  }
+  acc
+}
+
+///|
+/// Order-independent state signature of native control pixels/properties used
+/// to reuse captured overlay bitmaps when nothing visible changed. Event-driven
+/// changes that do not alter control values (caret moves, selection, hover) set
+/// `st.render_dirty` explicitly at the input forwarding sites.
+fn island_state_sig(st : InputIsland, w : Int32, h : Int32) -> Int64 {
+  let mut acc : Int64 = 1469598103934665603L
+  acc = island_mix_i64(acc, w.to_int64())
+  acc = island_mix_i64(acc, h.to_int64())
+  acc = island_mix_i64(acc, st.controls.length().to_int64())
+  acc = island_mix_i64(acc, if st.host.has_popup() { 1L } else { 0L })
+  acc = island_mix_i64(acc, st.host.focus_token().reinterpret_as_int64())
+  for key, c in st.controls {
+    let mut ch : Int64 = 1469598103934665603L
+    ch = island_hash_str(ch, key)
+    ch = island_hash_str(ch, ctrl_value_text(c))
+    ch = island_hash_str(ch, c.placeholder)
+    ch = island_hash_str(ch, c.params)
+    ch = island_hash_str(ch, c.last_change)
+    for pair in c.options {
+      ch = island_hash_str(ch, pair.0)
+      ch = island_hash_str(ch, pair.1)
+    }
+    ch = island_mix_i64(ch, c.x.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.y.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.w.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.h.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.r.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.g.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.b.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.a.reinterpret_as_int64())
+    ch = island_mix_i64(ch, c.ctrl.value().reinterpret_as_int64())
+    ch = island_mix_i64(ch, if c.visible { 1L } else { 0L })
+    ch = island_mix_i64(ch, if c.enabled { 1L } else { 0L })
+    ch = island_mix_i64(ch, if c.read_only { 1L } else { 0L })
+    ch = island_mix_i64(ch, if c.ctrl.checked() { 1L } else { 0L })
+    ch = island_mix_i64(ch, c.ctrl.selected().to_int64())
+    // Commutative accumulation across map entries (order-independent sum).
+    acc = acc + ch * 0x9E3779B97F4A7C15L
+  }
+  acc
+}
+
+///|
+/// Re-synchronises native controls with `self.nodes` and refreshes per-control
+/// overlay bitmaps. Skips native re-render and pixel copies only when the island
+/// state signature and dirty flags are unchanged, `st.overlays` is populated, kit
+/// focus is absent (`focus_token() == 0`, including inner child focus; focused
+/// text controls blink carets on kit render timing so they re-render every pass
+/// like the uncached baseline), and the kit context has no dirty flags or running
+/// animations (`IslandHost::needs_render`). Bumps `overlay_gen` whenever
+/// `st.overlays`/`st.popups` change so window damage can check it in O(1).
 fn Session::prepare_islands(self : Session, w : Int32, h : Int32) -> Unit {
   self.sync_input_island(w, h)
   if w <= 0 || h <= 0 {
@@ -1254,14 +1381,44 @@ fn Session::prepare_islands(self : Session, w : Int32, h : Int32) -> Unit {
   }
   match self.island.val {
     Some(st) => {
+      if st.control_count() == 0 {
+        if st.overlays.length() > 0 {
+          st.overlays.clear()
+        }
+        if st.popups.length() > 0 {
+          st.popups = []
+        }
+        st.overlay_gen = st.overlay_gen + 1
+        return
+      }
+      let now = now_ms()
+      if st.host.focus_token() != 0UL && now - st.last_render_ms >= 200 {
+        // Keep caret blink fresh while a native text control is focused.
+        st.render_dirty.val = true
+      }
+      let sig = island_state_sig(st, w, h)
+      if !st.render_dirty.val &&
+        sig == st.sig_hash &&
+        st.overlays.length() > 0 &&
+        st.host.focus_token() == 0UL &&
+        !st.host.needs_render() {
+        return
+      }
+      st.render_dirty.val = false
+      st.sig_hash = sig
+      st.last_render_ms = now
       st.overlays.clear()
       st.popups = []
-      if st.control_count() > 0 {
+      if st.host.has_popup() {
         match st.host.render_transparent() {
           Some(src) => capture_native_overlays(st, src, w, h)
           None => ()
         }
+      } else {
+        let r = st.host.render_transparent_raster()
+        capture_native_overlays_fast(st, r, w, h)
       }
+      st.overlay_gen = st.overlay_gen + 1
     }
     None => ()
   }
@@ -1318,6 +1475,7 @@ fn blur_island_to_none(st : InputIsland, actual : String?) -> Bool {
     Some(_) => {
       queue_blur_change(st, actual)
       let _ = st.host.focus(None)
+      st.render_dirty.val = true
       true
     }
     None => false
@@ -1341,6 +1499,8 @@ fn Session::sync_island_focus(self : Session) -> Bool {
                   }
                   queue_blur_change(st, actual)
                   let _ = st.host.focus(Some(key))
+                  st.render_dirty.val = true
+                  st.esc_blur_key = None
                   c.last_change = ctrl_value_text(c)
                   match c.kind {
                     ITextarea => ()

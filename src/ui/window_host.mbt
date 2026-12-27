@@ -49,6 +49,7 @@ pub fn App::mount_window(
   session.flush()
   let frame = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
   let custom = @kit.Node::new(@kit.NodeKind::Custom).unwrap()
+  session.win_custom.val = Some(custom)
   custom.geom_set_manager(@kit.GeomManager::Pack)
   custom.geom_set("fill", 3.0)
   custom.geom_set("expand", 1.0)
@@ -75,16 +76,41 @@ pub fn App::mount_window(
           None => ()
         }
       }
+      let kit_clip : FixedArray[Int] = FixedArray::make(4, 0)
       let cls = @kit.CustomClass::new(
         natural=@kit.Size::new(w, h),
         draw=fn(raster : @kit.Raster, rect : @kit.Rect) -> Unit {
-          pump_window_clock(last_wall)
-          session.render_into(raster, rect.w, rect.h)
+          // Pure paint: never advance the virtual clock or run model jobs here.
+          // Advancing state inside `draw` would paint different scene snapshots
+          // across kit's per-dirty-rect `draw_region` calls and leave unpainted
+          // regions out of sync with `win_nodes`.
+          let pc : (Int32, Int32, Int32, Int32)? = if ui_kit_draw_clip_ffi(
+              raster.raw(),
+              kit_clip,
+            ) !=
+            0 {
+            Some((kit_clip[0], kit_clip[1], kit_clip[2], kit_clip[3]))
+          } else {
+            None
+          }
+          session.render_window_draw(raster, rect.w, rect.h, pc)
           arm_next(win)
         },
         event=fn(e : @kit.CustomEvent) -> Bool {
+          // Kit's own hover tracking invalidates the whole custom node on
+          // enter/leave; bracket the event so our precise scene-diff damage
+          // replaces (rather than merges with) those whole-node rects.
+          ui_win_dmg_begin_ffi(custom.raw())
+          let clock_jobs = pump_window_clock(last_wall)
           handle_custom_event(session, e)
-          custom.invalidate()
+          // When clock/timer jobs ran but the event itself skipped `flush()`
+          // (e.g. a no-op pointer move), recompute fresh nodes before damage.
+          if clock_jobs > 0 {
+            session.mark_window_repaint()
+          } else {
+            session.mark_window_repaint_after_flush()
+          }
+          ui_win_dmg_end_ffi(custom.raw())
           arm_next(win)
           true
         },
@@ -96,8 +122,8 @@ pub fn App::mount_window(
             on_timer=fn(w : @kit.Window, id : Int32) {
               if id == timer_id.val {
                 timer_id.val = -1
-                pump_window_clock(last_wall)
-                custom.invalidate()
+                let _ = pump_window_clock(last_wall)
+                session.mark_window_repaint()
                 arm_next(w)
               }
             },
@@ -108,7 +134,7 @@ pub fn App::mount_window(
       win.show()
       custom.invalidate()
       arm_next(win)
-      Some({ win, ctx, frame, custom, session, freed: false, })
+      Some({ win, ctx, frame, custom, session, freed: false })
     }
     None => {
       let _ = ctx.free()
@@ -121,9 +147,10 @@ pub fn App::mount_window(
 
 ///|
 /// Dispatches all currently pending native window messages non-blockingly
-/// (equivalent to one non-blocking iteration of `@kit.run_event_loop()`'s
-/// underlying `BK_window_pump`). Invokes `draw`/`event`/`on_timer` callbacks
-/// synchronously on the calling thread.
+/// (equivalent to one non-blocking iteration of the event loop underlying
+/// `BK_window_pump`). Invokes `draw`/`event`/`on_timer` callbacks synchronously
+/// on the calling thread; clock/timer jobs advance in `on_timer` and `event`
+/// (never inside `draw`).
 pub fn WindowHost::pump(self : WindowHost) -> Unit {
   if !self.freed {
     let _ = @kit.pump()
@@ -134,6 +161,28 @@ pub fn WindowHost::pump(self : WindowHost) -> Unit {
 /// Whether the hosted native window is still open.
 pub fn WindowHost::is_open(self : WindowHost) -> Bool {
   self.win.is_open()
+}
+
+///|
+/// Number of frames presented to the native window since creation (C
+/// `BK_window_frames`). Idle pumps and events that leave the rendered scene
+/// unchanged do not advance this counter, which makes it useful for verifying
+/// on-demand rendering and measuring input-to-present latency.
+pub fn WindowHost::frames(self : WindowHost) -> Int {
+  self.win.frames()
+}
+
+///|
+/// Borrowed reference to the `Session` driving this window's virtual tree.
+///
+/// Useful from custom keyboard/shortcut handlers to trigger programmatic focus
+/// (for example `session.focus_id("q")` on `Ctrl+K`), scroll a selected item into
+/// view, or query focus state and bounds. Ownership stays with the `WindowHost`:
+/// never call `Session::free` on it directly — release it via `WindowHost::free`
+/// (idempotent) as usual. Prefer calling imperative `Session` methods from
+/// after-render commands rather than reentrantly inside DOM event handlers.
+pub fn WindowHost::session(self : WindowHost) -> Session {
+  self.session
 }
 
 ///|

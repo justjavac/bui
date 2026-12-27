@@ -107,114 +107,25 @@ fn filter_pad(filters : Array[@style.Filter]) -> Double {
 }
 
 ///|
-/// One sliding-window box blur pass (width `2 * radius + 1`, integer running
-/// sums with edge replication) from `src` to `dst` over 4-byte pixels.
-fn fx_box_pass_int(
-  src : FixedArray[Int32],
-  dst : FixedArray[Int32],
+#borrow(buf)
+extern "c" fn ui_blur_c_ffi(
+  buf : FixedArray[Byte],
   w : Int32,
   h : Int32,
-  radius : Int32,
-  horizontal : Bool,
-) -> Unit {
-  if radius <= 0 {
-    for i = 0; i < src.length(); i = i + 1 {
-      dst[i] = src[i]
-    }
-    return
-  }
-  let size = radius * 2 + 1
-  let half = size / 2
-  if horizontal {
-    for y = 0; y < h; y = y + 1 {
-      let row = y * w * 4
-      let mut sb = 0
-      let mut sg = 0
-      let mut sr = 0
-      let mut sa = 0
-      for k = 0 - radius; k <= radius; k = k + 1 {
-        let mut sx = k
-        if sx < 0 {
-          sx = 0
-        } else if sx >= w {
-          sx = w - 1
-        }
-        let o = row + sx * 4
-        sb += src[o]
-        sg += src[o + 1]
-        sr += src[o + 2]
-        sa += src[o + 3]
-      }
-      for x = 0; x < w; x = x + 1 {
-        let o = row + x * 4
-        dst[o] = (sb + half) / size
-        dst[o + 1] = (sg + half) / size
-        dst[o + 2] = (sr + half) / size
-        dst[o + 3] = (sa + half) / size
-        let mut ax = x + radius + 1
-        if ax >= w {
-          ax = w - 1
-        }
-        let mut rx = x - radius
-        if rx < 0 {
-          rx = 0
-        }
-        let ao = row + ax * 4
-        let ro = row + rx * 4
-        sb = sb + src[ao] - src[ro]
-        sg = sg + src[ao + 1] - src[ro + 1]
-        sr = sr + src[ao + 2] - src[ro + 2]
-        sa = sa + src[ao + 3] - src[ro + 3]
-      }
-    }
-  } else {
-    let stride = w * 4
-    let cb : FixedArray[Int32] = FixedArray::make(w, 0)
-    let cg : FixedArray[Int32] = FixedArray::make(w, 0)
-    let cr : FixedArray[Int32] = FixedArray::make(w, 0)
-    let ca : FixedArray[Int32] = FixedArray::make(w, 0)
-    for y = 0 - radius; y <= radius; y = y + 1 {
-      let mut sy = y
-      if sy < 0 {
-        sy = 0
-      } else if sy >= h {
-        sy = h - 1
-      }
-      let row = sy * stride
-      for x = 0; x < w; x = x + 1 {
-        let o = row + x * 4
-        cb[x] += src[o]
-        cg[x] += src[o + 1]
-        cr[x] += src[o + 2]
-        ca[x] += src[o + 3]
-      }
-    }
-    for y = 0; y < h; y = y + 1 {
-      let mut ay = y + radius + 1
-      if ay >= h {
-        ay = h - 1
-      }
-      let mut ry = y - radius
-      if ry < 0 {
-        ry = 0
-      }
-      let arow = ay * stride
-      let rrow = ry * stride
-      let drow = y * stride
-      for x = 0; x < w; x = x + 1 {
-        let o = x * 4
-        dst[drow + o] = (cb[x] + half) / size
-        dst[drow + o + 1] = (cg[x] + half) / size
-        dst[drow + o + 2] = (cr[x] + half) / size
-        dst[drow + o + 3] = (ca[x] + half) / size
-        cb[x] = cb[x] + src[arow + o] - src[rrow + o]
-        cg[x] = cg[x] + src[arow + o + 1] - src[rrow + o + 1]
-        cr[x] = cr[x] + src[arow + o + 2] - src[rrow + o + 2]
-        ca[x] = ca[x] + src[arow + o + 3] - src[rrow + o + 3]
-      }
-    }
-  }
-}
+  sigma : Double,
+) -> Unit = "mb_ui_blur_in_place"
+
+#borrow(buf, m)
+extern "c" fn ui_color_filter_c_ffi(
+  buf : FixedArray[Byte],
+  w : Int32,
+  h : Int32,
+  kind : Int,
+  v : Double,
+  m : FixedArray[Double],
+) -> Unit = "mb_ui_color_filter"
+
+let g_unused_color_mat : FixedArray[Double] = FixedArray::make(9, 0.0)
 
 ///|
 /// Separable Gaussian blur (standard deviation `sigma`) over premultiplied
@@ -231,74 +142,7 @@ fn fx_blur_in_place(
   if sigma <= 0.0 || !fx_area_valid(buf, w, h) {
     return
   }
-  let area = w.to_int64() * h.to_int64()
-  let n = (area * 4L).to_double()
-  let w_ideal = (12.0 * sigma * sigma / 3.0 + 1.0).sqrt()
-  let mut wl = @math.floor(w_ideal).to_int()
-  if wl % 2 == 0 {
-    wl = wl - 1
-  }
-  if wl < 1 {
-    wl = 1
-  }
-  let wu = wl + 2
-  let m_ideal = (
-      12.0 * sigma * sigma -
-      3.0 * (wl * wl).to_double() -
-      12.0 * wl.to_double() -
-      9.0
-    ) /
-    (0.0 - 4.0 * wl.to_double() - 4.0)
-  let mut m = (m_ideal + 0.5).to_int()
-  m = m.clamp(min=0, max=3)
-  let r0 = (if m >= 1 { wl } else { wu }) / 2
-  let r1 = (if m >= 2 { wl } else { wu }) / 2
-  let r2 = (if m >= 3 { wl } else { wu }) / 2
-  let len = (area * 4L).to_int()
-  let a : FixedArray[Int32] = FixedArray::make(len, 0)
-  for i = 0; i < len; i = i + 1 {
-    a[i] = buf[i].to_int()
-  }
-  let b : FixedArray[Int32] = FixedArray::make(len, 0)
-  fx_box_pass_int(a, b, w, h, r0, true)
-  fx_box_pass_int(b, a, w, h, r0, false)
-  fx_box_pass_int(a, b, w, h, r1, true)
-  fx_box_pass_int(b, a, w, h, r1, false)
-  fx_box_pass_int(a, b, w, h, r2, true)
-  fx_box_pass_int(b, a, w, h, r2, false)
-  for i = 0; i < len; i = i + 1 {
-    buf[i] = a[i].clamp(min=0, max=255).to_byte()
-  }
-}
-
-///|
-/// Applies `f(straight r, g, b, alpha)` to every pixel of a premultiplied
-/// buffer and writes back premultiplied values.
-fn fx_map_color(
-  buf : FixedArray[Byte],
-  w : Int32,
-  h : Int32,
-  f : (Double, Double, Double, Double) -> (Double, Double, Double, Double),
-) -> Unit {
-  if !fx_area_valid(buf, w, h) {
-    return
-  }
-  let n = (w.to_int64() * h.to_int64()).to_int()
-  for i = 0; i < n; i = i + 1 {
-    let o = i * 4
-    let a = buf[o + 3].to_int().to_double() / 255.0
-    if a > 0.0 {
-      let sb = fx_clamp01(buf[o].to_int().to_double() / 255.0 / a)
-      let sg = fx_clamp01(buf[o + 1].to_int().to_double() / 255.0 / a)
-      let sr = fx_clamp01(buf[o + 2].to_int().to_double() / 255.0 / a)
-      let (nr, ng, nb, na) = f(sr, sg, sb, a)
-      let aa = fx_clamp01(na)
-      buf[o] = fx_to_u8_round(fx_clamp01(nb) * aa * 255.0)
-      buf[o + 1] = fx_to_u8_round(fx_clamp01(ng) * aa * 255.0)
-      buf[o + 2] = fx_to_u8_round(fx_clamp01(nr) * aa * 255.0)
-      buf[o + 3] = fx_to_u8_round(aa * 255.0)
-    }
-  }
+  ui_blur_c_ffi(buf, w, h, sigma)
 }
 
 ///|
@@ -385,135 +229,29 @@ fn apply_filters(
   for i = 0; i < filters.length(); i = i + 1 {
     match filters[i] {
       @style.Blur(r) => fx_blur_in_place(buf, w, h, r)
-      @style.Brightness(v) =>
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          (fx_clamp01(sr * v), fx_clamp01(sg * v), fx_clamp01(sb * v), sa)
-        })
-      @style.Contrast(v) =>
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          (
-            fx_clamp01((sr - 0.5) * v + 0.5),
-            fx_clamp01((sg - 0.5) * v + 0.5),
-            fx_clamp01((sb - 0.5) * v + 0.5),
-            sa,
-          )
-        })
-      @style.Grayscale(amount) => {
-        let k = fx_clamp01(amount)
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          let lum = 0.2126 * sr + 0.7152 * sg + 0.0722 * sb
-          (
-            fx_clamp01(sr + (lum - sr) * k),
-            fx_clamp01(sg + (lum - sg) * k),
-            fx_clamp01(sb + (lum - sb) * k),
-            sa,
-          )
-        })
-      }
-      @style.Sepia(amount) => {
-        let k = fx_clamp01(amount)
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          let r2 = 0.393 * sr + 0.769 * sg + 0.189 * sb
-          let g2 = 0.349 * sr + 0.686 * sg + 0.168 * sb
-          let b2 = 0.272 * sr + 0.534 * sg + 0.131 * sb
-          (
-            fx_clamp01(sr + (r2 - sr) * k),
-            fx_clamp01(sg + (g2 - sg) * k),
-            fx_clamp01(sb + (b2 - sb) * k),
-            sa,
-          )
-        })
-      }
-      @style.Invert(amount) => {
-        let k = fx_clamp01(amount)
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          (
-            fx_clamp01(sr + (1.0 - sr - sr) * k),
-            fx_clamp01(sg + (1.0 - sg - sg) * k),
-            fx_clamp01(sb + (1.0 - sb - sb) * k),
-            sa,
-          )
-        })
-      }
-      @style.Saturate(v) =>
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          let r2 = (0.213 + 0.787 * v) * sr +
-            (0.715 - 0.715 * v) * sg +
-            (0.072 - 0.072 * v) * sb
-          let g2 = (0.213 - 0.213 * v) * sr +
-            (0.715 + 0.285 * v) * sg +
-            (0.072 - 0.072 * v) * sb
-          let b2 = (0.213 - 0.213 * v) * sr +
-            (0.715 - 0.715 * v) * sg +
-            (0.072 + 0.928 * v) * sb
-          (fx_clamp01(r2), fx_clamp01(g2), fx_clamp01(b2), sa)
-        })
+      @style.Brightness(v) => ui_color_filter_c_ffi(buf, w, h, 0, v, g_unused_color_mat)
+      @style.Contrast(v) => ui_color_filter_c_ffi(buf, w, h, 1, v, g_unused_color_mat)
+      @style.Grayscale(amount) => ui_color_filter_c_ffi(buf, w, h, 2, amount, g_unused_color_mat)
+      @style.Sepia(amount) => ui_color_filter_c_ffi(buf, w, h, 3, amount, g_unused_color_mat)
+      @style.Invert(amount) => ui_color_filter_c_ffi(buf, w, h, 4, amount, g_unused_color_mat)
+      @style.Saturate(v) => ui_color_filter_c_ffi(buf, w, h, 5, v, g_unused_color_mat)
       @style.HueRotate(deg) => {
         let rad = deg * @math.PI / 180.0
         let c = @math.cos(rad)
         let s = @math.sin(rad)
-        let m00 = 0.213 + c * 0.787 - s * 0.213
-        let m01 = 0.715 - c * 0.715 - s * 0.715
-        let m02 = 0.072 - c * 0.072 + s * 0.928
-        let m10 = 0.213 - c * 0.213 + s * 0.143
-        let m11 = 0.715 + c * 0.285 + s * 0.140
-        let m12 = 0.072 - c * 0.072 - s * 0.283
-        let m20 = 0.213 - c * 0.213 - s * 0.787
-        let m21 = 0.715 - c * 0.715 + s * 0.715
-        let m22 = 0.072 + c * 0.928 + s * 0.072
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          (
-            fx_clamp01(m00 * sr + m01 * sg + m02 * sb),
-            fx_clamp01(m10 * sr + m11 * sg + m12 * sb),
-            fx_clamp01(m20 * sr + m21 * sg + m22 * sb),
-            sa,
-          )
-        })
+        let m = FixedArray::make(9, 0.0)
+        m[0] = 0.213 + c * 0.787 - s * 0.213
+        m[1] = 0.715 - c * 0.715 - s * 0.715
+        m[2] = 0.072 - c * 0.072 + s * 0.928
+        m[3] = 0.213 - c * 0.213 + s * 0.143
+        m[4] = 0.715 + c * 0.285 + s * 0.140
+        m[5] = 0.072 - c * 0.072 - s * 0.283
+        m[6] = 0.213 - c * 0.213 - s * 0.787
+        m[7] = 0.715 - c * 0.715 + s * 0.715
+        m[8] = 0.072 + c * 0.928 + s * 0.072
+        ui_color_filter_c_ffi(buf, w, h, 6, deg, m)
       }
-      @style.Opacity(v) =>
-        fx_map_color(buf, w, h, fn(
-          sr : Double,
-          sg : Double,
-          sb : Double,
-          sa : Double,
-        ) -> (Double, Double, Double, Double) {
-          (sr, sg, sb, sa * fx_clamp01(v))
-        })
+      @style.Opacity(v) => ui_color_filter_c_ffi(buf, w, h, 7, v, g_unused_color_mat)
       @style.DropShadow(sh) => fx_drop_shadow_in_place(buf, w, h, sh)
     }
   }

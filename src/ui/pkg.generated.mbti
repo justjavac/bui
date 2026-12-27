@@ -22,7 +22,7 @@ pub fn[A, E : Error] attempt((Result[A, E]) -> @cmd.Cmd, async () -> A raise E) 
 
 pub fn batch(Array[@cmd.Cmd]) -> @cmd.Cmd
 
-pub fn canvas(String, (@kit.Raster, Double, Double, Double, Double) -> Unit, style? : @style.Style, class? : String, title? : String, attrs? : @html.Attrs) -> @html.Html
+pub fn canvas(String, (@kit.Raster, Double, Double, Double, Double) -> Unit, style? : @style.Style, class? : String, title? : String, attrs? : @html.Attrs, rev? : Int32) -> @html.Html
 
 pub fn clear_text_metrics_cache() -> Unit
 
@@ -121,13 +121,16 @@ pub struct Session {
   // private fields
 }
 pub fn Session::active(Self) -> String?
+pub fn Session::blur(Self) -> Unit
 pub fn Session::bounds(Self, String) -> (Double, Double, Double, Double)?
 pub fn Session::bounds_by_text(Self, String) -> (Double, Double, Double, Double)?
 pub fn Session::click(Self, Double, Double) -> Bool
+pub fn Session::click_focused(Self) -> Bool
 pub fn Session::click_id(Self, String, tick_ms? : Int32) -> Bool
 pub fn Session::context_menu(Self, Double, Double) -> Bool
 pub fn Session::flush(Self) -> Unit
 pub fn Session::focus_id(Self, String) -> Bool
+pub fn Session::focus_next(Self, backwards? : Bool) -> Bool
 pub fn Session::focused(Self) -> String?
 pub fn Session::free(Self) -> Unit
 pub fn Session::has_active_animations(Self) -> Bool
@@ -214,10 +217,12 @@ pub struct WindowHost {
   // private fields
 }
 pub fn WindowHost::close(Self) -> Unit
+pub fn WindowHost::frames(Self) -> Int32
 pub fn WindowHost::free(Self) -> Unit
 pub fn WindowHost::is_open(Self) -> Bool
 pub fn WindowHost::pump(Self) -> Unit
 pub fn WindowHost::request_repaint(Self) -> Unit
+pub fn WindowHost::session(Self) -> Session
 pub fn WindowHost::wake_delay(Self) -> Int32?
 
 // Type aliases

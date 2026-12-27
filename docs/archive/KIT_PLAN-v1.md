@@ -1,6 +1,6 @@
 # Detailed Development Plan for the Low-Level `kit` Package (`justjavac/bui/kit`, `@kit`) · Phase 1
 
-> **Reading note (added 2026-12-22)**: This document is a historical planning draft and its implementation log (preserved in original form), not a current user manual; for current builds, package layering, and test baselines, refer to [README.md](README.md) (including the "Documentation Guide") and [docs/testing.md](docs/testing.md). Historical paths mentioned herein such as `docs/c-api.md`, `upstream_bui/`, and `_analysis/` are not distributed with the repository or have been cleaned up.
+> **Reading note (added 2026-12-22)**: This document is a historical planning draft and its implementation log (preserved in original form), not a current user manual; for current builds, package layering, and test baselines, refer to [README.md](../../README.md) (including the "Documentation Guide") and [docs/testing.md](../testing.md). Historical paths mentioned herein such as `docs/c-api.md`, `upstream_bui/`, and `_analysis/` are not distributed with the repository or have been cleaned up.
 
 - Document version: v1.0 (planning draft), 2026-12-19
 - Related documents: [`PLAN.md`](PLAN.md) v3.1 (§2.1 root binding package `@bui`, §2.2 low-level package `@kit`, §4 roadmap P0-A/P1/P2/P2.5, §5.2b K12–K15, Appendices A/C)

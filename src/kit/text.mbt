@@ -81,6 +81,67 @@ pub fn text_measure(text : String, family? : String, size? : Double, flags? : In
   }
 }
 
+fn text_char_prefix(chars : Array[Char], k : Int32) -> String {
+  let sb = StringBuilder()
+  for i in 0..<k {
+    sb.write_char(chars[i])
+  }
+  sb.to_string()
+}
+
+///|
+/// Ellipsizes `text` so its rendered width (measured with `text_measure` in
+/// the same `family`/`size`/`flags`) fits within `max_width` pixels.
+///
+/// Returns `text` unchanged when it already fits. Otherwise binary-searches
+/// the longest `Char` prefix (never splitting UTF-8 codepoints or CJK
+/// characters) that fits followed by `ellipsis` (default `"..."`). Returns
+/// `""` when `max_width <= 0` or even `ellipsis` itself is wider than
+/// `max_width`.
+///
+/// ```mbt nocheck
+/// let short = @kit.text_ellipsize("Download manager", 60.0, size=13.0)
+/// ```
+pub fn text_ellipsize(
+  text : String,
+  max_width : Double,
+  family? : String,
+  size? : Double,
+  flags? : Int32,
+  ellipsis? : String,
+) -> String {
+  if max_width <= 0.0 || text.is_empty() {
+    return ""
+  }
+  let fam = family.unwrap_or("")
+  let sz = size.unwrap_or(11.0)
+  let fl = flags.unwrap_or(0)
+  let dots = ellipsis.unwrap_or("...")
+  let measure = fn(s : String) -> Double {
+    text_measure(s, family=fam, size=sz, flags=fl)
+  }
+  if measure(text) <= max_width {
+    return text
+  }
+  if measure(dots) > max_width {
+    return ""
+  }
+  let chars = text.to_array()
+  let n = chars.length()
+  let mut lo = 0
+  let mut hi = n + 1
+  while lo + 1 < hi {
+    let mid = (lo + hi) / 2
+    let cand = text_char_prefix(chars, mid) + dots
+    if measure(cand) <= max_width {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  text_char_prefix(chars, lo) + dots
+}
+
 ///|
 /// C: `float BK_text_width(const char * s, int len)`
 ///

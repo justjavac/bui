@@ -6,12 +6,12 @@ This document provides reproducible verification commands and test baselines: §
 
 | Check | Command | Current Result |
 |---|---|---|
-| Unit/integration tests | `moon test --target native` | **419/419 passed** (measured on 2026-12-25 after the upstream visual/transition alignment round, `Total tests: 419, passed: 419, failed: 0.`: previous 415 baseline + 4 new `@ui` regression tests (2 CSS `inset` box-shadow tests: z-order/offset/padding-box clipping and cache-hit per-element blit position; 2 CSS transition tests: non-transitioned properties at `t=0`/delay and multi-property/comma-separated independent durations); `@ui` main package 113, all other package counts unchanged — see §18) |
-| C symbol coverage (`@bui`) | `python scripts/check_coverage.py` | 448/448 (all 448 unique C functions in `api_spec.json` are bound; the 4 `BK_android_*` functions under `#ifdef __ANDROID__` are not counted) |
-| Concept coverage (`@kit`) | `python scripts/check_kit_coverage.py --check` | wrapped=435, excluded=13, missing=0 (comment-stripped + word-boundary matching plus verified hand-written aliases), and `docs/kit-coverage.md` is drift-free |
+| Unit/integration tests | `moon test --target native` | **464/464 passed** (measured 2026-12-27 on full default target set after adding `GPU_backend_sink.h` bindings and `GpuSinkOps` custom render-sink tests, `Total tests: 464, passed: 464, failed: 0.`) |
+| C symbol coverage (`@bui`) | `python scripts/check_coverage.py` | 451/451 (all 451 unique cross-platform C functions in `api_spec.json` are bound; the 4 `BK_android_*` functions under `#ifdef __ANDROID__` are not counted) |
+| Concept coverage (`@kit`) | `python scripts/check_kit_coverage.py --check` | wrapped=435, excluded=16, missing=0 (comment-stripped + word-boundary matching plus verified hand-written aliases), and `docs/kit-coverage.md` is drift-free |
 | Zero Rust / zero upstream patches | `python scripts/check_no_rust.py`, `python scripts/sync_upstream.py --check` | OK (zero `.rs`/`Cargo`; `third_party/bui` snapshot matches) |
 | C oracle pixel/output comparison | `python scripts/check_oracle.py` (first full CMake build) | 6/6 oracles byte-identical (`kit_gallery` includes dark and light versions, 7 image files total; measured 2026-12-22) |
-| AddressSanitizer | `python scripts/run_asan.py --no-build --with-examples` | Latest full run passed **379/379 tests + 8 examples** (6 `kit_*` + 2 `rabbit_*`) with zero sanitizer reports (measured 2026-12-23 on the final pure MoonBit download engine code, 389.7s total with pure default arguments, automatically restored all 47 `moon.pkg` files; see §12.4; the 376-test version in §11.4 took 881.3s at the time) |
+| AddressSanitizer | `python scripts/run_asan.py --no-build --with-examples -- -j 2` | Latest full run passed **464/464 tests + 8 examples** with zero sanitizer reports (measured 2026-12-27 after adding `GPU_backend_sink.h` bindings and custom `GpuSink` callbacks; run time 599.1s at `-j 2`, automatically restored all 48 `moon.pkg` files byte-identically and verified zero `fsanitize` residue; historical earlier runs in §11.4/§12.4) |
 | Demo golden | `python scripts/golden.py compare --strict` | **58/58 entries P0** (58 entries and 719 PNGs in `goldens/manifest.json` after the reviewed inset/transition/story baseline refresh of 2026-12-25; strict P0 re-verified across fresh processes — see §18 and [upstream-demo-alignment.md](upstream-demo-alignment.md)) |
 | golden self-test | `python scripts/golden.py self-test` | OK (P0/P1/P2 verdicts, PNG encoding/decoding, and consistency checks across manifest sha256/PNG IHDR/on-disk PNG set/`demos-parity.md` §2 table; see §11.3) |
 
@@ -22,20 +22,20 @@ moon test --target native                 # All tests (including the mbt check d
 moon test src/kit --target native         # @kit only
 ```
 
-- Root package (`src/*_test.mbt`): bindings and ownership (`node_test`, `core_test`, `ownership_test`), event marshaling, etc.
+- Root package (`src/*_test.mbt` plus whitebox `gpu_sink_wbtest.mbt`): bindings and ownership (`node_test`, `core_test`, `ownership_test`), event marshaling, custom `BuiGpuSink` render-sink bindings/callbacks/lifecycle (`gpu_sink_wbtest`), etc.
 - `@kit` (`src/kit/*_test.mbt`): `version`, `theme`, `node`, `context`, `host`, `event` (decoding of 26 `BK_EV_*` types), `window`, `raster`, `text`, `custom` (12 `BK_CUSTOM_*` types + input round-trips), `canvas`, `menu`, `tree`, `textarea`, `specialised`, `image` (embedded PNG / animated GIF), `video`, `sound`, `screen`, `shell`, `a11y`, `gpu`, `anim` (63 functions in `BUI_anim.h`, virtual clock/timeline/animation exit)
 - Short-lived processes (tests/examples/headless rendering) call `@kit.text_sync()` (or `@bui.text_sync()`) before exiting to wait for the font index thread to finish, avoiding the known CRT exit crash.
 
 ## 3. Coverage and Zero Rust
 
 ```bash
-python scripts/check_coverage.py          # Symbol-by-symbol check of @bui against the 448 functions in scripts/api_spec.json
+python scripts/check_coverage.py          # Symbol-by-symbol check of @bui against the 451 functions in scripts/api_spec.json
 python scripts/check_kit_coverage.py --check   # @kit module call mapping + doc drift check; --write regenerates docs/kit-coverage.md (no args checks only coverage/test existence)
 python scripts/check_no_rust.py           # No .rs / Cargo.* / Rust dependencies allowed in the delivered tree
 ```
 
-- `scripts/api_spec.json` is extracted by clang AST from the four upstream public headers: 453 header declarations in total (`BUI_kit.h` 309 including 4 `BK_android_*`, `BUI_anim.h` 63, `GPU_raster.h` 76, `api/bui_c_api.h` 5); after removing the 4 `__ANDROID__` embedded functions and the cross-header duplicate declaration `BUI_gpu_set_default`, there are **448** unique C functions.
-- The 13 exclusions in `check_kit_coverage.py` are: 5 higher-level entry points in `bui_c_api.h` (2 version functions `bui_get_version` and `bui_version_string` plus 3 render-sink functions, all bound in `@bui`), 7 raw `void*` ref hooks (`@kit` uses integer tokens instead), and 1 `BK_window_handle` native handle escape hatch; see `docs/kit-coverage.md` for the item-by-item rationale. Word-boundary matching ensures `@bui.foo` does not falsely match `@bui.foo_bar`; 5 symbols that go through hand-written `@bui` helpers are explicitly registered in the script's `ALIASES`.
+- `scripts/api_spec.json` holds **451** unique cross-platform C functions: **448** extracted by clang AST from the four upstream public headers (453 header declarations in total: `BUI_kit.h` 309 including 4 `BK_android_*`, `BUI_anim.h` 63, `GPU_raster.h` 76, `api/bui_c_api.h` 5; after removing the 4 `__ANDROID__` embedded functions and the cross-header duplicate declaration `BUI_gpu_set_default`), plus **3** functions from `gpu/include/GPU_backend_sink.h` (the public header included by `api/bui_c_api.h`): `GPU_backend_sink_set`, `GPU_backend_sink_get`, `GPU_viewport_size_set`.
+- The 16 exclusions in `check_kit_coverage.py` are: 5 higher-level entry points in `bui_c_api.h` (2 version functions `bui_get_version` and `bui_version_string` plus 3 render-sink functions, all bound in `@bui`), 7 raw `void*` ref hooks (`@kit` uses integer tokens instead), 1 `BK_window_handle` native handle escape hatch, and 3 `GPU_backend_sink.h` render-sink/backend viewport functions (`GPU_backend_sink_set`, `GPU_backend_sink_get`, `GPU_viewport_size_set`, all bound in `@bui` and sharing the same global sink/viewport as `bui_set_render_sink`/`bui_get_render_sink`/`bui_set_viewport`); see `docs/kit-coverage.md` for the item-by-item rationale. Word-boundary matching ensures `@bui.foo` does not falsely match `@bui.foo_bar`; 5 symbols that go through hand-written `@bui` helpers are explicitly registered in the script's `ALIASES`.
 
 ## 4. C Oracle (K13)
 

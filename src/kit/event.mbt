@@ -137,6 +137,56 @@ pub(all) struct KeyInfo {
 }
 
 ///|
+/// `true` for Return or numpad Enter keysyms (`"Return"`, `"KP_Enter"`).
+pub fn KeyInfo::is_enter(self : KeyInfo) -> Bool {
+  self.keysym == "Return" || self.keysym == "KP_Enter"
+}
+
+///|
+/// `true` for Escape keysyms (`"Escape"` or `"Esc"`).
+pub fn KeyInfo::is_escape(self : KeyInfo) -> Bool {
+  self.keysym == "Escape" || self.keysym == "Esc"
+}
+
+///|
+/// `true` for Tab key (`"Tab"` keysym).
+pub fn KeyInfo::is_tab(self : KeyInfo) -> Bool {
+  self.keysym == "Tab"
+}
+
+///|
+/// `true` for Backspace keysyms (`"BackSpace"` or `"Backspace"`).
+pub fn KeyInfo::is_backspace(self : KeyInfo) -> Bool {
+  self.keysym == "BackSpace" || self.keysym == "Backspace"
+}
+
+///|
+/// `true` for Space keysym (`"space"` or `" "`) or typed space text (`" "`).
+pub fn KeyInfo::is_space(self : KeyInfo) -> Bool {
+  self.keysym == "space" || self.keysym == " " || self.text == " "
+}
+
+///|
+/// Lowercase ASCII letter when `keysym` is a single ASCII letter (`"a"`..`"z"`
+/// or `"A"`..`"Z"`), otherwise `None`. Case-insensitive matching unaffected
+/// by Shift or CapsLock (`"N"` and `"n"` both give `Some('n')`).
+pub fn KeyInfo::letter(self : KeyInfo) -> Char? {
+  let cs = self.keysym.to_array()
+  if cs.length() != 1 {
+    return None
+  }
+  let code = cs[0].to_int()
+  let lows = "abcdefghijklmnopqrstuvwxyz".to_array()
+  if code >= 65 && code <= 90 {
+    return Some(lows[code - 65])
+  }
+  if code >= 97 && code <= 122 {
+    return Some(cs[0])
+  }
+  None
+}
+
+///|
 /// A pinch / rotate gesture (`Gesture` event): `mods` (with `BK_FROM_TOUCH`
 /// when it came from touch), `kind` (`BK_GESTURE_MAGNIFY` 1 /
 /// `BK_GESTURE_ROTATE` 2) and the centre relative to the node.

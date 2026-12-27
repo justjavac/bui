@@ -101,7 +101,8 @@ pub fn TouchMode::to_int(self : TouchMode) -> Int {
 pub(all) struct CustomEvent {
   /// Event kind (`BK_CUSTOM_*`).
   kind : CustomEventKind
-  /// Pointer position relative to the node's top-left corner (raster pixels).
+  /// Pointer x relative to the node's top-left corner (node-local raster pixels;
+  /// add the node's origin to convert to `draw` `rect` raster coordinates).
   x : Double
   /// Pointer y relative to the node's top-left corner (raster pixels).
   y : Double
@@ -127,6 +128,50 @@ pub(all) struct CustomEvent {
   magnify : Double
   /// Rotate: degrees since the last event (> 0 counter-clockwise).
   rotate : Double
+}
+
+///|
+/// Node-local pointer position `(x, y)` (pixels relative to the custom
+/// node's top-left corner).
+pub fn CustomEvent::pos(self : CustomEvent) -> (Double, Double) {
+  (self.x, self.y)
+}
+
+///|
+/// `true` when `mask` is non-zero and all bits in `mask` are set in `mods`
+/// (`mask != 0 && (mods & mask) == mask`). Single-bit masks (`MOD_CTRL`, ...)
+/// behave like the usual bit test; multi-bit masks require all bits held.
+pub fn CustomEvent::has_mod(self : CustomEvent, mask : Int32) -> Bool {
+  mask != 0 && (self.mods & mask) == mask
+}
+
+///|
+/// `true` when `MOD_CTRL` is set on this event.
+pub fn CustomEvent::ctrl(self : CustomEvent) -> Bool {
+  self.has_mod(MOD_CTRL)
+}
+
+///|
+/// `true` when `MOD_SHIFT` is set on this event.
+pub fn CustomEvent::shift(self : CustomEvent) -> Bool {
+  self.has_mod(MOD_SHIFT)
+}
+
+///|
+/// `true` when `MOD_ALT` is set on this event.
+pub fn CustomEvent::alt(self : CustomEvent) -> Bool {
+  self.has_mod(MOD_ALT)
+}
+
+///|
+/// `true` for a `Press` event reporting `clicks >= 2` (double click).
+/// Releases with `clicks >= 2` return `false` so handlers that open a view
+/// on double-press do not fire twice per click gesture.
+pub fn CustomEvent::is_double_click(self : CustomEvent) -> Bool {
+  match self.kind {
+    Press => self.clicks >= 2
+    _ => false
+  }
 }
 
 ///|
@@ -167,8 +212,11 @@ pub struct CustomClass {
 ///   when handled (unhandled keys still reach kit shortcuts)
 /// - `frame`: called before a render when the node asked for one
 ///   (`custom_request_frame`), changed size or was never drawn
-/// - `draw`: draw the node with the raster inside `rect` (the raster's clip
-///   is already set)
+/// - `draw`: draw the node with the raster; `rect` is the node's rectangle
+///   **in raster/window pixel coordinates** (`n->x, n->y, n->w, n->h` — not
+///   node-local `(0, 0)`; call `rect.to_local()` for a local box). The raster's
+///   clip is already set to the node bounds intersected with the current
+///   damage clip. Note `CustomEvent.x`/`y` are node-local by contrast
 /// - `free`: the node is being freed
 /// - `natural`: natural size in pixels (`Size{0, 0}` = 8 x 8 widget units)
 pub fn CustomClass::new(
