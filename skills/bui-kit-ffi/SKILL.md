@@ -11,9 +11,12 @@ metadata:
 # Working with `@kit` (shallow layer) and `@bui` (1:1 C layer)
 
 - **`@kit` (`justjavac/bui/kit`)** wraps kit C objects in ergonomic structs (`Node`, `Context`, `Window`, `Raster`, `Canvas`, `CustomClass`, `Effect`, `Motion`, …) with methods (`set_str`, `geom_set_manager`, `.free()`) and decoded `Event` values. `@kit` has no C stubs of its own — it calls `@bui`.
-- **`@bui` (`justjavac/bui`)** binds all public BUI C functions (`BUI_kit.h`, `BUI_anim.h`, `GPU_raster.h`, `bui_c_api.h`): `BK_node_new` → `@bui.node_new`, `BUI_raster_create` → `@bui.raster_create`. Handle boxes carry an `owned` flag (`is_owned()`).
+- **`@bui` (`justjavac/bui`)** binds all public BUI C functions (`BUI_kit.h`, `BUI_anim.h`, `GPU_raster.h`, `bui_c_api.h`, `GPU_backend_sink.h`): `BK_node_new` → `@bui.node_new`, `BUI_raster_create` → `@bui.raster_create`. Handle boxes carry an `owned` flag (`is_owned()`).
 
 Prefer `@kit` methods over raw C calls whenever they exist, and use `.raw()` on `@kit` wrappers to reach `@bui` for one unwrapped call. Never declare new `extern "c"` stubs inside `src/kit` (that violates the repository's `@kit` thin-wrapper rule — see `bui-framework`).
+
+- **Pure custom-UI helpers in `@kit` (no node tree needed)**: `HitStack[T]` (immediate-mode hit regions tested in reverse insertion/paint order — push a modal scrim after background rows and before modal buttons to block click-through), `ScrollMetrics` (scroll offset, thumb rect and pointer-to-offset mapping for custom scrollbars), and `ShortcutMap` / `shortcut_normalize` (in-place replaceable shortcut table and combo normalizer, avoiding `ctx.bind`'s append-only and widget-focus limits for app hotkeys). Signatures in `src/kit/pkg.generated.mbti`.
+- **Custom render-backend sinks from pure MoonBit (in `@bui`)**: build `@bui.GpuSinkOps::new(...)` (7 optional callbacks; omitted ones become C `NULL` pointers), create an **owned** `GpuSink` with `@bui.gpu_sink_new(ops)`, install/detach via `@bui.gpu_backend_sink_set(Some(sink))` / `@bui.gpu_backend_sink_set(None)` and query via `@bui.gpu_backend_sink_get()`. Never free the custom C struct manually: it and its callback closures stay alive while installed globally or while the owned handle is reachable, and are reclaimed on a later sweep once neither holds (`@bui.gpu_sink_collect()` runs deferred cleanup). See `src/README.mbt.md` and `src/pkg.generated.mbti`.
 
 Required `moon.pkg` imports: `"justjavac/bui/kit" @kit` and `"justjavac/bui" @bui` when dropping down. Executable and test `moon.pkg` also need the `cc-link-flags` block (`bui-app` §2, `python <BUI>/scripts/gen_link_config.py --print-flags`).
 

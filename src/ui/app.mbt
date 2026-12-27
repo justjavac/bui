@@ -85,7 +85,6 @@ pub fn[Model : Eq, Msg] elmish(
 /// session.tick(100)
 /// session.free()
 /// ```
-
 pub struct Session {
   priv root_val : Val[Html]
   priv canvas_sid : Int

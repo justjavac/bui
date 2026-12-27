@@ -45,10 +45,16 @@ import {
 - `IslandHost::new(width?, height?, draw?)`: owns a kit `Frame` + a full-screen self-drawn `Custom` background node + a set of
   `NativeControl`s positioned with `Place`, sharing a single kit `Context` (rendering/hit-testing/focus/keyboard/wheel/undo/clipboard/IME).
   Methods: `add_control(id, ctrl, x,y,w,h) / remove_control / place / has_control / control_count /
-  set_text / text / set_value / value / focus(Some(id)|None) / focused / render / render_to /
-  render_transparent / pixels / has_popup / popup_rects / press / release / motion / key / key_release /
-  wheel / undo / redo / clipboard_get / clipboard_set / hit_kind / set_event_callback / root /
-  background_node / free`. The internal raster carries alpha (premultiplied `0xAARRGGBB`); `render_transparent` clears and renders transparently for pixel-level compositing by higher layers.
+  set_text / text / set_value / value / focus(Some(id)|None) / focused / focus_token / needs_render /
+  render / render_to / render_transparent / render_transparent_raster / pixels / has_popup / popup_rects /
+  press / release / motion / key / key_release / wheel / undo / redo / clipboard_get / clipboard_set /
+  hit_kind / set_event_callback / root / background_node / free`. The internal raster carries alpha
+  (premultiplied `0xAARRGGBB`); `render_transparent` clears and renders transparently for pixel-level
+  compositing by higher layers, while `render_transparent_raster()` returns the host's **borrowed** raster
+  (never free it; pixels are overwritten by the next render and lifetime ends with `IslandHost::free`).
+  `focus_token()` is an O(1) kit-focus node token (`0` when none; unlike `focused()` it also detects focus on
+  inner child nodes); `needs_render()` reports kit dirty regions or running animations (`needs_render || animating`)
+  so host loops never reuse stale captured overlays mid-animation.
 
 Example (headless rendering):
 

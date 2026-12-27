@@ -167,17 +167,19 @@ Exit pattern:
 Blinking indicator:
 
 ```mbt
-let blink = @style.Animation::new(
-  @style.Keyframes::new("blink", [
-    (0.0, @style.Style::new().opacity(1.0)),
-    (0.5, @style.Style::new().opacity(0.0)),
-    (1.0, @style.Style::new().opacity(1.0)),
-  ]),
-  1000,
-  easing=@style.Easing::Steps(2),
-  iterations=-1.0,
-  fill_mode=@style.FillMode::None,
-)
+fn blink_animation() -> @style.Animation {
+  @style.Animation::new(
+    @style.Keyframes::new("blink", [
+      (0.0, @style.Style::new().opacity(1.0)),
+      (0.5, @style.Style::new().opacity(0.0)),
+      (1.0, @style.Style::new().opacity(1.0)),
+    ]),
+    1000,
+    easing=@style.Easing::Steps(2),
+    iterations=-1.0,
+    fill_mode=@style.FillMode::None,
+  )
+}
 ```
 
 Keep infinite blinking indicators (especially text carets) out of exact golden baselines — gate them off in screenshot mode or verify goldens only at stable frames.

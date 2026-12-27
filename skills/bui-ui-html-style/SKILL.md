@@ -21,10 +21,17 @@ All 116 element constructors live in `src/ui/html/elements_gen.mbt` (`div`, `spa
 Container constructors take named options first and `child` last (positional or named `child=`):
 
 ```mbt
-@html.div(id="card", class="card", style=card_style(), [
-  @html.h1("Settings"),
-  @html.button(on_click=emit(Save), "Save"),
-])
+enum Msg {
+  Save
+}
+
+fn settings_card(emit : @cmd.Emit[Msg]) -> @html.Html {
+  @html.div(id="card", class="card",
+    style=@style.Style::new().radius(12.0).padding(@style.Edge::all(16.0)), [
+      @html.h1("Settings"),
+      @html.button(on_click=emit(Save), "Save"),
+    ])
+}
 ```
 
 `child` (`IsChildren`) accepts `Html`, `String` (auto-wrapped as text), `Array[Html]`, or `()`; use `@html.nothing` for explicit empty. **`Array[String]` does not implement `IsChildren`** — write `["a", "b"].map(@html.text)` or pass one string `"a"` directly. Void elements such as `@html.input(...)` take **no** `child` argument.
@@ -42,7 +49,7 @@ Container constructors take named options first and `child` last (positional or 
 
 Why two shapes? `div`/`button` only name `on_click` (a fixed `Cmd`), `on_mousedown`/`on_mouseup`/`on_scroll`/`on_keydown`/`on_keyup` (`Emit` payloads). Hover enter/leave, focus/blur and custom events are attached via `attrs`. Inside `Attrs` closures return a `Cmd`, and `emit(Msg)` itself returns a `Cmd`, so `fn(_ev) { emit(Hover(id)) }` works directly.
 
-`Attrs::build()` chain highlights: `id`, `class` (replaces classes), `with_class` (appends), `with_style`, `title`, `hidden`, `disabled(true)`, `tabindex(0)`, `attribute(k, v)`, `data_set("testid", "name")`, `stop_propagation()`. Pass via `attrs=extra`; the constructor merges its named parameters with `attrs`. On text `<input>`/`<textarea>` elements, add `.stop_plain_keydown()` to `attrs` when your root view has single-letter hotkeys: it stops plain character `keydown` from bubbling to root while keeping Enter/Escape/Tab/Ctrl chords and native `input` events working (pair with `@ui.is_plain_shortcut` in the root handler).
+`Attrs::build()` chain highlights: `id`, `class` (replaces classes), `with_class` (appends), `with_style`, `title`, `hidden`, `disabled(true)`, `tabindex(0)`, `attribute(k, v)`, `data_set("testid", "name")`, `stop_propagation()`. Pass via `attrs=extra`; the constructor merges its named parameters with `attrs`. On text `<input>`/`<textarea>` elements, add `.stop_plain_keydown()` to `attrs` when your root view has single-letter hotkeys: it stops plain character `keydown` from bubbling to root while keeping Enter/Escape/Tab/Ctrl chords and native `input` events working (pair with `@ui.is_plain_shortcut` in the root handler). Use `.prevent_key_default(["Escape", "ArrowDown", ...])` in the `attrs` chain when a custom shortcut must win over native text-edit defaults (layered Escape, list navigation inside a focused input) while still receiving DOM `keydown` and `@sub.on_key_down`.
 
 ## 2. Native form controls in `@ui` (already hosted as native islands)
 

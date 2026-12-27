@@ -90,6 +90,12 @@ jobs:
       - name: Generated HTML/Attrs drift check
         run: python scripts/gen_html.py --check
 
+      - name: Generated bindings drift check
+        run: python scripts/gen_bindings.py --check
+
+      - name: Structs spec drift check
+        run: python scripts/extract_structs.py --check
+
       - name: rabbita parity and doc drift check
         run: python scripts/check_rabbita_parity.py --check
 

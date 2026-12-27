@@ -43,6 +43,8 @@ Never invert dependencies (e.g. never make `@kit` or `@bui` depend on `@ui`). Ke
 
 Generated `.mbt` docstrings come from the generator scripts — do not hand-edit doc comments in `*_gen.mbt` files.
 
+Binding spec scope: `gen_bindings.py` `HEADERS` covers the 4 core public headers plus `GPU_backend_sink.h` (`api_spec.json` currently holds 451 cross-platform functions); `extract_structs.py` scans only the 3 value-struct headers (`BUI_kit.h`, `BUI_anim.h`, `GPU_raster.h`) into `structs_spec.json`, while opaque structs/handles belong in `gen_bindings.py` `HANDLES` (e.g. `BuiGpuSink`).
+
 ## 3. Documentation, comments and `README.mbt.md` conventions
 
 - **English everywhere**: all Markdown documents, `README.mbt.md` files, `///` doc comments, inline code comments (`//`, `#`, `/* */`), commit messages, tags and release notes must be written in English. String literals in code are **not** comments — never translate user-facing UI strings or test fixture strings unless deliberately changing behavior and tests.

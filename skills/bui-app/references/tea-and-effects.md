@@ -123,6 +123,7 @@ async fn main {
 - `host.pump() -> Unit` — process pending window events and repaint.
 - `host.is_open() -> Bool` — `false` once the user closes the window.
 - `host.wake_delay() -> Int32?` — milliseconds until the next timer/animation wakeup (`None` when idle).
+- `host.frames() -> Int32` — number of frames presented to the window so far; idle pumps and unchanged no-op moves do not advance it.
 - `host.request_repaint() -> Unit`, `host.close() -> Unit`, `host.free() -> Unit` — call `free()` once at shutdown.
 
 ## `Sub` (`justjavac/bui/ui/sub`, `@sub`)
@@ -140,10 +141,15 @@ Subscriptions are returned from `elmish(subscriptions=...)` or `create_state` as
 | `@sub.on_scroll` | `Emit[@common.Scroll]` | `s.offset_pos()` (`Pos`). |
 | `@sub.on_visibility_change` | `@cmd.Emit[Bool]` | Payload is `Bool` where **`true` means hidden** (Rabbita convention). |
 
-Example (`subscriptions` callback — wrap payloads with typed `Emit`):
+Example (self-contained `subscriptions` callback — wrap payloads with typed `Emit`; rename `SubMsg` to your model's message enum to combine with the earlier `elmish` `Msg`):
 
 ```mbt
-fn subscriptions(running : Bool, emit : @cmd.Emit[Msg]) -> @sub.Sub {
+enum SubMsg {
+  Tick
+  Key(String)
+}
+
+fn subscriptions(running : Bool, emit : @cmd.Emit[SubMsg]) -> @sub.Sub {
   if running {
     @sub.batch([
       @sub.every(1000, emit(Tick)),
