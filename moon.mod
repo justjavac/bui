@@ -1,6 +1,6 @@
 name = "justjavac/bui"
 
-version = "0.1.3"
+version = "0.1.4"
 
 license = "GPL-3.0-or-later"
 
