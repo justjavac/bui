@@ -24,7 +24,10 @@ test "a11y node and request builders" {
   let req = @kit.A11yRequest::new(7UL, @bui.BK_A11Y_SET_VALUE, text="hello")
   inspect(req.id, content="7")
   inspect(req.action, content="2")
-  inspect(req.text, content="hello")
+  match req.text {
+    Some(t) => inspect(t, content="hello")
+    None => inspect("none", content="some")
+  }
   inspect(req.num, content="0")
 }
 
@@ -66,4 +69,65 @@ test "a11y action events with no request decode to RefNone" {
   }
   let _ = n.free()
   @bui.text_sync()
+}
+
+///|
+test "a11y SET_VALUE numeric num and explicit empty text when supported" {
+  if @kit.a11y_supported() {
+    let root = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
+    let _ = root.set_num("padding", 0.0)
+    let slider = @kit.Node::new(@kit.NodeKind::Slider).unwrap()
+    let _ = slider.set_num("min", 0.0)
+    let _ = slider.set_num("max", 100.0)
+    let _ = slider.set_num("value", 10.0)
+    slider.geom_set_manager(@kit.GeomManager::Pack)
+    slider.geom_set("fill", 1.0)
+    let txt = @kit.Node::new(@kit.NodeKind::Text).unwrap()
+    let _ = txt.set_str("value", "initial")
+    txt.geom_set_manager(@kit.GeomManager::Pack)
+    txt.geom_set("fill", 1.0)
+    let _ = root.add(slider)
+    let _ = root.add(txt)
+    let ctx = @kit.Context::new(root)
+    let raster = @kit.Raster::new(240, 120).unwrap()
+    let _ = ctx.render(raster, 240, 120, full=true)
+    let mut slider_id = 0UL
+    let mut text_id = 0UL
+    match @kit.a11y_tree(ctx, "Kit A11y Test") {
+      Some((nodes, _focus)) => {
+        for i = 0; i < nodes.length(); i = i + 1 {
+          if nodes[i].role == @bui.BK_ROLE_SLIDER {
+            slider_id = nodes[i].id
+          }
+          if nodes[i].role == @bui.BK_ROLE_TEXT_INPUT {
+            text_id = nodes[i].id
+          }
+        }
+      }
+      None => ()
+    }
+    assert_true(slider_id != 0UL)
+    assert_true(text_id != 0UL)
+
+    let num_req = @kit.A11yRequest::new(slider_id, @bui.BK_A11Y_SET_VALUE, num=70.0)
+    assert_true(num_req.text is None)
+    assert_true(@kit.a11y_action(ctx, num_req))
+    assert_eq(slider.get_num("value"), 70.0)
+
+    let clear_req = @kit.A11yRequest::new(text_id, @bui.BK_A11Y_SET_VALUE, text="")
+    match clear_req.text {
+      Some(s) => assert_eq(s, "")
+      None => assert_true(false)
+    }
+    assert_true(@kit.a11y_action(ctx, clear_req))
+    match txt.get_str("value") {
+      Some(s) => assert_eq(s, "")
+      None => assert_true(false)
+    }
+
+    assert_true(ctx.free())
+    assert_true(raster.free())
+    assert_true(root.free())
+    @bui.text_sync()
+  }
 }

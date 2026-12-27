@@ -58,3 +58,34 @@ test "sound state round-trip and missing file contract" {
     None => inspect("none", content="none")
   }
 }
+
+///|
+test "video texture (tex, max_w, max_h) labels and pre-frame passthrough" {
+  match @kit.Video::new("no_such_texture_media_kit_test.mp4") {
+    Some(v) => {
+      v.set_muted(true)
+      v.pause()
+      assert_eq(v.texture(0, 64, 64), 0)
+      assert_eq(v.texture(0, 64, 64), 0)
+      assert_eq(v.texture(321, 64, 64), 321)
+      assert_true(v.free())
+      assert_true(!v.free())
+    }
+    None => assert_true(false)
+  }
+}
+
+///|
+test "video free removes listener without prior set_listener None" {
+  match @kit.Video::new("no_such_listener_media_kit_test.mp4") {
+    Some(v) => {
+      v.set_muted(true)
+      let seen : Array[Int] = []
+      v.set_listener(Some(fn(st : @kit.VideoState) -> Unit { seen.push(st.to_int()) }))
+      assert_true(v.free())
+      assert_true(!v.free())
+      assert_eq(seen.length(), 0)
+    }
+    None => assert_true(false)
+  }
+}

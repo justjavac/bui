@@ -75,30 +75,88 @@ fn min_timeout(a : Int32?, b : Int32?) -> Int32? {
 ///|
 /// `moonbitlang/core/async` `ExternalEventLoop` adapter for a `@ui.WindowHost`.
 ///
-/// You normally do not construct or drive this type directly — call
-/// [`run_window`] as the first step of your window startup path instead.
-/// Use `WindowEventLoop` directly only when integrating a custom coroutine
-/// scheduler lifecycle.
+/// Bridges `@ui.WindowHost` into `moonbitlang/core/async`'s official external
+/// event loop mode so native BUI windows and `core/async` coroutine IO share
+/// the main thread. `WindowEventLoop` implements
+/// `@external_loop.ExternalEventLoop` (from
+/// `moonbitlang/core/async/external_loop_integration`):
+///
+/// - `poll` dispatches this adapter's `WindowEventLoop::poll` behavior (see
+///   [`WindowEventLoop::poll`]). The loop callback in `core/async` polls this
+///   adapter instead of running its default native message loop.
+/// - `get_wakeup_callback_for_foreign_thread` returns the non-capturing closure
+///   `() => @kit.wake()`. `@kit.wake()` performs only an atomic coalescing flag
+///   store and `PostMessageW` to the native window, with zero MoonBit heap,
+///   GC, or reference-count work, which makes it safe to call from
+///   `core/async`'s foreign IO-waiter C thread.
+/// - `terminate` calls [`WindowEventLoop::terminate`] (idempotently releases
+///   the attached `WindowHost`).
+///
+/// Threading and ownership model:
+/// - `core/async` runs all MoonBit coroutines, BUI `Session` updates, and native
+///   window callbacks on the **main thread**; it spawns only a C IO-waiter
+///   thread to wait on OS IO readiness and wake the main thread through
+///   `@kit.wake()`. Never spawn raw OS threads that touch MoonBit values or
+///   block the main thread with OS `Sleep` inside coroutines.
+/// - The adapter stores an optional `@ui.WindowHost` handle. `WindowEventLoop::new`
+///   leaves it `None`; `WindowEventLoop::attach_host` sets it;
+///   `WindowEventLoop::terminate` calls `host.free()` once (idempotent on
+///   `WindowHost`) and resets it to `None`.
+///
+/// You normally do not construct or drive this type directly: call [`run_window`]
+/// as the first step of your window startup path instead. Use `WindowEventLoop`
+/// directly only when integrating a custom coroutine scheduler lifecycle.
 struct WindowEventLoop {
   mut host : @ui.WindowHost?
 }
 
 ///|
-/// Creates an unattached loop adapter. Until `attach_host` is called, `poll`
-/// returns immediately without blocking and `terminate` is a no-op.
+/// Creates an unattached loop adapter (`host` starts as `None`).
 ///
+/// Until `attach_host` is called - and again after `terminate` - `poll` returns
+/// immediately without pumping messages or blocking (regardless of `timeout`)
+/// and `terminate` is a no-op.
+///
+/// When installing the adapter manually with `@async.set_external_event_loop`,
+/// you must do so before any `async` suspension in the process (or inside
+/// `fn init` before the loop starts). `set_external_event_loop` aborts if the
+/// default event loop has already started or if another external loop was
+/// already registered. Do not combine manual `set_external_event_loop` with
+/// `run_window` in the same process, because `run_window` installs its own
+/// `WindowEventLoop` and would hit that duplicate-registration abort. For
+/// normal applications prefer `run_window` over manual setup.
+///
+/// Example:
 /// ```mbt nocheck
-/// let extloop = @async_window.WindowEventLoop::new()
+/// let extloop = WindowEventLoop::new()
 /// @async.set_external_event_loop(extloop)
 /// let _ = @kit.wake_init(None)
+/// extloop.poll(timeout=0)
+/// extloop.terminate()
+/// extloop.terminate()
 /// ```
 pub fn WindowEventLoop::new() -> WindowEventLoop {
   { host: None }
 }
 
 ///|
-/// Attaches `host` so `poll` pumps window messages and bounds waiting by
-/// `host.wake_delay()`, and `terminate` releases `host`.
+/// Attaches `host` to this loop adapter (stores `Some(host)`).
+///
+/// Once attached:
+/// - `poll` pumps pending window messages through `host.pump()` and bounds
+///   native waiting by `host.wake_delay()` as well as the caller's `timeout`.
+/// - `terminate` (and the `ExternalEventLoop` `terminate` hook) calls
+///   `host.free()` and clears the stored reference to `None`.
+///
+/// Ownership and lifetime notes:
+/// - `host` is a normal `WindowHost` created by `App::mount_window`. After
+///   attaching, treat this loop as responsible for the final `host.free()`;
+///   `WindowHost::free` itself is idempotent, so calling `host.free()` explicitly
+///   as well never double-frees native resources.
+/// - Re-calling `attach_host` simply overwrites the stored reference without
+///   freeing a previously attached host. If you swap hosts manually, terminate
+///   or free the old host yourself first. `run_window` calls `attach_host` at
+///   most once per adapter.
 pub fn WindowEventLoop::attach_host(
   self : WindowEventLoop,
   host : @ui.WindowHost,
@@ -107,9 +165,43 @@ pub fn WindowEventLoop::attach_host(
 }
 
 ///|
-/// Implements `ExternalEventLoop::poll`: pumps pending window messages, then
-/// (only when the bounded timeout is `None` or `> 0`) waits for native window or
-/// foreign-thread wakeup events, then pumps again. `Some(0)` never blocks.
+/// Implements `ExternalEventLoop::poll`: dispatches pending window messages and
+/// waits (when allowed) for native window or foreign-thread wakeup events.
+///
+/// Signature: `pub fn WindowEventLoop::poll(self : WindowEventLoop, timeout? : Int32) -> Unit`.
+/// `timeout` is an optional timeout in **milliseconds**; omitting it passes
+/// `None` (unbounded by the caller, still bounded by `host.wake_delay()`).
+///
+/// Exact behavior (shared by this method and the `ExternalEventLoop` trait impl):
+///
+/// 1. If no host is attached (`host` is `None`, before `attach_host` or after
+///    `terminate`), returns immediately without pumping or waiting - even when
+///    `timeout` is `None` or large.
+/// 2. With an attached `host`, calls `host.pump()` once non-blockingly
+///    (`@kit.pump()`), which invokes BUI window callbacks on the main thread.
+/// 3. Computes the effective timeout `eff = min_timeout(timeout, host.wake_delay())`,
+///    i.e. the minimum of the `core/async` timer timeout and the window's next
+///    scheduled deadline (`wake_delay()` returns `None` when idle, otherwise
+///    `Some(ms)` with `ms >= 1` for CSS animations, `on_animation_frame`,
+///    `Cmd::delay`, or `every` timers).
+/// 4. Decides whether to block: `None` waits indefinitely, `Some(ms)` waits only
+///    when `ms > 0`. For `Some(0)` (e.g. a coroutine timer due immediately)
+///    `poll` never blocks: it skips both the native wait and the second pump
+///    and returns right after step 2's `host.pump()`.
+/// 5. When it waits, it waits for native window / thread message events and then
+///    calls `host.pump()` a second time after waking, so messages posted during
+///    the wait (including `@kit.wake()` from the IO-waiter thread) are dispatched
+///    before `core/async` resumes coroutines.
+///
+/// Platform wait details:
+/// - Windows: calls `MsgWaitForMultipleObjectsEx` with zero handles,
+///   `QS_ALLINPUT` wake mask (`0x1CFF`) and `MWMO_INPUTAVAILABLE` (`0x4`) so
+///   already-peeked input still wakes it (preventing lost wakeups between pump
+///   and wait). `None` maps to `INFINITE_MS` (`-1`). `@kit.wake()` posts a
+///   coalesced `WM_BK_WAKE` window message which wakes this wait.
+/// - Non-Windows: sleeps via `usleep` in slices capped at 40 ms (`None` uses a
+///   40 ms slice, `Some(m)` clamps `m` to `0..40` ms), then pumps the host again.
+///
 pub fn WindowEventLoop::poll(
   self : WindowEventLoop,
   timeout? : Int32,
@@ -137,9 +229,28 @@ fn WindowEventLoop::poll_loop(self : WindowEventLoop, timeout : Int32?) -> Unit 
 }
 
 ///|
-/// Implements `ExternalEventLoop::terminate`: releases the attached
-/// `WindowHost` (idempotent). Called by `core/async` after `async fn main`
-/// returns, per the external event loop lifecycle contract.
+/// Implements `ExternalEventLoop::terminate` for this adapter: releases the
+/// attached `WindowHost` and detaches it from the loop.
+///
+/// Behavior:
+/// - If a host is attached (`self.host` is `Some(host)`), calls `host.free()`
+///   and then sets the stored slot to `None`. `WindowHost::free` releases the
+///   native window, kit context, frame node, and session (running `Session`
+///   free hooks, which unload `elmish` subscriptions and dispose native input
+///   islands) and synchronizes font index threads; it is guarded by its own
+///   freed flag and is itself idempotent.
+/// - If no host is attached (never attached, or already terminated), does
+///   nothing and leaves `self.host` as `None`.
+/// - Safe to call multiple times. After `terminate`, `poll` returns immediately
+///   without pumping or blocking.
+///
+/// Who calls it: when `WindowEventLoop` is installed as `core/async`'s external
+/// event loop, `core/async` invokes `ExternalEventLoop::terminate` from a
+/// `defer` when `with_event_loop` exits the external loop (after `async fn main`
+/// and all remaining coroutines on that loop have finished, or when the loop
+/// unwinds). `run_window` itself does not call `terminate`: it returns after
+/// `on_close` and task-group teardown and leaves final `host.free()` to loop
+/// exit. Do not use a host's session after `terminate` has freed that host.
 pub fn WindowEventLoop::terminate(self : WindowEventLoop) -> Unit {
   self.terminate_host()
 }
@@ -176,41 +287,183 @@ impl @external_loop.ExternalEventLoop for WindowEventLoop with fn terminate(
 }
 
 ///|
-/// Runs `app` in a native BUI window driven by `core/async` coroutines.
+/// Runs `app` in a native BUI window driven by `moonbitlang/core/async`
+/// coroutines (official `ExternalEventLoop` mode).
+///
+/// Full signature: `pub async fn run_window(app : @ui.App, title? : String, width? : Int, height? : Int, theme? : @style.Theme, on_start? : (@async.TaskGroup) -> Unit, on_close? : () -> Unit) -> Unit`.
+///
+/// Parameters and defaults:
+/// - `app` (required positional): the `@ui.App` to mount (typically built with
+///   `@ui.elmish`, `@ui.App::new` or `@ui.new`). Mounting uses
+///   `app.mount_window(title?=title, width?=width, height?=height, theme?=theme)`;
+///   `mount_window`'s extra `gpu`/`resizable`/`scale` flags are not exposed here.
+/// - `title?`: native window title; default `"rabbita_bui"`.
+/// - `width?`, `height?`: initial window size in pixels (`Int`); defaults `640`
+///   and `480`.
+/// - `theme?`: initial `@style.Theme`; default `@style.Theme::dark()`.
+/// - `on_start?`: optional synchronous hook `(@async.TaskGroup) -> Unit` called
+///   once on the main thread inside the task-group body before the window-open
+///   polling loop starts. Use `group.spawn(...)` or `group.spawn_bg(...)` here
+///   to start network/file/worker coroutines (`spawn`/`spawn_bg` themselves are
+///   synchronous functions that register coroutines and return immediately).
+/// - `on_close?`: optional synchronous hook `() -> Unit` called on the main
+///   thread inside the task group right after the window reports closed
+///   (`!host.is_open()`), **before** remaining child coroutines are cancelled
+///   or joined. Use it to signal your engine to stop/cancel tasks and flush
+///   lightweight state; do not block in it.
+///
+/// Calling convention (`pub async fn` without `await`):
+/// In MoonBit's `core/async` model `async fn` calls are ordinary call
+/// expressions without an `await` keyword. Inside `async fn main` (or another
+/// `async` function) call `run_window(...)` as a plain statement/expression.
+/// It returns `Unit` after the window closes and its task group finishes. It
+/// does **not** block coroutine scheduling while the window is open: the 50 ms
+/// liveness checks use `@async.sleep(50)`, which suspends cooperatively while
+/// `WindowEventLoop::poll` pumps native window messages on the main thread.
+///
+/// CRITICAL - call before any `async` suspension, at most once per process:
+/// - `run_window` installs the external event loop via
+///   `@async.set_external_event_loop`. `core/async` runs `async fn main`
+///   synchronously up to its first suspension before marking the loop started
+///   and choosing between the default loop and an external loop. Therefore
+///   `run_window` must run **before any `async` suspension in the process**:
+///   either the first statement of `async fn main`, or immediately after
+///   purely synchronous CLI branches (argument parsing, synchronous setup,
+///   `--screenshot`/`App::run_cli` or self-test branches) that `return` without
+///   ever running async code. Once any async work suspends on the default loop,
+///   `set_external_event_loop` aborts with "`set_external_event_loop` called
+///   after event loop already started".
+/// - Never call `run_window` (or `set_external_event_loop`) a second time in
+///   the same process: it aborts with "An external event loop is already set"
+///   (before loop start) or "called after event loop already started" (after
+///   loop start). Also never combine `run_window` with manual
+///   `@async.set_external_event_loop` calls.
+/// - Building `App` values and parsing CLI arguments before `run_window` is
+///   purely synchronous and safe: `elmish`'s `mount` thunk (which creates state
+///   cells and loads subscriptions) only runs later inside `mount_window`,
+///   after the external loop is installed.
 ///
 /// Lifecycle and ordering guarantees:
-/// 1. Synchronously (before any coroutine suspension inside this function) it
-///    installs `WindowEventLoop` via `@async.set_external_event_loop` and calls
-///    `@kit.wake_init(None)`.
-/// 2. Mounts `app` with `app.mount_window` (returns immediately if window
-///    creation fails, freeing nothing twice since `terminate` sees no host).
-/// 3. Enters `@async.with_task_group`: calls `on_start(group)` synchronously so
-///    you can spawn network/download coroutines with `group.spawn` or
-///    `group.spawn_bg`, then sleeps 50ms per tick until `host.is_open()` is
-///    false (the window was closed by the user or code).
-/// 4. Runs `on_close()` (e.g. your engine shutdown hook) inside the task group
-///    after the window closes, then lets `with_task_group` cancel and join any
-///    remaining child coroutines.
-/// 5. When `async fn main` returns, `core/async` invokes `terminate` on the
-///    external loop, which calls `host.free()` (`WindowHost::free` is idempotent
-///    and releases window, context, session and font threads).
+/// 1. Synchronously (before any coroutine suspension in `run_window`): creates
+///    a `WindowEventLoop`, calls `@async.set_external_event_loop(extloop)` and
+///    `@kit.wake_init(None)` (enables kit cross-thread wake posting with no
+///    MoonBit callback; `@kit.wake()` from the C IO-waiter thread posts a
+///    coalesced `WM_BK_WAKE` message without touching MoonBit heap/refcounts),
+///    then calls `app.mount_window(...)`. `mount_window` drains initial
+///    commands, paints the first frame, creates and shows the native window,
+///    and arms its timer from `wake_delay()`.
+/// 2. If `mount_window` returns `None` (native window creation failed):
+///    `run_window` returns immediately (`return`). `mount_window` already freed
+///    its partial context/frame/session; the adapter's host is still `None`
+///    (never attached), so a later `terminate` is a no-op and nothing is freed
+///    twice. Neither `on_start` nor `on_close` runs on this path. The external
+///    loop remains installed for the remainder of the process.
+/// 3. Otherwise `extloop.attach_host(host)` attaches the host and
+///    `@async.with_task_group` starts its body coroutine on the main thread.
+///    Inside that body: `on_start(group)` runs, then `while host.is_open()`
+///    sleeps 50 ms per tick via `@async.sleep(50)` until the user or code closes
+///    the window. Native window messages run via `WindowEventLoop::poll` on the
+///    main thread between coroutine steps; window timers advance the virtual
+///    clock from monotonic elapsed time (capped at 1000 ms per wake).
+/// 4. When `host.is_open()` becomes `false`: `on_close()` runs synchronously
+///    inside the group while child coroutines are still alive. Then the group
+///    body returns and `with_task_group` tears down the group (see task rules
+///    below), running group `add_defer` hooks before returning.
+/// 5. After `with_task_group` completes, `run_window` returns. Optional
+///    synchronous cleanup statements placed after `run_window(...)` in
+///    `async fn main` run on the main thread. Later, when `async fn main` and
+///    all other remaining coroutines on the external loop finish, `core/async`
+///    calls `terminate` on the external loop (`defer` in `with_event_loop`),
+///    which calls `WindowEventLoop::terminate` -> `host.free()`.
+///    `WindowHost::free` is idempotent and releases window, context, session,
+///    subscriptions and font threads.
 ///
-/// IMPORTANT: Call this **before any `async` suspension** in your process
-/// (e.g. the first statement of `async fn main`, or immediately after a purely
-/// synchronous CLI branch that returns without running async code). Once any
-/// default event loop has started, `set_external_event_loop` is too late.
+/// Task-group cancellation and error rules (important for clean shutdown):
+/// `with_task_group` tracks `waiting`, the count of children spawned with
+/// `no_wait=false` (default), plus its own body coroutine. When `waiting`
+/// reaches 0 while the group is still `Running`, the group marks itself `Done`
+/// and cancels all remaining child coroutines (including `no_wait=true` ones),
+/// then `with_task_group` waits for every child to terminate and run `defer`
+/// cleanup (and `protect_from_cancel` blocks) before returning.
 ///
+/// Consequences:
+/// - For long-lived workers tied to window lifetime, pass `no_wait=true` so
+///   they do not hold `waiting` above 0 when the body loop exits. For example
+///   `group.spawn_bg(work, no_wait=true, allow_failure=true)` (or `group.spawn`
+///   with the same flags, as used by `download_tool`).
+/// - With the default `no_wait=false`, a worker that is still running when the
+///   window closes and does not stop in response to `on_close` will keep
+///   `waiting > 0`, preventing normal group completion so `run_window` stays
+///   suspended waiting for it.
+/// - `allow_failure` defaults to `false`: an uncaught non-cancellation error in
+///   any spawned child cancels the whole group (including the window-open
+///   polling body) and re-raises out of `with_task_group` (after child cleanup).
+///   Pass `allow_failure=true` or catch errors inside the worker if a failed
+///   download/request must not tear down the window. Group cancellation itself
+///   is not treated as failure. `Task` handles from `group.spawn` also allow
+///   `.cancel()` and `.wait()`.
+///
+/// Interaction with `@cmd` blocking bridges:
+/// - Never call `@cmd.run_async`, or run `@cmd.effect` / `@cmd.perform` /
+///   `@cmd.attempt` commands, from inside coroutines of this external loop,
+///   `on_start`/`on_close`, or `WindowHost` event callbacks running on it. Those
+///   bridges call `run_async_main`, which aborts when an event loop is already
+///   active (`with_event_loop` guard) or consumes the loop.
+/// - For TEA `update` functions to kick off coroutine work on a `run_window`
+///   app, dispatch through `@cmd.custom_cmd` (synchronous main-thread callback)
+///   that calls a synchronous engine method which spawns into the captured
+///   `TaskGroup` (or communicates via engine-owned state/refs), and drive UI
+///   updates via subscriptions/timers reading that state. All coroutines run
+///   on the main thread: never call OS `Sleep` or blocking file/socket calls
+///   directly in coroutines; use `core/async` non-blocking IO and `@async.sleep`.
+///
+/// Example (full window app with synchronous CLI early-return branch):
 /// ```mbt nocheck
-/// async fn main {
-///   let app = @ui.elmish(model=0, view=..., update=...)
-///   @async_window.run_window(
+/// async fn doc_run_window_app() -> Unit {
+///   // Purely synchronous branch: returns before any async work can start.
+///   if @ui.arg("--self-test") is Some(_) {
+///     return
+///   }
+///   let app = @ui.elmish(
+///     model=0,
+///     view=fn(_n : Int, _emit) {
+///       @ui.canvas("main-surface", fn(_raster, _w, _h, _x, _y) { () })
+///     },
+///     update=fn(n : Int, delta : Int, _emit) {
+///       (n + delta, @ui.none)
+///     },
+///   )
+///   run_window(
 ///     app,
 ///     title="My Downloader",
 ///     width=1040,
 ///     height=780,
-///     on_start=fn(group) { start_workers(group) },
-///     on_close=fn() { stop_workers() },
+///     theme=@style.Theme::dark(),
+///     on_start=fn(group) {
+///       group.spawn_bg(
+///         async fn() {
+///           while true {
+///             @async.sleep(250)
+///           }
+///         },
+///         no_wait=true,
+///         allow_failure=true,
+///       )
+///     },
+///     on_close=fn() {
+///       ()
+///     },
 ///   )
+/// }
+/// ```
+///
+/// Example (minimal `run_window` call with default options):
+/// ```mbt nocheck
+/// async fn doc_run_window_minimal() -> Unit {
+///   let app = @ui.App::new(fn() {
+///     @ui.Val::constant(@ui.canvas("root-canvas", fn(_r, _w, _h, _x, _y) { () }))
+///   })
+///   run_window(app)
 /// }
 /// ```
 pub async fn run_window(

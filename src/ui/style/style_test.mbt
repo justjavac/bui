@@ -257,3 +257,45 @@ test "crater border_box sizing" {
   inspect(l.children[0].width, content="50")
   inspect(l.children[0].height, content="50")
 }
+
+///|
+test "to_crater_style converts line_height multiplier to pixels" {
+  let cs = r(@style.Style::new().font_size(20.0).line_height(1.5))
+  let css = @style.to_crater_style(cs)
+  assert_true((css.font_size - 20.0).abs() < 1.0e-9)
+  assert_true((css.line_height - 30.0).abs() < 1.0e-9)
+  let cs0 = r(@style.Style::new())
+  let c0 = @style.to_crater_style(cs0)
+  assert_true(cs0.line_height > 1.0)
+  assert_true((c0.line_height - cs0.font_size * cs0.line_height).abs() < 1.0e-9)
+  assert_true(c0.line_height > c0.font_size)
+  let cs32 = r(@style.Style::new().font_size(32.0).line_height(1.5))
+  let c32 = @style.to_crater_style(cs32)
+  assert_true((c32.line_height - 48.0).abs() < 1.0e-9)
+  let cs40 = r(@style.Style::new().font_size(20.0).line_height(2.0))
+  let c40 = @style.to_crater_style(cs40)
+  assert_true((c40.line_height - 40.0).abs() < 1.0e-9)
+}
+
+///|
+test "compute_layout inline child uses pixel line height" {
+  let child_cs = r(
+    @style.Style::new()
+      .display(@style.Display::Inline)
+      .font_size(20.0)
+      .line_height(2.0)
+      .padding(@style.Edge::all(2.0)),
+  )
+  let css = @style.to_crater_style(child_cs)
+  assert_true((css.line_height - 40.0).abs() < 1.0e-9)
+  let root = @style.LayoutSpec::new(
+    "root",
+    r(@style.Style::new().size(width=200.0, height=200.0)),
+    children=[@style.LayoutSpec::new("item", child_cs)],
+  )
+  let l = @style.compute_layout(root, 200.0, 200.0)
+  inspect(l.children.length(), content="1")
+  let item = l.children[0]
+  assert_true(item.height >= 40.0)
+  assert_true((item.height - 44.0).abs() < 1.0e-6)
+}

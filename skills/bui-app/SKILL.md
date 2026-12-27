@@ -62,7 +62,7 @@ name = "yourname/desktop_app"
 version = "0.1.0"
 
 import {
-  "justjavac/bui@0.1.3",
+  "justjavac/bui@0.1.4",
 }
 
 preferred_target = "native"
@@ -72,7 +72,7 @@ supported_targets = "native"
 source = "."
 ```
 
-Match the `@0.1.3` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
+Match the `@0.1.4` constraint to the `version` field in `<BUI>/moon.mod`. Then, **from `my-workspace/`**:
 
 ```bash
 moon work init app <BUI>
@@ -125,6 +125,8 @@ options(
 On Windows a typical value ends with `bui_kit.lib ... bui_core.lib user32.lib gdi32.lib imm32.lib`; on Linux it is `-L... -Wl,--start-group -lbui_kit ... -Wl,--end-group -lm -lpthread -ldl -lstdc++`. Re-run `--print-flags` and update `moon.pkg` after moving the `bui` checkout. Inside the `bui` repository itself, packages carry `// BEGIN gen-link-config` / `// END gen-link-config` blocks maintained by `python -B scripts/gen_link_config.py --write` — never hand-edit those blocks.
 
 ## 3. Write the TEA app and verify it
+
+Look up exact parameter types, units and examples with `moon ide doc` before guessing APIs — e.g. `moon ide doc "Session::type_text"`, `moon ide doc "elmish"` or `moon ide doc "Style::padding_all"`.
 
 `@ui.elmish` takes `model` (`Model : Eq`), `view : (Model, @cmd.Emit[Msg]) -> @html.Html`, `update : (Model, Msg, @cmd.Emit[Msg]) -> (Model, @cmd.Cmd)` and optional `subscriptions`. Keep `update` pure; return `@cmd.Cmd` values for effects. Put imports in `moon.pkg` (as shown in the previous section; `.mbt` files in this project do not carry per-file `import` blocks). This counter was compiled and tested headlessly:
 

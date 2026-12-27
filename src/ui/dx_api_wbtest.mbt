@@ -38,6 +38,7 @@ fn kb(
   shift? : Bool,
   meta? : Bool,
   repeat? : Bool,
+  composing? : Bool,
 ) -> @common.Keyboard {
   @common.Keyboard::new(
     key=key,
@@ -46,7 +47,7 @@ fn kb(
     ctrl_key=ctrl.unwrap_or(false),
     shift_key=shift.unwrap_or(false),
     meta_key=meta.unwrap_or(false),
-    is_composing=false,
+    is_composing=composing.unwrap_or(false),
     repeat=repeat.unwrap_or(false),
     location=0,
   )
@@ -61,6 +62,8 @@ test "is_plain_shortcut and is_plain_text_key filter modifiers, Enter and repeat
   assert_false(is_plain_shortcut(kb("p", alt=true), "p"))
   assert_false(is_plain_shortcut(kb("p", meta=true), "p"))
   assert_false(is_plain_shortcut(kb("p", repeat=true), "p"))
+  assert_false(is_plain_shortcut(kb("p", composing=true), "p"))
+  assert_false(is_plain_shortcut(kb("P", shift=true, composing=true), "P"))
 
   assert_true(is_plain_text_key(kb("p")))
   assert_true(is_plain_text_key(kb(" ")))

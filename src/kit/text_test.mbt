@@ -112,3 +112,41 @@ test "fonts: native flag, font dirs, default font, rescan" {
   let bad = @kit.text_add_font("Kit Bad Font", 0, Bytes::make(16, b'\x00'))
   inspect(bad, content="false")
 }
+
+///|
+fn kit_text_pixels_equal(a : Bytes, b : Bytes) -> Bool {
+  if a.length() != b.length() {
+    return false
+  }
+  for i = 0; i < a.length(); i = i + 1 {
+    if a[i] != b[i] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+test "stale TextRun generation is rejected by mask and raster draw" {
+  @bui.text_sync()
+  let (old, _) = @kit.text_prepare("Ag", size=20.0).unwrap()
+  assert_true(@kit.text_run_mask(old) is Some(_))
+  @kit.text_rescan_fonts()
+  let (fresh, _) = @kit.text_prepare("Ag", size=20.0).unwrap()
+  assert_true(@kit.text_run_mask(old) is None)
+  assert_true(@kit.text_run_mask(fresh) is Some(_))
+
+  let r = @kit.Raster::new(64, 32).unwrap()
+  r.clear(0, 0, 64, 32)
+  let before = r.pixels().unwrap()
+  let white = @kit.Rgba::rgb(1.0, 1.0, 1.0)
+  r.text_run(2.0, 22.0, old, white)
+  let after_old = r.pixels().unwrap()
+  assert_true(kit_text_pixels_equal(before, after_old))
+  r.text_run(2.0, 22.0, fresh, white)
+  let after_fresh = r.pixels().unwrap()
+  assert_true(!kit_text_pixels_equal(before, after_fresh))
+
+  assert_true(r.free())
+  @bui.text_sync()
+}

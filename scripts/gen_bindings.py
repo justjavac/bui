@@ -4,6 +4,9 @@
 Inputs (checked in):
   scripts/api_spec.json     function declarations extracted from the 4 public headers plus GPU_backend_sink.h
   scripts/structs_spec.json struct field lists extracted from the same headers
+  scripts/api_docs.json     curated English docs/examples for functions, constants and structs lacking
+                            complete header docs (merged by gen_bindings.py; header /* */ comments are
+                            extracted by scripts/c_header_docs.py from HEADERS)
 
 Outputs (machine generated, do not edit by hand):
   src/wrapper_gen.c     C wrappers: handle boxes, struct boxes, 1:1 functions
@@ -23,6 +26,9 @@ import json
 import os
 import re
 import sys
+import textwrap
+
+import c_header_docs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -36,6 +42,23 @@ HEADERS = [
 
 API = json.load(open(os.path.join(ROOT, "scripts", "api_spec.json"), encoding="utf-8"))
 STRUCTS_RAW = json.load(open(os.path.join(ROOT, "scripts", "structs_spec.json"), encoding="utf-8"))
+
+
+def load_api_docs() -> dict:
+    path = os.path.join(ROOT, "scripts", "api_docs.json")
+    if not os.path.isfile(path):
+        return {"functions": {}, "constants": {}, "structs": {}}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    return {
+        "functions": data.get("functions", {}),
+        "constants": data.get("constants", {}),
+        "structs": data.get("structs", {}),
+    }
+
+
+API_DOCS = load_api_docs()
+HEADER_DOCS = c_header_docs.HeaderDocs(ROOT, HEADERS)
 
 # (C base type, MoonBit type, C free function or None)
 HANDLES = [
@@ -623,6 +646,399 @@ def mb_type_for_ret(ret):
     raise ValueError(k)
 
 
+# ---------------------------------------------------------------------------
+# Docstring formatting (English prose, parameters, returns, ownership, examples)
+# ---------------------------------------------------------------------------
+
+DOC_WIDTH = 92
+
+
+def _clean_prose(text: str) -> str:
+    t = " ".join(str(text).split())
+    return t.replace("///", "//")
+
+
+def _cap1(text: str) -> str:
+    t = _clean_prose(text)
+    if t and t[0].islower() and t[0].isalpha():
+        return t[0].upper() + t[1:]
+    return t
+
+
+def _ensure_period(text: str) -> str:
+    t = _clean_prose(text)
+    if t and t[-1] not in ".!?":
+        return t + "."
+    return t
+
+
+def _para(lines: list[str], text: str, prefix: str = "") -> None:
+    t = _clean_prose(text)
+    if not t:
+        return
+    wrapped = textwrap.wrap(
+        prefix + t,
+        width=DOC_WIDTH,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
+    for w in wrapped:
+        lines.append("/// " + w if w else "///")
+
+
+def _bullet(lines: list[str], name: str, desc: str) -> None:
+    wrapped = textwrap.wrap(
+        _clean_prose(desc),
+        width=DOC_WIDTH - 2,
+        initial_indent=f"- `{name}`: ",
+        subsequent_indent="  ",
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
+    for w in wrapped:
+        lines.append("/// " + w)
+
+
+def _gap(lines: list[str]) -> None:
+    if lines and lines[-1] != "///":
+        lines.append("///")
+
+
+def build_doc_lines(
+    desc_paras: list[str],
+    bullets: list[tuple[str, str]] | None = None,
+    return_paras: list[str] | None = None,
+    note_paras: list[str] | None = None,
+    c_ref: str | None = None,
+    example: list[str] | None = None,
+) -> list[str]:
+    out: list[str] = []
+    first = True
+    for p in desc_paras:
+        if not _clean_prose(p):
+            continue
+        if not first:
+            _gap(out)
+        _para(out, p)
+        first = False
+    if bullets:
+        _gap(out)
+        for pname, desc in bullets:
+            _bullet(out, pname, desc)
+    if return_paras:
+        for r in return_paras:
+            if _clean_prose(r):
+                _gap(out)
+                _para(out, r)
+    if note_paras:
+        for n in note_paras:
+            if _clean_prose(n):
+                _gap(out)
+                _para(out, n)
+    if c_ref:
+        _gap(out)
+        _para(out, f"C: `{c_ref}`")
+    if example:
+        _gap(out)
+        out.append("/// Example:")
+        out.append("/// ```mbt nocheck")
+        for ln in example:
+            clean = ln.rstrip()
+            out.append("/// " + clean if clean else "///")
+        out.append("/// ```")
+    return out
+
+
+def top_doc_lines(**kwargs) -> list[str]:
+    return ["///|"] + build_doc_lines(**kwargs)
+
+
+HANDLE_DESCRIPTIONS: dict[str, str] = {
+    "Node": (
+        "Opaque handle to a C `BKNode` retained-mode kit node (a widget or container such as a button, slider, "
+        "row, frame or scroll view). Create an owned root or widget with `node_new(type_name)`; child/parent "
+        "query handles are borrowed."
+    ),
+    "Context": (
+        "Opaque handle to a C `BKContext` input, layout and rendering context bound to a root `Node` tree. "
+        "Create with `context_new(root)`; `context_free` releases the context without freeing the root node tree, "
+        "so free the context before freeing its root."
+    ),
+    "Window": (
+        "Opaque handle to a C `BKWindow` native window. Native window creation depends on platform/window-system "
+        "support; window callbacks and rendering lifecycle live in `BUI_kit.h` (see also the `Window` wrapper in `@kit`)."
+    ),
+    "Raster": (
+        "Opaque handle to a C `BuiRaster` software image surface (pixel buffer used for kit rendering and direct "
+        "2D drawing). Create an owned raster with `raster_create(w, h)` (width/height in pixels); release with `raster_free`."
+    ),
+    "TreeItem": (
+        "Opaque handle to a C `BKTreeItem` row/item descriptor for tree and list-like views. Items created by "
+        "`tree_item_new` are owned by the caller; items obtained from a tree are borrowed."
+    ),
+    "ImBuf": (
+        "Opaque handle to a C `BKImBuf` decoded image buffer (pixels plus metadata such as dimensions and frame "
+        "timing). Decoders and loaders return owned handles that must be released with `imbuf_free`."
+    ),
+    "AnimFrames": (
+        "Opaque handle to a C `BKAnim` animated-image sequence (GIF and similar multi-frame formats). Open with "
+        "`anim_open` (owned; release with `anim_free`) and advance frames with `anim_next`."
+    ),
+    "Motion": (
+        "Opaque handle to a C `BKMotion` GSAP-style animation track. Motions from `tween`/`timeline` are owned "
+        "tracks released with `motion_release` (or by the GC finalizer)."
+    ),
+    "Video": (
+        "Opaque handle to a C `BKVideo` video/GIF/WebP player instance. Create an owned player with `video_new` "
+        "and release it with `video_free` when finished."
+    ),
+    "Sound": (
+        "Opaque handle to a C `BKSound` sound resource/playback handle. Create with `sound_new` and release an "
+        "owned sound with `sound_free`."
+    ),
+    "Tray": (
+        "Opaque handle to a C `BKTray` desktop system-tray icon item. Create with `tray_new` and release an owned "
+        "tray handle with `tray_free`."
+    ),
+    "TextRun": (
+        "Opaque handle box wrapping a C `BuiTextRun` shaped text run produced by the text layout/measurement API. "
+        "This box has no C `*_free` function; it holds a borrowed or boxed text-run reference."
+    ),
+    "GpuSink": (
+        "Opaque handle box wrapping a C `BuiGpuSink` GPU render sink. Custom sinks are created with `gpu_sink_new` "
+        "and installed with `gpu_backend_sink_set`; lifetime/pruning rules are documented on `GpuSinkOps` and "
+        "`gpu_backend_sink_set`."
+    ),
+}
+
+HANDLE_FREE_NOTES: dict[str, str] = {
+    "Node": (
+        "Freeing an owned node also detaches it from its parent and frees C-owned children in C; borrowed boxes "
+        "pointing to children destroyed this way are not nulled automatically and must not be used afterwards. "
+        "Freeing a node attached as a context header (or containing an attached header in the freed subtree) safely "
+        "detaches it from its context (`bk_forget` + `BK_context_set_header`) before `BK_node_free`, so the context "
+        "never dereferences a freed header or clears its unrelated `root`. Explicit `node_free` also removes this "
+        "package's MoonBit row-icon callback registry entries for nodes freed by that call; the GC finalizer performs "
+        "the safe C header detach and node free but does not sweep MoonBit callback maps (use `tree_set_row_icon` with "
+        "`None` or explicit `node_free` for deterministic callback registry cleanup)."
+    ),
+    "Context": (
+        "Explicit `context_free` also removes this box's `host_registry` entry installed by `context_set_host` "
+        "before releasing the C context; GC finalization on a leaked owned context frees the C context but does not "
+        "sweep MoonBit callback maps."
+    ),
+    "Window": (
+        "Explicit `window_free` also removes this box's `window_cb_registry` entry installed by `window_set_callbacks` "
+        "before releasing the window; GC finalization on a leaked owned window does not sweep MoonBit callback maps."
+    ),
+    "TreeItem": (
+        "Borrowed `TreeItem` boxes pointing to items destroyed by this free (directly or via last-hold release) are "
+        "cleared so their getters and setters become safe no-ops returning zero/`None`; `tree_item_free` on a borrowed "
+        "box itself is a no-op."
+    ),
+    "Video": (
+        "Explicit `video_free` also removes the `video_set_listener` listener registry entry keyed by this box's C "
+        "pointer before freeing the C player; GC finalization on a leaked owned video does not sweep MoonBit callback maps."
+    ),
+}
+
+
+def handle_type_doc_lines(base: str, mbt: str, free_fn: str | None) -> list[str]:
+    desc = HANDLE_DESCRIPTIONS.get(mbt, f"Opaque handle to a C `{base}` BUI object (`{mbt}`).")
+    notes: list[str] = []
+    if free_fn:
+        fs = short_name(free_fn)
+        notes.append(
+            f"Ownership is per box: `is_owned()` returns `true` only while this box owns a live C object. "
+            f"`{fs}` (and the GC finalizer) releases the C object only for owned boxes and marks the box empty; "
+            f"on borrowed boxes `{fs}` is a no-op."
+        )
+        notes.append(
+            f"After `{fs}` (or finalization), `is_owned()` is `false` and binding calls taking this handle return "
+            f"their zero/`Unit`/`None` result without calling C. "
+            + HANDLE_FREE_NOTES.get(mbt, "")
+        )
+    elif mbt == "GpuSink":
+        notes.append(
+            "Custom sink records are pruned by main-thread custom-sink entry points once marked dead; see "
+            "`gpu_sink_collect` for explicit cleanup."
+        )
+    return top_doc_lines(
+        desc_paras=[desc],
+        note_paras=notes,
+    )
+
+
+def struct_type_doc_lines(cname: str, mbname: str, si: dict, skipped: list[tuple[str, str]]) -> list[str]:
+    desc_raw = API_DOCS["structs"].get(cname)
+    if isinstance(desc_raw, list):
+        desc_paras = [str(x) for x in desc_raw]
+    elif isinstance(desc_raw, str):
+        desc_paras = [desc_raw]
+    else:
+        desc_paras = list(si.get("paras") or [])
+    desc_paras.append(
+        f"C value struct `{cname}` exposed as the GC-managed box `{mbname}`. Scalar and fixed-array fields are "
+        f"read and written through `get_*`/`set_*` accessors; `new()` allocates a zero-initialized box whose "
+        f"memory is reclaimed by the MoonBit GC (there is no manual `free` for these boxes)."
+    )
+    notes: list[str] = []
+    if skipped:
+        entries = ", ".join(f"`{n}` ({why})" for n, why in skipped)
+        notes.append(f"C fields without generated `get_`/`set_` accessors: {entries}.")
+        notes.append(
+            f"Where fields are strings, callbacks or C pointers, use the dedicated `*Ops`/manual helpers or string "
+            f"setters documented on `{mbname}` and related functions (see `{mbname}` methods in `pkg.generated.mbti`)."
+        )
+    return top_doc_lines(desc_paras=desc_paras, note_paras=notes)
+
+
+def function_doc_lines(fn: dict) -> list[str]:
+    name = fn["name"]
+    params = split_params(fn)
+    ret = classify_return(name, fn["qual"])
+    info = HEADER_DOCS.function_info(name)
+    extra = API_DOCS["functions"].get(name, {})
+
+    header_paras = [p for p in (info.get("paras") or []) if p]
+    inline_paras = [p for p in (info.get("inline") or []) if p]
+    desc_paras: list[str] = []
+    if header_paras:
+        desc_paras.extend(header_paras)
+        if inline_paras:
+            inline_text = " ".join(inline_paras)
+            if inline_text.lower() not in " ".join(header_paras).lower():
+                desc_paras.append(inline_text)
+    elif extra.get("summary"):
+        desc_paras.append(str(extra["summary"]))
+        if inline_paras:
+            inline_text = " ".join(inline_paras)
+            if inline_text.lower() not in str(extra["summary"]).lower():
+                desc_paras.append(inline_text)
+    elif inline_paras:
+        desc_paras.extend(inline_paras)
+    if not desc_paras:
+        desc_paras = [f"BUI C API function `{name}`."]
+
+    int_param_names = [p["mbname"] for p in params if p["kind"] == "int"]
+    default_count = "n" if "n" in int_param_names else (int_param_names[-1] if int_param_names else None)
+
+    bullets: list[tuple[str, str]] = []
+    cur_params = extra.get("params") or {}
+    for i, p in enumerate(params):
+        pn = p["pname"]
+        mbn = p["mbname"]
+        cur = cur_params.get(pn) or cur_params.get(mbn)
+        auto: str | None = None
+        shape = (info.get("array_shapes") or {}).get(pn)
+        ctype = fn["params"][i][1]
+        if p["kind"] in ("farr_int", "farr_float", "farr_double", "farr_uint64"):
+            if shape and "stride" in shape and default_count:
+                s = shape["stride"]
+                auto = (
+                    f"`FixedArray` with {s} elements per item (at least `{s} * {default_count}` elements "
+                    f"for `{default_count}` items)"
+                )
+            elif shape and "len" in shape:
+                auto = f"`FixedArray` with at least {shape['len']} elements"
+            elif not ctype.startswith("const "):
+                auto = "output `FixedArray` that C writes into (pre-allocate enough elements for the result)"
+        elif p["kind"] == "bytes_out":
+            auto = "output `Bytes` buffer that C writes into (must be large enough for the expected result)"
+        elif p["kind"] == "raw":
+            auto = "raw C pointer address as `UInt64` (`0` for `NULL`)"
+        text = str(cur).strip() if cur else auto
+        if text:
+            bullets.append((mbn, text))
+
+    return_paras: list[str] = []
+    if extra.get("returns"):
+        return_paras.append(_ensure_period("Returns: " + str(extra["returns"]).rstrip(".")))
+    rk = ret["kind"]
+    if rk == "handle":
+        mbt = ret["mb"]
+        free_fn = HANDLE_BY_BASE[ret["base"]][2]
+        fs = short_name(free_fn) if free_fn else None
+        if ret["owned"] and fs:
+            own = (
+                f"Returns a new owned `{mbt}?` handle: `None` when C returns `NULL` (or when a required handle/struct "
+                f"argument box is already freed), otherwise owned by the caller (`is_owned()` is `true`) — release "
+                f"it with `{fs}` when done, or let the GC finalizer release it."
+            )
+        elif fs:
+            own = (
+                f"Returns a borrowed `{mbt}?` handle: `None` when C returns `NULL` (or when a required handle/struct "
+                f"argument box is already freed). Its C object is owned by BUI (`is_owned()` is `false`), so `{fs}` "
+                f"and the GC finalizer do not free it; keep its owner alive while using it."
+            )
+        else:
+            own = (
+                f"Returns a `{mbt}?` box around a borrowed C pointer: `None` when C returns `NULL` (or when a "
+                f"required argument box is already freed). Do not free the underlying C object through this box."
+            )
+        return_paras.append(own)
+    elif rk == "cstr":
+        return_paras.append(
+            "The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C reuses "
+            "or frees its buffer); returns `None` when C returns `NULL`."
+        )
+    elif rk == "raw" and not extra.get("returns"):
+        return_paras.append("Raw pointer address as `UInt64` (`0` when C returns `NULL`).")
+    # keep return_paras empty for Unit returns without curated return text
+    elif rk == "enum" and not extra.get("returns"):
+        return_paras.append("Returned enum value represented as an `Int`.")
+
+    notes = [str(n) for n in (extra.get("notes") or []) if n]
+    return top_doc_lines(
+        desc_paras=desc_paras,
+        bullets=bullets,
+        return_paras=return_paras,
+        note_paras=notes,
+        c_ref=c_decl(fn),
+        example=extra.get("example"),
+    )
+
+
+def constant_doc_lines(name: str, val: int | None = None, sval: str | None = None) -> list[str]:
+    ci = HEADER_DOCS.constant_info(name)
+    cur = API_DOCS["constants"].get(name, {})
+    own_paras = list(ci.get("paras") or [])
+    group = cur.get("group") or ci.get("group")
+
+    desc = ""
+    if cur.get("desc"):
+        desc = _ensure_period(str(cur["desc"]))
+    elif own_paras:
+        desc = _ensure_period(_cap1(own_paras[0]))
+    elif group:
+        desc = _ensure_period(str(group))
+
+    desc_paras: list[str] = []
+    if desc:
+        desc_paras.append(desc)
+    else:
+        desc_paras.append(f"C constant `{name}`.")
+
+    note_paras: list[str] = []
+    if group:
+        g_first = re.split(r"(?<=\.)\s+", str(group).strip(), maxsplit=1)[0]
+        g_first = _ensure_period(g_first)
+        if (
+            len(g_first) >= 18
+            and " " in g_first
+            and g_first != desc
+            and g_first[:35].lower() not in desc.lower()
+        ):
+            note_paras.append(f"Group: {g_first}")
+
+    if sval is not None:
+        esc_show = sval.replace("`", "'")
+        note_paras.append(f"Value: `\"{esc_show}\"` (C macro constant `{name}`).")
+    else:
+        note_paras.append(f"Value: `{val}` (C constant `{name}`).")
+    return top_doc_lines(desc_paras=desc_paras, note_paras=note_paras)
+
+
 def gen_ffi_and_public(fn, precomputed=None):
     name = fn["name"]
     params = split_params(fn)
@@ -648,8 +1064,7 @@ def gen_ffi_and_public(fn, precomputed=None):
     call = f"ffi_{name}({call_args})"
 
     pub_params = ", ".join(f"{p['mbname']} : {p['mb']}" for p in params)
-    doc = f"/// C: `{c_decl(fn)}`"
-    lines = ["///|", doc]
+    lines = function_doc_lines(fn)
     if ret["kind"] == "handle":
         mbt = ret["mb"]
         lines.append(f"pub fn {short}({pub_params}) -> {mbt}? {{")
@@ -684,6 +1099,8 @@ def gen_handles():
     mb = []
     c.append("/* ---- handle boxes (owned/borrowed) ---------------------------------- */")
     c.append("")
+    c.append("typedef struct { MbBox box; uint32_t gen; } MbTextRunBox;")
+    c.append("")
     for i, (base, mbt, free_fn) in enumerate(HANDLES):
         magic = C_MAGIC_BASE_HANDLE + i
         finalize = f"mb_{mbt.lower()}_finalize"
@@ -691,12 +1108,16 @@ def gen_handles():
         if free_fn:
             c.append(f"static void {finalize}(void *self) {{")
             c.append(f"  MbBox *b = (MbBox *)self;")
+            if mbt == "TreeItem":
+                c.append(f"  mbx_treeitem_untrack_box(b);")
             c.append(f"  if (b && b->owned && b->ptr) {{")
             c.append(f"    {base} *p = ({base} *)b->ptr;")
             c.append(f"    b->ptr = NULL;")
             c.append(f"    b->owned = 0;")
             if mbt == "TreeItem":
                 c.append(f"    mbx_treeitem_drop_box(p);")
+            elif mbt == "Node":
+                c.append(f"    mbx_node_free_raw(p);")
             else:
                 c.append(f"    {free_fn}(p);")
             c.append(f"  }}")
@@ -713,19 +1134,42 @@ def gen_handles():
             c.append(f"}}")
         else:
             c.append(f"static void {finalize}(void *self) {{ (void)self; }}")
-        c.append(f"static void *mb_{mbt.lower()}_box({base} *p, int owned) {{")
-        c.append(f"  if (!p) return NULL;")
-        c.append(f"  MbBox *b = (MbBox *)moonbit_make_external_object({finalize}, sizeof(MbBox));")
-        c.append(f"  b->magic = MB_MAGIC_{mbt};")
-        c.append(f"  b->ptr = p;")
-        c.append(f"  b->owned = owned;")
-        c.append(f"  return b;")
-        c.append(f"}}")
-        c.append(f"static {base} *mb_{mbt.lower()}_ptr(void *h) {{")
-        c.append(f"  MbBox *b = (MbBox *)h;")
-        c.append(f"  if (!b || b->magic != MB_MAGIC_{mbt}) return NULL;")
-        c.append(f"  return ({base} *)b->ptr;")
-        c.append(f"}}")
+        if mbt == "TextRun":
+            c.append(f"static void *mb_{mbt.lower()}_box({base} *p, int owned) {{")
+            c.append(f"  if (!p) return NULL;")
+            c.append(f"  uint32_t gen = (uint32_t)BUI_text_generation();")
+            c.append(f"  MbTextRunBox *tb = (MbTextRunBox *)moonbit_make_external_object({finalize}, sizeof(MbTextRunBox));")
+            c.append(f"  MbBox *b = &tb->box;")
+            c.append(f"  b->magic = MB_MAGIC_{mbt};")
+            c.append(f"  b->ptr = p;")
+            c.append(f"  b->owned = owned;")
+            c.append(f"  tb->gen = gen;")
+            c.append(f"  return b;")
+            c.append(f"}}")
+        else:
+            c.append(f"static void *mb_{mbt.lower()}_box({base} *p, int owned) {{")
+            c.append(f"  if (!p) return NULL;")
+            c.append(f"  MbBox *b = (MbBox *)moonbit_make_external_object({finalize}, sizeof(MbBox));")
+            c.append(f"  b->magic = MB_MAGIC_{mbt};")
+            c.append(f"  b->ptr = p;")
+            c.append(f"  b->owned = owned;")
+            if mbt == "TreeItem":
+                c.append(f"  mbx_treeitem_track_box(b, p);")
+            c.append(f"  return b;")
+            c.append(f"}}")
+        if mbt == "TextRun":
+            c.append(f"static {base} *mb_{mbt.lower()}_ptr(void *h) {{")
+            c.append(f"  MbBox *b = (MbBox *)h;")
+            c.append(f"  if (!b || b->magic != MB_MAGIC_{mbt} || !b->ptr) return NULL;")
+            c.append(f"  if (((MbTextRunBox *)b)->gen != (uint32_t)BUI_text_generation()) return NULL;")
+            c.append(f"  return ({base} *)b->ptr;")
+            c.append(f"}}")
+        else:
+            c.append(f"static {base} *mb_{mbt.lower()}_ptr(void *h) {{")
+            c.append(f"  MbBox *b = (MbBox *)h;")
+            c.append(f"  if (!b || b->magic != MB_MAGIC_{mbt}) return NULL;")
+            c.append(f"  return ({base} *)b->ptr;")
+            c.append(f"}}")
         c.append("")
         # MoonBit side: null check helper
         mb.append("///|")
@@ -745,13 +1189,69 @@ def gen_handles():
         mb.append("///|")
         mb.append(f"#borrow(h)")
         mb.append(f'extern "c" fn ffi_{mbt.lower()}_owned(h : {mbt}) -> Bool = "mb_handle_owned"')
-        mb.append("///|")
-        mb.append(f"/// `true` while this handle owns its C object (its free function will release it).")
+        if free_fn:
+            own_desc = (
+                f"Returns `true` while this `{mbt}` box owns a live C object (released by `{short_name(free_fn)}` "
+                "or the GC finalizer). Borrowed boxes and already-freed boxes return `false`."
+            )
+        else:
+            own_desc = (
+                f"Returns `true` while this `{mbt}` box is marked as owning its resource. "
+                "Borrowed and already-released boxes return `false`."
+            )
+        mb.extend(top_doc_lines(desc_paras=[own_desc]))
         mb.append(f"pub fn {mbt}::is_owned(self : {mbt}) -> Bool {{")
         mb.append(f"  ffi_{mbt.lower()}_owned(self)")
         mb.append("}")
         mb.append("")
     return "\n".join(c) + "\n", "\n".join(mb) + "\n"
+
+
+def skipped_fields_for(cname: str) -> list[tuple[str, str]]:
+    fields = STRUCT_FIELDS[cname]
+    seen = {f["name"] for f in fields}
+    out: list[tuple[str, str]] = []
+    labels = {
+        "string": "C string pointer",
+        "pointer": "raw pointer",
+        "char": "C char",
+        "struct array": "struct array",
+        "declarator": "complex declarator",
+    }
+    for f in fields:
+        if f["kind"] != "skip":
+            continue
+        why = f.get("why", "")
+        if why.startswith("array len"):
+            label = "non-constant array length"
+        elif why.startswith("type "):
+            label = f"unsupported field type `{why[5:]}`"
+        else:
+            label = labels.get(why, why or "unsupported declarator")
+        out.append((f["name"], label))
+    for raw in STRUCTS_RAW[cname]:
+        if "(*" in raw.replace(" ", ""):
+            for m in re.finditer(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)", raw):
+                nm = m.group(1)
+                if nm not in seen and all(n != nm for n, _ in out):
+                    out.append((nm, "callback function pointer"))
+    return out
+
+
+def _ctype_note(f: dict) -> list[str]:
+    ctype = f.get("ctype")
+    if ctype and ctype not in ("int", "float", "double"):
+        return [f"C field type: `{ctype}`."]
+    return []
+
+
+TRACKED_CSTR_SLOTS = {
+    "A11yNode": 3,
+    "A11yRequest": 1,
+    "Stagger": 2,
+    "WidgetDraw": 2,
+    "ImeEvent": 2,
+}
 
 
 def gen_structs():
@@ -761,12 +1261,24 @@ def gen_structs():
     c.append("")
     for i, (cname, mbname) in enumerate(STRUCT_MB.items()):
         magic = C_MAGIC_BASE_STRUCT + i
+        k = TRACKED_CSTR_SLOTS.get(mbname)
         c.append(f"#define MB_MAGIC_{mbname} 0x{magic:08X}u")
-        c.append(f"typedef struct {{ uint32_t magic; {cname} v; }} Mb{mbname};")
+        if k:
+            c.append(f"typedef struct {{ uint32_t magic; {cname} v; char *owned[{k}]; }} Mb{mbname};")
+            c.append(
+                f"static void mb_{mbname}_strbox_finalize(void *self) {{ "
+                f"Mb{mbname} *b = (Mb{mbname} *)self; if (b) mbx_free_owned_cstrs(b->owned, {k}); }}"
+            )
+            fin = f"mb_{mbname}_strbox_finalize"
+        else:
+            c.append(f"typedef struct {{ uint32_t magic; {cname} v; }} Mb{mbname};")
+            fin = "mb_noop_finalize"
         c.append(f"static void *mb_{mbname}_val(const {cname} *src) {{")
-        c.append(f"  Mb{mbname} *b = (Mb{mbname} *)moonbit_make_external_object(mb_noop_finalize, sizeof(Mb{mbname}));")
+        c.append(f"  Mb{mbname} *b = (Mb{mbname} *)moonbit_make_external_object({fin}, sizeof(Mb{mbname}));")
         c.append(f"  b->magic = MB_MAGIC_{mbname};")
         c.append(f"  b->v = *src;")
+        if k:
+            c.append(f"  memset(b->owned, 0, sizeof(b->owned));")
         c.append(f"  return b;")
         c.append(f"}}")
         c.append(f"static {cname} *mb_{mbname}_ptr(void *h) {{")
@@ -774,22 +1286,39 @@ def gen_structs():
         c.append(f"  return (b && b->magic == MB_MAGIC_{mbname}) ? &b->v : NULL;")
         c.append(f"}}")
         c.append(f"MOONBIT_FFI_EXPORT void *mb_{mbname}_new(void) {{")
-        c.append(f"  Mb{mbname} *b = (Mb{mbname} *)moonbit_make_external_object(mb_noop_finalize, sizeof(Mb{mbname}));")
+        c.append(f"  Mb{mbname} *b = (Mb{mbname} *)moonbit_make_external_object({fin}, sizeof(Mb{mbname}));")
         c.append(f"  b->magic = MB_MAGIC_{mbname};")
         c.append(f"  memset(&b->v, 0, sizeof(b->v));")
+        if k:
+            c.append(f"  memset(b->owned, 0, sizeof(b->owned));")
         c.append(f"  return b;")
         c.append(f"}}")
         c.append("")
-        mb.append("///|")
-        mb.append(f"/// Opaque boxed value struct wrapping the C `{cname}` struct.")
+        si = HEADER_DOCS.struct_info(cname, [f["name"] for f in STRUCT_FIELDS[cname]])
+        mb.extend(struct_type_doc_lines(cname, mbname, si, skipped_fields_for(cname)))
         mb.append(f"#external")
         mb.append(f"pub type {mbname}")
         mb.append("")
         mb.append("///|")
         mb.append(f'extern "c" fn ffi_{mbname}_new() -> {mbname} = "mb_{mbname}_new"')
         mb.append("")
-        mb.append("///|")
-        mb.append(f"/// Allocates a zero-initialised `{cname}` handle.")
+        new_desc = [
+            f"Allocates a zero-initialized `{mbname}` box wrapping C `{cname}`.",
+            "The box memory is managed and freed by the MoonBit GC (no manual free function). "
+            "Scalar and array fields start at `0` and nested struct fields are zeroed structs; "
+            "string, pointer and callback fields start `NULL`.",
+        ]
+        if cname == "BKInertia":
+            new_desc.append(
+                "Physics note: all-zero inertia fields are finite so C keeps them (zero bounds and tiny time "
+                "constant). Prefer `inertia_default(velocity)` and then adjust fields."
+            )
+        elif cname == "BKMotionVars":
+            new_desc.append(
+                "Defaults note: zero-init leaves `duration`/`ease`/`overwrite` at 0. Prefer "
+                "`motion_vars_default()` and then adjust fields (or pass default vars to tween/timeline APIs)."
+            )
+        mb.extend(top_doc_lines(desc_paras=new_desc))
         mb.append(f"pub fn {mbname}::new() -> {mbname} {{")
         mb.append(f"  ffi_{mbname}_new()")
         mb.append(f"}}")
@@ -801,6 +1330,8 @@ def gen_structs():
             fn = f["name"]
             kind = f["kind"]
             mbt = f["mb"]
+            fdoc = [x for x in (si.get("fields", {}).get(fn) or []) if x]
+            fnote = _ensure_period(_cap1(fdoc[0])) if fdoc else None
             if kind in ("int", "uint64", "float", "double"):
                 c.append(f"MOONBIT_FFI_EXPORT {c_ret_of(kind)} mb_{mbname}_get_{fn}(void *h) {{")
                 c.append(f"  {cname} *p = mb_{mbname}_ptr(h);")
@@ -816,13 +1347,13 @@ def gen_structs():
                 mb.append("///|")
                 mb.append(f'#borrow(self)')
                 mb.append(f'extern "c" fn ffi_{mbname}_set_{fn}(self : {mbname}, v : {mbt}) -> Unit = "mb_{mbname}_set_{fn}"')
-                mb.append("///|")
-                mb.append(f"/// Returns the value of field `{fn}` of `{cname}`.")
+                scalar_notes = ([fnote] if fnote else []) + _ctype_note(f)
+                mb.extend(top_doc_lines(desc_paras=[f"Returns the value of field `{fn}` of `{cname}`."], note_paras=scalar_notes))
                 mb.append(f"pub fn {mbname}::get_{fn}(self : {mbname}) -> {mbt} {{")
                 mb.append(f"  ffi_{mbname}_get_{fn}(self)")
                 mb.append("}")
                 mb.append("///|")
-                mb.append(f"/// Sets field `{fn}` of `{cname}` to `v`.")
+                mb.extend(top_doc_lines(desc_paras=[f"Sets field `{fn}` of `{cname}` to `v`."], note_paras=scalar_notes))
                 mb.append(f"pub fn {mbname}::set_{fn}(self : {mbname}, v : {mbt}) -> Unit {{")
                 mb.append(f"  ffi_{mbname}_set_{fn}(self, v)")
                 mb.append("}")
@@ -844,13 +1375,23 @@ def gen_structs():
                 mb.append("///|")
                 mb.append(f'#borrow(self)')
                 mb.append(f'extern "c" fn ffi_{mbname}_set_{fn}(self : {mbname}, i : Int, v : {mbt}) -> Unit = "mb_{mbname}_set_{fn}"')
-                mb.append("///|")
-                mb.append(f"/// Reads element `i` of array field `{fn}` (length {n}) of `{cname}`; out-of-range `i` returns zero.")
+                arr_notes = ([fnote] if fnote else []) + _ctype_note(f)
+                mb.extend(
+                    top_doc_lines(
+                        desc_paras=[f"Reads element `i` of array field `{fn}` (length {n}) of `{cname}`; out-of-range `i` returns zero."],
+                        note_paras=arr_notes,
+                    )
+                )
                 mb.append(f"pub fn {mbname}::get_{fn}(self : {mbname}, i : Int) -> {mbt} {{")
                 mb.append(f"  ffi_{mbname}_get_{fn}(self, i)")
                 mb.append("}")
                 mb.append("///|")
-                mb.append(f"/// Sets element `i` of array field `{fn}` (length {n}) of `{cname}`; out-of-range `i` is ignored.")
+                mb.extend(
+                    top_doc_lines(
+                        desc_paras=[f"Sets element `i` of array field `{fn}` (length {n}) of `{cname}`; out-of-range `i` is ignored."],
+                        note_paras=arr_notes,
+                    )
+                )
                 mb.append(f"pub fn {mbname}::set_{fn}(self : {mbname}, i : Int, v : {mbt}) -> Unit {{")
                 mb.append(f"  ffi_{mbname}_set_{fn}(self, i, v)")
                 mb.append("}")
@@ -874,13 +1415,28 @@ def gen_structs():
                 mb.append("///|")
                 mb.append(f'#borrow(self, sub)')
                 mb.append(f'extern "c" fn ffi_{mbname}_set_{fn}(self : {mbname}, sub : {sub_mb}) -> Unit = "mb_{mbname}_set_{fn}"')
-                mb.append("///|")
-                mb.append(f"/// Returns a copy of nested struct field `{fn}` of `{cname}`.")
+                mb.extend(
+                    top_doc_lines(
+                        desc_paras=[
+                            f"Returns a copy of nested struct field `{fn}` of `{cname}` (C field `{sub_c}`) in a new `{sub_mb}` box.",
+                            f"The returned box is a value copy: editing its fields does not change the parent struct until written back with `set_{fn}`.",
+                        ],
+                        note_paras=([fnote] if fnote else []),
+                    )
+                )
                 mb.append(f"pub fn {mbname}::get_{fn}(self : {mbname}) -> {sub_mb} {{")
                 mb.append(f"  ffi_{mbname}_get_{fn}(self)")
                 mb.append("}")
                 mb.append("///|")
-                mb.append(f"/// Copies `sub` into nested struct field `{fn}` of `{cname}`.")
+                mb.extend(
+                    top_doc_lines(
+                        desc_paras=[
+                            f"Copies `v` into nested struct field `{fn}` of `{cname}`.",
+                            "Copies by value: later changes to `v` do not change the parent struct.",
+                        ],
+                        note_paras=([fnote] if fnote else []),
+                    )
+                )
                 mb.append(f"pub fn {mbname}::set_{fn}(self : {mbname}, v : {sub_mb}) -> Unit {{")
                 mb.append(f"  ffi_{mbname}_set_{fn}(self, v)")
                 mb.append("}")
@@ -940,7 +1496,7 @@ def main():
             continue
         auto_funcs.append(fn)
 
-    # sanity: every auto function type must classify
+    # sanity: every auto function type must classify and have real summary prose
     errors = []
     for fn in auto_funcs:
         try:
@@ -948,6 +1504,10 @@ def main():
             classify_return(fn["name"], fn["qual"])
         except Exception as ex:
             errors.append(str(ex))
+            continue
+        hinfo = HEADER_DOCS.function_info(fn["name"])
+        if not hinfo["paras"] and not hinfo["inline"] and not API_DOCS["functions"].get(fn["name"], {}).get("summary"):
+            errors.append(f"missing doc summary for {fn['name']} (add an entry to scripts/api_docs.json)")
     if errors:
         print("unsupported types in auto functions:", file=sys.stderr)
         for e in errors:
@@ -975,7 +1535,12 @@ def main():
     # free functions: custom wrappers that respect owned/borrowed boxes
     free_wrappers = []
     for free_fn, (base, mbt, _f) in FREE_FUNC_TO_HANDLE.items():
-        drop = "mbx_treeitem_drop_box(p);" if mbt == "TreeItem" else f"{free_fn}(p);"
+        if mbt == "TreeItem":
+            drop = "mbx_treeitem_untrack_box(b);\n    mbx_treeitem_drop_box(p);"
+        elif mbt == "Node":
+            drop = "mbx_node_free_raw(p);"
+        else:
+            drop = f"{free_fn}(p);"
         free_wrappers.append(
             f"""MOONBIT_FFI_EXPORT void mb_{free_fn}(void *h) {{
   MbBox *b = (MbBox *)h;
@@ -1000,9 +1565,8 @@ def main():
     c_out.extend(c_funcs)
 
     handle_types = []
-    for base, mbt, _free in HANDLES:
-        handle_types.append("///|")
-        handle_types.append(f"/// Opaque handle to a C `{base}` BUI object (`{mbt}`).")
+    for base, mbt, free_fn in HANDLES:
+        handle_types.extend(handle_type_doc_lines(base, mbt, free_fn))
         handle_types.append("#external")
         handle_types.append(f"pub type {mbt}")
         handle_types.append("")
@@ -1026,11 +1590,24 @@ def main():
             "#borrow(node)\n"
             f'extern "c" fn ffi_{free_fn}(node : {mbt}) -> Unit = "mb_{free_fn}"\n\n'
         )
+        free_desc = (
+            f"Releases an owned `{mbt}` handle via `{free_fn}` and clears this box (`is_owned()` becomes `false`). "
+            "Borrowed boxes and already-released boxes are untouched (no-op; never double-frees)."
+        )
+        free_notes = [HANDLE_FREE_NOTES.get(mbt, "")] if HANDLE_FREE_NOTES.get(mbt) else []
+        free_notes.append(f"A GC finalizer also releases boxes that still own their C object. C: `{free_fn}`")
+        pre_free_hooks = {
+            "BK_node_free": "node_forget_callback_maps_before_free(node)",
+            "BK_video_free": "video_forget_listener_before_free(node)",
+            "BK_window_free": "window_forget_callbacks(node)",
+            "BK_context_free": "context_forget_host(node)",
+        }
+        hook = pre_free_hooks.get(free_fn)
+        pre_line = f"{hook}\n  " if hook else ""
         pub_out += (
-            "///|\n"
-            f"/// Frees an owned `{mbt}` handle. A borrowed handle is left untouched.\n"
+            "\n".join(top_doc_lines(desc_paras=[free_desc], note_paras=free_notes)) + "\n"
             f"pub fn {short}(node : {mbt}) -> Unit {{\n"
-            f"  ffi_{free_fn}(node)\n"
+            f"  {pre_line}ffi_{free_fn}(node)\n"
             "}\n\n"
         )
 
@@ -1038,16 +1615,14 @@ def main():
     consts.append("// Machine generated by scripts/gen_bindings.py -- do not edit by hand.")
     consts.append("")
     for name, val in CONSTANTS:
-        consts.append("///|")
-        consts.append(f"/// C macro constant `{name}` (numeric value `{val}`).")
+        consts.extend(constant_doc_lines(name, val=val))
         if -2147483648 <= val <= 2147483647:
             consts.append(f"pub const {name} : Int = {val}")
         else:
             consts.append(f"pub const {name} : Int64 = {val}L")
     for name, sval in STRING_CONSTANTS:
         esc = sval.replace("\\", "\\\\").replace('"', '\\"')
-        consts.append("///|")
-        consts.append(f"/// C macro string constant `{name}` (`{sval}`).")
+        consts.extend(constant_doc_lines(name, sval=sval))
         consts.append(f'pub const {name} : String = "{esc}"')
     consts_out = "\n".join(consts) + "\n"
 

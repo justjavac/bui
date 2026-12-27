@@ -20,6 +20,8 @@ import os
 import re
 import sys
 
+import html_doc_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEC = os.path.join(ROOT, "scripts", "rabbita_html.mbti")
 OUT = os.path.join(ROOT, "src", "ui", "html", "elements_gen.mbt")
@@ -114,17 +116,7 @@ def gen_function(fn_name: str, generic: str | None, params: list[dict]) -> str:
 
     head = "pub fn[C : IsChildren] " if generic else "pub fn "
     tag = fn_name.rstrip("_")
-    doc = [f"/// Creates a `<{tag}>` HTML element as an `@html.Html` node."]
-    pos_names = [p["name"] for p in params if p["kind"] == "positional"]
-    if pos_names:
-        if "text_value" in pos_names:
-            doc.append("/// `text_value` is the text content of the element.")
-        elif "children" in pos_names:
-            doc.append("/// `children` is the array of child elements.")
-        else:
-            doc.append(f"/// `{pos_names[0]}` accepts child content convertible via `IsChildren`.")
-    doc.append("/// Optional `style` takes a typed `@style.Style`; other named parameters are forwarded")
-    doc.append("/// to `Attrs` as HTML attributes or typed event handlers.")
+    doc = html_doc_text.element_doc_lines(tag, fn_name, params, EVENT_HOOKS, attr_name)
     lines = doc + [f"{head}{fn_name}("]
     for i, sp in enumerate(sig_params):
         comma = "," if i + 1 < len(sig_params) else ""
@@ -260,24 +252,25 @@ def attr_key(method: str) -> str:
 
 def gen_attr_method(method: str, params: list[str]) -> str | None:
     # params excludes the leading `Self`
-    if method in ATTRS_MANUAL:
+    doc_lines = html_doc_text.attr_method_doc_lines(method, params, attr_key, ATTRS_MANUAL)
+    if doc_lines is None:
         return None
+    doc = "\n".join(doc_lines)
     if len(params) == 0:
-        if method == "copy":
-            return (
-                "/// Returns a copy of this `Attrs` with independent value and handler maps.\n"
-                "pub fn Attrs::copy(self : Attrs) -> Attrs {\n"
-                "  { ..self, values: self.values.copy(), handlers: self.handlers.copy() }\n"
-                "}"
-            )
-        return None
+        return (
+            doc
+            + "\n"
+            + "pub fn Attrs::copy(self : Attrs) -> Attrs {\n"
+            + "  { ..self, values: self.values.copy(), handlers: self.handlers.copy() }\n"
+            + "}"
+        )
     typ = params[0]
     if typ.startswith("("):
         event = method[3:] if method.startswith("on_") else method
         if event == "dbclick":
             event = "dblclick"
         return (
-            f"/// Registers a command-returning handler for the `{event}` event on this `Attrs`.\n"
+            f"{doc}\n"
             f"pub fn Attrs::{method}(self : Attrs, handler : (EventData) -> @cmd.Cmd) -> Attrs {{\n"
             f'  self.add_handler("{event}", handler)\n'
             "}"
@@ -285,7 +278,7 @@ def gen_attr_method(method: str, params: list[str]) -> str | None:
     if typ == "String":
         key = attr_key(method)
         return (
-            f"/// Sets the `{key}` HTML attribute (string value) on this `Attrs`.\n"
+            f"{doc}\n"
             f"pub fn Attrs::{method}(self : Attrs, value : String) -> Attrs {{\n"
             f'  self.set_str("{key}", value)\n'
             "}"
@@ -293,7 +286,7 @@ def gen_attr_method(method: str, params: list[str]) -> str | None:
     if typ == "Bool":
         key = attr_key(method)
         return (
-            f"/// Sets the `{key}` HTML attribute (boolean value) on this `Attrs`.\n"
+            f"{doc}\n"
             f"pub fn Attrs::{method}(self : Attrs, value : Bool) -> Attrs {{\n"
             f'  self.set_bool("{key}", value)\n'
             "}"
@@ -301,7 +294,7 @@ def gen_attr_method(method: str, params: list[str]) -> str | None:
     if typ == "Int32":
         key = attr_key(method)
         return (
-            f"/// Sets the `{key}` HTML attribute (integer value) on this `Attrs`.\n"
+            f"{doc}\n"
             f"pub fn Attrs::{method}(self : Attrs, value : Int32) -> Attrs {{\n"
             f'  self.set_int("{key}", value)\n'
             "}"

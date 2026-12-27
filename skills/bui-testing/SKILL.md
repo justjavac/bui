@@ -75,7 +75,7 @@ test "counter increments and updates text" {
 }
 ```
 
-`click_id(id, tick_ms?)` clicks the center of `bounds(id)` and returns `true` iff `id` had bounds and was clicked (`false` only when the element has no bounds — unlike `session.click(x, y)`, whose `Bool` means whether a handler handled the event and is often `false` on native inputs). `type_text(text, into?)` optionally clicks and focuses `into` (an element `id`) and sends each character through `session.key` (mapping space to the `"space"` keysym).
+`click_id(id, tick_ms?)` clicks the element center in viewport coordinates (mapping `bounds` layout coordinates by adjusting for ancestor scroll offsets and CSS transforms) and returns `true` iff `id` had bounds and was clicked (`false` only when the element has no bounds — unlike `session.click(x, y)`, whose `Bool` means whether a handler handled the event and is often `false` on native inputs). `type_text(text, into?)` optionally clicks and focuses `into` (an element `id`) and sends each character through `session.key` (mapping space to the `"space"` keysym).
 
 Rules that keep `Session` tests reliable:
 

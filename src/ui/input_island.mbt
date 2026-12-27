@@ -1767,7 +1767,40 @@ fn readonly_key_allowed(text : String, keysym : String, mods : Int32) -> Bool {
 }
 
 ///|
-/// Number of native input controls currently hosted for the session.
+/// Number of native input-island controls currently hosted for this session
+/// (`InputIsland.controls.length()`).
+///
+/// Counts distinct form elements backed by a native kit control in the input
+/// island and present at the last island sync (sync runs during layout/paint
+/// preparation, so after `mount_headless`, `flush` or `tick` it reflects the
+/// current mounted scene). Hosted kinds are:
+/// - `<input>` text-like types (`text` or other non-excluded `type`, `search`,
+///   `password`, `number`), `checkbox`, `radio`, `range`.
+/// - `<textarea>` and `<select>`.
+///
+/// Excluded `<input>` `type`s (`button`, `submit`, `reset`, `hidden`, `image`,
+/// `date`, `time`, `month`, `week`, `datetime-local`, `color`, `file`) are not
+/// backed by native island controls and are not counted. Elements sharing the
+/// same element key (DOM `id` attribute, or internal layout path when no `id`
+/// is set) are deduplicated to the first node in tree order. A zero-size
+/// viewport hides controls without removing them from the map; returns `0`
+/// only when the session has no island state or the map is empty.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.div([
+///     @html.input(id="name", input_type=@html.Text),
+///     @html.input(id="ok", input_type=@html.Checkbox),
+///     @html.input(id="go", input_type=@html.Button),
+///   ]))
+/// })
+/// let s = app.mount_headless(width=240, height=100)
+/// assert_eq(s.native_input_count(), 2) // button-type input is not island-hosted
+/// s.free()
+/// reset_runtime()
+/// @kit.text_sync()
+/// ```
 pub fn Session::native_input_count(self : Session) -> Int32 {
   match self.island.val {
     Some(st) => st.control_count()
@@ -1781,14 +1814,29 @@ pub fn Session::native_input_count(self : Session) -> Int32 {
 ///
 /// Unlike tracking `focused` from `on_focus`/`on_blur` or reading the DOM
 /// `focus_path` (which can linger after Return/submit), this queries
-/// `IslandHost::focused()` directly, so imperative handlers and headless tests
-/// can decide reliably whether single-letter shortcuts should be suppressed.
+/// `IslandHost::focused()` directly and checks that the focused control's
+/// kind is one of `IText`, `IPassword`, `ISearch`, `INumber` or `ITextarea`.
+/// Focus on `checkbox`, `radio`, `range` or `select`, or no kit focus at all,
+/// returns `false`, as does a session with no input island. Useful in imperative
+/// handlers and tests to decide whether single-letter shortcuts should be
+/// suppressed.
 ///
+/// Example:
 /// ```mbt nocheck
-/// session.click_id("url-input")
+/// let app = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.div([
+///     @html.input(id="url-input"),
+///     @html.button(id="btn-add", "Add"),
+///   ]))
+/// })
+/// let session = app.mount_headless(width=320, height=120)
+/// let _ = session.click_id("url-input")
 /// assert_true(session.text_input_focused())
-/// session.click_id("btn-add")
+/// let _ = session.click_id("btn-add")
 /// assert_false(session.text_input_focused())
+/// session.free()
+/// reset_runtime()
+/// @kit.text_sync()
 /// ```
 pub fn Session::text_input_focused(self : Session) -> Bool {
   match self.island.val {
@@ -1806,7 +1854,45 @@ pub fn Session::text_input_focused(self : Session) -> Bool {
 }
 
 ///|
-/// The current value/text of the native control mapped to element `id`.
+/// Current value/text of the native control mapped to element `id`, or `None`
+/// when the session has no input island or no hosted control under `id`.
+///
+/// `id` is the node key: the element's DOM `id` attribute when set, otherwise
+/// its internal layout path (e.g. `"n_0"`). Values are read from the live
+/// native kit controls (last synced during island preparation), not from the
+/// HTML `value` attribute:
+/// - Checkbox/radio: `"true"` or `"false"`.
+/// - `range` and `number` input: numeric `value()` formatted via `fmt_num`
+///   (integer string such as `"50"` when within `1e-9` of an integer, else
+///   `Double.to_string()`).
+/// - `<select>`: selected option's `value` attribute (falling back to its label
+///   when `value` is omitted), or `""` when the selected index is out of range.
+/// - Other hosted text controls (`IText`, `IPassword`, `ISearch`, `ITextarea`):
+///   the native control's current `NativeControl.text()`.
+///
+/// Non-hosted elements (`<div>`, `<input type="button">`, `<input type="hidden">`,
+/// etc.) return `None`. Use `native_input_checked`/`native_select_index` for
+/// typed boolean/index queries that return `None` on non-matching control kinds.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.div([
+///     @html.input(id="name", value="Ada"),
+///     @html.select(id="lang", [
+///       @html.option(value="moonbit", "MoonBit"),
+///       @html.option(value="c", "C"),
+///     ]),
+///   ]))
+/// })
+/// let s = app.mount_headless(width=320, height=120)
+/// assert_true(s.native_input_text("name") == Some("Ada"))
+/// assert_true(s.native_input_text("lang") == Some("moonbit"))
+/// assert_true(s.native_input_text("absent") is None)
+/// s.free()
+/// reset_runtime()
+/// @kit.text_sync()
+/// ```
 pub fn Session::native_input_text(self : Session, id : String) -> String? {
   match self.island.val {
     Some(st) =>
@@ -1826,8 +1912,29 @@ pub fn Session::native_input_text(self : Session, id : String) -> String? {
 }
 
 ///|
-/// Whether the native control mapped to element `id` is checked (checkbox /
-/// radio).
+/// Whether the native control mapped to `id` is checked, for `checkbox` and
+/// `radio` inputs only.
+///
+/// Returns `Some(c.ctrl.checked())` when `id` maps to an `ICheckbox` or `IRadio`
+/// control. Returns `None` for all other hosted kinds (text, number, range,
+/// select, textarea), for elements without a hosted native control, or when
+/// the session has no input island. Use `native_input_text(id)` for the string
+/// form (`"true"`/`"false"`).
+///
+/// Example:
+/// ```mbt nocheck
+/// let app = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.input(id="agree", input_type=@html.Checkbox))
+/// })
+/// let s = app.mount_headless(width=160, height=60)
+/// assert_true(s.native_input_checked("agree") == Some(false))
+/// let _ = s.click_id("agree")
+/// assert_true(s.native_input_checked("agree") == Some(true))
+/// assert_true(s.native_input_checked("missing") is None)
+/// s.free()
+/// reset_runtime()
+/// @kit.text_sync()
+/// ```
 pub fn Session::native_input_checked(self : Session, id : String) -> Bool? {
   match self.island.val {
     Some(st) =>
@@ -1844,7 +1951,34 @@ pub fn Session::native_input_checked(self : Session, id : String) -> Bool? {
 }
 
 ///|
-/// The selected option index of the native dropdown mapped to `id`.
+/// Selected option index (`0`-based) of the native `<select>` dropdown mapped
+/// to `id`, or `None` when `id` is not a hosted `<select>` control (or the
+/// session has no island / no control under `id`).
+///
+/// Reads `NativeControl.selected()` directly (can be negative when kit reports
+/// no selection). Use `native_input_text(id)` for the selected option's string
+/// `value` instead (`""` when the index is out of range). Indices refer to
+/// descendant `<option>` elements in document order as collected by
+/// `collect_select_options`.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.select(id="sel", [
+///     @html.option(value="alpha", "Alpha"),
+///     @html.option(value="beta", "Beta"),
+///   ]))
+/// })
+/// let s = app.mount_headless(width=200, height=80)
+/// assert_true(s.native_select_index("sel") == Some(0))
+/// let _ = s.click_id("sel")
+/// let _ = s.key("", "Down", 0)
+/// let _ = s.key("", "Return", 0)
+/// assert_true(s.native_select_index("sel") == Some(1))
+/// s.free()
+/// reset_runtime()
+/// @kit.text_sync()
+/// ```
 pub fn Session::native_select_index(self : Session, id : String) -> Int32? {
   match self.island.val {
     Some(st) =>

@@ -120,3 +120,105 @@ test "repeated create/add/free cycles stay sound" {
   }
   @bui.text_sync()
 }
+
+///|
+test "node_free detaches an attached context header safely" {
+  let root = @bui.node_new("frame").unwrap()
+  let header = @bui.node_new("frame").unwrap()
+  let hlabel = @bui.node_new("label").unwrap()
+  let _ = @bui.node_add(header, hlabel, -1)
+  let ctx = @bui.context_new(root).unwrap()
+  @bui.context_set_header(ctx, Some(header))
+  let root_addr = @bui.node_addr(root)
+  match @bui.context_root(ctx) {
+    Some(r) => assert_eq(@bui.node_addr(r), root_addr)
+    None => assert_true(false)
+  }
+  // free the attached header directly: ctx->header detached and ctx->root kept
+  @bui.node_free(header)
+  assert_eq(header.is_owned(), false)
+  assert_eq(hlabel.is_owned(), false)
+  assert_eq(@bui.node_addr(header), 0UL)
+  match @bui.context_root(ctx) {
+    Some(r) => assert_eq(@bui.node_addr(r), root_addr)
+    None => assert_true(false)
+  }
+  let r = @bui.raster_create(200, 80).unwrap()
+  let regions = @bui.render(ctx, r, 200, 80, 1)
+  assert_true(regions >= 0)
+  @bui.raster_free(r)
+  @bui.context_free(ctx)
+  assert_eq(root.is_owned(), true)
+
+  // freeing a context root still clears ctx->root
+  let ctx2_root = @bui.node_new("frame").unwrap()
+  let ctx2 = @bui.context_new(ctx2_root).unwrap()
+  assert_true(@bui.context_root(ctx2) is Some(_))
+  @bui.node_free(ctx2_root)
+  assert_true(@bui.context_root(ctx2) is None)
+  @bui.context_free(ctx2)
+  @bui.text_sync()
+
+  // header still alive at context_free is not freed and remains safe to free later
+  let root3 = @bui.node_new("frame").unwrap()
+  let header3 = @bui.node_new("frame").unwrap()
+  let ctx3 = @bui.context_new(root3).unwrap()
+  @bui.context_set_header(ctx3, Some(header3))
+  @bui.context_free(ctx3)
+  assert_eq(header3.is_owned(), true)
+  @bui.node_free(header3)
+  assert_eq(header3.is_owned(), false)
+  @bui.node_free(root3)
+  @bui.text_sync()
+}
+
+///|
+test "borrowed TreeItem boxes are invalidated when last item hold frees item" {
+  let root = @bui.tree_item_new("root", 0).unwrap()
+  let child = @bui.tree_item_new("child", 0).unwrap()
+  @bui.tree_item_add(root, child)
+  @bui.tree_item_free(child)
+  assert_eq(child.is_owned(), false)
+  assert_eq(@bui.tree_item_child_count(root), 1)
+  let borrowed = @bui.tree_item_child(root, 0).unwrap()
+  assert_eq(borrowed.is_owned(), false)
+  assert_eq(@bui.tree_item_label(borrowed), Some("child"))
+  // explicit free on a borrowed box is a no-op and keeps it tracked and valid
+  @bui.tree_item_free(borrowed)
+  assert_eq(@bui.tree_item_label(borrowed), Some("child"))
+  // releasing the root's last hold frees the surviving child via ref hooks
+  @bui.tree_item_free(root)
+  assert_eq(root.is_owned(), false)
+  assert_eq(@bui.tree_item_label(borrowed), None)
+  assert_eq(@bui.tree_item_child_count(borrowed), 0)
+  assert_true(@bui.tree_item_child(borrowed, 0) is None)
+  @bui.tree_item_set_label(borrowed, "after-free")
+  assert_eq(@bui.tree_item_label(borrowed), None)
+  @bui.tree_item_free(borrowed)
+  assert_eq(borrowed.is_owned(), false)
+  @bui.text_sync()
+}
+
+///|
+test "tree_item_free recovers internal ref record when it->ref overwritten" {
+  let root = @bui.tree_item_new("root_ov", 0).unwrap()
+  let child = @bui.tree_item_new("child_ov", 0).unwrap()
+  @bui.tree_item_add(root, child)
+  @bui.tree_item_set_ref(child, 0UL)
+  // dropping child box must release only its own hold: parent still owns an item
+  @bui.tree_item_free(child)
+  assert_eq(child.is_owned(), false)
+  assert_eq(@bui.tree_item_child_count(root), 1)
+  let borrowed = @bui.tree_item_child(root, 0).unwrap()
+  assert_eq(@bui.tree_item_label(borrowed), Some("child_ov"))
+  // child->ref is NULL now, so freeing root raw-frees child directly: the
+  // TreeItem box tracking table must still null borrowed boxes of child
+  @bui.tree_item_free(root)
+  assert_eq(@bui.tree_item_label(borrowed), None)
+  assert_eq(@bui.tree_item_child_count(borrowed), 0)
+  assert_true(@bui.tree_item_child(borrowed, 0) is None)
+  @bui.tree_item_set_label(borrowed, "x")
+  assert_eq(@bui.tree_item_label(borrowed), None)
+  @bui.tree_item_free(borrowed)
+  @bui.text_sync()
+}

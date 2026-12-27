@@ -276,3 +276,164 @@ test "IslandHost renders a background and placed native controls" {
   host.free()
   @kit.text_sync()
 }
+
+///|
+test "native control labels and value channels use correct keys" {
+  let cb = @ext.NativeControl::checkbox(text="Enable")
+  inspect(cb.text(), content="Enable")
+  inspect(cb.node().get_str("label").unwrap_or(""), content="Enable")
+  inspect(cb.node().get_str("text").unwrap_or(""), content="")
+  let _ = cb.set_checked(true)
+  inspect(cb.checked(), content="true")
+  inspect(cb.set_text("Other"), content="true")
+  inspect(cb.text(), content="Other")
+  inspect(cb.node().get_str("label").unwrap_or(""), content="Other")
+  inspect(cb.checked(), content="true")
+  let bare_cb = @ext.NativeControl::checkbox()
+  assert_true(cb.node().natural().w > bare_cb.node().natural().w)
+  inspect(cb.free(), content="true")
+  inspect(cb.set_text("After free"), content="false")
+  inspect(cb.text(), content="")
+  let _ = bare_cb.free()
+
+  let r = @ext.NativeControl::radio(text="R1")
+  inspect(r.text(), content="R1")
+  inspect(r.node().get_str("label").unwrap_or(""), content="R1")
+  let _ = r.set_checked(true)
+  inspect(r.value(), content="1")
+  inspect(r.set_text("R2"), content="true")
+  inspect(r.text(), content="R2")
+  inspect(r.node().get_str("label").unwrap_or(""), content="R2")
+  inspect(r.node().get_str("value").unwrap_or(""), content="")
+  inspect(r.value(), content="1")
+  inspect(r.checked(), content="true")
+  let _ = r.free()
+
+  let t = @ext.NativeControl::toggle(text="On/off")
+  inspect(t.text(), content="On/off")
+  inspect(t.node().get_str("label").unwrap_or(""), content="On/off")
+  inspect(t.set_text("Other"), content="true")
+  inspect(t.text(), content="Other")
+  inspect(t.node().get_str("label").unwrap_or(""), content="Other")
+  inspect(t.node().get_str("text").unwrap_or(""), content="")
+  let _ = t.free()
+
+  let btn = @ext.NativeControl::button("Run")
+  inspect(btn.text(), content="Run")
+  inspect(btn.set_text("Go"), content="true")
+  inspect(btn.text(), content="Go")
+  inspect(btn.node().get_str("text").unwrap_or(""), content="Go")
+  inspect(btn.node().get_str("label").unwrap_or(""), content="")
+  let _ = btn.free()
+
+  let n = @ext.NativeControl::number(min=0.0, max=100.0)
+  inspect(n.set_value(12.0), content="true")
+  inspect(n.value(), content="12")
+  assert_true(n.node().get_str("display").unwrap_or("").length() > 0)
+  inspect(n.set_text("99"), content="true")
+  inspect(n.value(), content="12")
+  inspect(n.text(), content="99")
+  let _ = n.free()
+
+  let sl = @ext.NativeControl::slider(min=0.0, max=10.0, value=3.0)
+  let _ = sl.set_text("99")
+  inspect(sl.value(), content="3")
+  let _ = sl.free()
+
+  let dd = @ext.NativeControl::dropdown(["One", "Two"], selected=1)
+  let _ = dd.set_text("0")
+  inspect(dd.selected(), content="1")
+  inspect(dd.items().length(), content="2")
+  let _ = dd.free()
+
+  let host = @ext.IslandHost::new(width=200, height=120)
+  let host_cb = @ext.NativeControl::checkbox(text="Host label")
+  inspect(host.add_control("cb", host_cb, 10.0, 10.0, 120.0, 24.0), content="true")
+  inspect(host.text("cb").unwrap(), content="Host label")
+  inspect(host.set_text("cb", "Next"), content="true")
+  inspect(host.text("cb").unwrap(), content="Next")
+  inspect(host_cb.text(), content="Next")
+  host.free()
+  @kit.text_sync()
+}
+
+///|
+test "Fx source helpers normalize gradient and premultiply solid alpha" {
+  let g = @ext.Fx::gradient_source(1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+  assert_true(g.contains("clamp(p.y / box_size.y, 0.0, 1.0)"))
+  assert_true(!g.contains("clamp(p.y, 0.0, 1.0)"))
+  assert_true(!g.contains("uniform"))
+  inspect(
+    @ext.Fx::solid_source(1.0, 0.5, 0.25, 0.5),
+    content="vec4 effect(vec2 p) { return vec4(0.5, 0.25, 0.125, 0.5); }",
+  )
+  inspect(
+    @ext.Fx::solid_source(1.0, 0.0, 0.0, 1.0),
+    content="vec4 effect(vec2 p) { return vec4(1, 0, 0, 1); }",
+  )
+  match @ext.Fx::compile("grad_norm", g) {
+    Ok(eff) => {
+      assert_true(eff.id() > 0)
+      eff.free()
+    }
+    Err(_) => assert_true(false)
+  }
+  let solid_half = @ext.Fx::solid_source(1.0, 0.5, 0.25, 0.5)
+  match @ext.Fx::compile("solid_half", solid_half) {
+    Ok(eff) => {
+      assert_true(eff.id() > 0)
+      eff.free()
+    }
+    Err(_) => assert_true(false)
+  }
+  @kit.text_sync()
+}
+
+///|
+test "Canvas pass forwards fill and floats to effect_floats" {
+  let c = @ext.Canvas::new(width=64.0, height=64.0)
+  let fill = @kit.Rgba::new(0.2, 0.4, 0.6, 0.8)
+  c.pass(1, 0.0, 0.0, 64.0, 64.0, 101, effect=0, fill=fill)
+  inspect(c.count(), content="1")
+  c.pass(1, 0.0, 0.0, 64.0, 64.0, 101, effect=0, fill=@kit.Rgba::new(0.1, 0.2, 0.3, 0.4))
+  inspect(c.count(), content="1")
+  let raw_floats = [0.1, 0.2, 0.3, 0.4, 0.5]
+  c.pass(2, 0.0, 0.0, 64.0, 64.0, 102, effect=0, floats=raw_floats, fill=fill)
+  inspect(c.count(), content="2")
+  c.pass(3, 0.0, 0.0, 64.0, 64.0, 103, effect=0)
+  inspect(c.count(), content="3")
+  c.delete(2)
+  inspect(c.count(), content="2")
+
+  // Canvas stores items into C without a public item getter; assert the exact
+  // @kit.CanvasItem value produced by Canvas::pass's forwarded constructor call.
+  let it_fill = @kit.CanvasItem::pass(1, 0.0, 0.0, 64.0, 64.0, 101, effect=0, fill=fill)
+  inspect(it_fill.effect_target, content="101")
+  inspect(it_fill.effect, content="0")
+  inspect(it_fill.effect_floats.length(), content="4")
+  assert_true(it_fill.effect_floats == [fill.r, fill.g, fill.b, fill.a])
+  inspect(it_fill.fill.r, content="0.2")
+  inspect(it_fill.fill.a, content="0.8")
+
+  let it_floats = @kit.CanvasItem::pass(
+    2, 0.0, 0.0, 64.0, 64.0, 102,
+    effect=0,
+    floats=raw_floats,
+    fill=fill,
+  )
+  assert_true(it_floats.effect_floats == raw_floats)
+
+  let it_bare = @kit.CanvasItem::pass(3, 0.0, 0.0, 64.0, 64.0, 103, effect=0)
+  inspect(it_bare.effect_floats.length(), content="0")
+
+  let it_fx_fill = @kit.CanvasItem::pass(
+    4, 0.0, 0.0, 64.0, 64.0, 104,
+    effect=5,
+    fill=fill,
+  )
+  inspect(it_fx_fill.effect_floats.length(), content="0")
+
+  inspect(c.free(), content="true")
+  inspect(c.free(), content="false")
+  @kit.text_sync()
+}

@@ -207,3 +207,48 @@ test "widget draws a base and view buffer size is positive" {
   inspect(@kit.raster_view_size() > 0, content="true")
   let _ = r.free()
 }
+
+///|
+test "raster damage returns more than 16 rects without loss" {
+  let r = @kit.Raster::new(1024, 1024).unwrap()
+  let bg = @kit.Rgba::rgb(0.2, 0.4, 0.6)
+  r.begin_frame(1024, 1024)
+  r.fill_rect(0.0, 0.0, 1024.0, 1024.0, bg)
+  r.end_frame()
+
+  let fg = @kit.Rgba::rgb(1.0, 1.0, 1.0)
+  let cols : Array[Int] = [1, 3, 5, 7, 9]
+  let rows : Array[Int] = [1, 3, 5, 7, 9, 11]
+  r.begin_frame(1024, 1024)
+  for ri = 0; ri < rows.length(); ri = ri + 1 {
+    for ci = 0; ci < cols.length(); ci = ci + 1 {
+      let x = cols[ci] * 64 + 8
+      let y = rows[ri] * 32 + 8
+      r.fill_rect(x.to_double(), y.to_double(), 16.0, 8.0, fg)
+    }
+  }
+  r.end_frame()
+
+  let d1 = r.damage()
+  let d2 = r.damage()
+  assert_eq(d1.length(), 30)
+  assert_eq(d2.length(), 30)
+  for i = 0; i < d1.length(); i = i + 1 {
+    assert_true(d1[i].x == d2[i].x && d1[i].y == d2[i].y)
+    assert_true(d1[i].w == d2[i].w && d1[i].h == d2[i].h)
+  }
+  for ri = 0; ri < rows.length(); ri = ri + 1 {
+    for ci = 0; ci < cols.length(); ci = ci + 1 {
+      let ex = cols[ci] * 64
+      let ey = rows[ri] * 32
+      let mut found = false
+      for i = 0; i < d1.length(); i = i + 1 {
+        if d1[i].x == ex && d1[i].y == ey && d1[i].w == 64 && d1[i].h == 32 {
+          found = true
+        }
+      }
+      assert_true(found)
+    }
+  }
+  assert_true(r.free())
+}

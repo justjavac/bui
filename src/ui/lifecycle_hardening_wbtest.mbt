@@ -8,6 +8,11 @@ priv enum LhMsg {
 }
 
 ///|
+priv suberror RegSubPayload {
+  RegSubPayload(Int)
+}
+
+///|
 fn lh_click_id(s : Session, id : String) -> Unit raise Failure {
   match s.bounds(id) {
     Some((x, y, w, h)) => {
@@ -424,6 +429,7 @@ test "zero-size mount/island resize is safe and cleared text stays empty" {
   s.resize(320, 200)
   assert_eq(s.native_input_text("ta"), Some(""))
   s.resize(0, 0)
+  assert_true(s.pixels() is None)
   match s.island.val {
     Some(st) => {
       assert_true(st.overlays.is_empty())
@@ -438,6 +444,10 @@ test "zero-size mount/island resize is safe and cleared text stays empty" {
   s.resize(320, 200)
   assert_eq(s.native_input_count(), 1)
   assert_eq(s.native_input_text("ta"), Some(""))
+  match s.pixels() {
+    Some(px) => assert_eq(px.length(), 320 * 200 * 4)
+    None => assert_true(false)
+  }
   s.free()
   reset_runtime()
   @kit.text_sync()
@@ -509,6 +519,175 @@ test "numeric parser, FX area guard and bounded text width cache" {
   reset_runtime()
   assert_eq(g_text_width_cache.length(), 0)
   s.free()
+  reset_runtime()
+  @kit.text_sync()
+}
+
+///|
+test "headless resize recreates raster and respects freed and windowed sessions" {
+  reset_runtime()
+  @kit.text_sync()
+  let app = elmish(
+    model=0,
+    view=fn(n : Int, _emit : @cmd.Emit[Int]) -> Html {
+      @html.div(id="box", "size=" + n.to_string())
+    },
+    update=fn(n : Int, _msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+      (n, @cmd.none)
+    },
+  )
+  let s = app.mount_headless(width=0, height=0)
+  assert_true(s.pixels() is None)
+  s.resize(320, 200)
+  assert_eq(s.width(), 320)
+  assert_eq(s.height(), 200)
+  match s.pixels() {
+    Some(px) => assert_eq(px.length(), 320 * 200 * 4)
+    None => assert_true(false)
+  }
+  s.resize(0, 0)
+  assert_true(s.pixels() is None)
+  s.resize(160, 100)
+  match s.pixels() {
+    Some(px) => assert_eq(px.length(), 160 * 100 * 4)
+    None => assert_true(false)
+  }
+  s.free()
+  s.resize(100, 100)
+  assert_true(s.pixels() is None)
+  assert_eq(s.width(), 160)
+  assert_eq(s.height(), 100)
+
+  // Windowed session construction path (raster = None, headless_raster omitted):
+  // positive resize updates dims but never allocates an offscreen raster.
+  let root_val : Val[Html] = Val::constant(@html.div(id="wbox", "w"))
+  let ws = session_of(root_val, 120, 80, @style.Theme::light(), None)
+  assert_true(!ws.headless_raster)
+  assert_true(ws.raster.val is None)
+  ws.resize(300, 200)
+  assert_eq(ws.width(), 300)
+  assert_eq(ws.height(), 200)
+  assert_true(ws.raster.val is None)
+  assert_true(ws.pixels() is None)
+  ws.free()
+  reset_runtime()
+  @kit.text_sync()
+}
+
+///|
+test "reset_runtime unloads live cell subscriptions once and reloads on next message" {
+  reset_runtime()
+  @kit.text_sync()
+  let load_count : Ref[Int] = Ref(0)
+  let unload_count : Ref[Int] = Ref(0)
+  let tag_count : Ref[Int] = Ref(0)
+  let loader = @sub.SubLoader(fn(payload : Error, _sched) -> @sub.RunningSub? {
+    match payload {
+      RegSubPayload(_) => {
+        load_count.val = load_count.val + 1
+        Some({
+          unload: fn(_s) { unload_count.val = unload_count.val + 1 },
+          update_tagger: fn(_p : Error) { tag_count.val = tag_count.val + 1 },
+        })
+      }
+      _ => None
+    }
+  })
+  let (_v, emit, cell) = create_state_cell(
+    0,
+    update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+      (n + msg, @cmd.none)
+    },
+    subscriptions=fn(_n : Int, _emit : @cmd.Emit[Int]) -> @sub.Sub {
+      @sub.custom_sub(
+        "reg-custom-sub",
+        @sub.Local,
+        RegSubPayload(1),
+        loader,
+      )
+    },
+  )
+  assert_eq(load_count.val, 1)
+  assert_eq(cell.sub_map.val.length(), 1)
+  assert_true(g_cell_sub_maps.get(cell.sub_reg_id) is Some(_))
+
+  reset_runtime()
+  assert_eq(unload_count.val, 1)
+  assert_eq(load_count.val, 1)
+  assert_eq(cell.sub_map.val.length(), 0)
+  assert_true(cell.emit.val is Some(_))
+  assert_eq(cell.model.val, 0)
+
+  // Immediate second reset does not double-unload and does not reload eagerly.
+  reset_runtime()
+  assert_eq(unload_count.val, 1)
+  assert_eq(load_count.val, 1)
+
+  // Next processed message reloads a fresh RunningSub (no tagger on old handle).
+  run_cmd(emit.run(5))
+  let _ = drain()
+  assert_eq(cell.model.val, 5)
+  assert_eq(load_count.val, 2)
+  assert_eq(tag_count.val, 0)
+  assert_eq(unload_count.val, 1)
+  assert_eq(cell.sub_map.val.length(), 1)
+
+  // Disposal unloads the reloaded sub once, unregisters and detaches emitter.
+  dispose_state_cell(cell)
+  assert_eq(unload_count.val, 2)
+  assert_eq(cell.sub_map.val.length(), 0)
+  assert_true(cell.emit.val is None)
+  assert_true(g_cell_sub_maps.get(cell.sub_reg_id) is None)
+
+  // Messages after disposal load nothing; final reset never double-unloads.
+  run_cmd(emit.run(7))
+  let _ = drain()
+  assert_eq(cell.model.val, 5)
+  assert_eq(load_count.val, 2)
+  reset_runtime()
+  assert_eq(unload_count.val, 2)
+  @kit.text_sync()
+}
+
+///|
+test "reset_runtime lets live elmish sessions reload subscriptions on next update" {
+  reset_runtime()
+  @kit.text_sync()
+  let app = elmish(
+    model=0,
+    view=fn(n : Int, emit : @cmd.Emit[Int]) -> Html {
+      @html.div([
+        @html.button(id="bump", on_click=emit(1), "Bump"),
+        @html.span("ticks=" + n.to_string()),
+      ])
+    },
+    update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+      (n + msg, @cmd.none)
+    },
+    subscriptions=fn(_n : Int, emit : @cmd.Emit[Int]) -> @sub.Sub {
+      @sub.every(50, emit(1))
+    },
+  )
+  let s = app.mount_headless(width=160, height=80)
+  assert_eq(active_subscriptions(), 1)
+  s.tick(50)
+  assert_true(s.has_text("ticks=1"))
+
+  // Simulate global reset while the session stays alive.
+  reset_runtime()
+  assert_eq(active_subscriptions(), 0)
+  s.tick(50)
+  assert_true(s.has_text("ticks=1"))
+
+  // A DOM click processes a message, runs update and handle_subs -> reloads.
+  assert_true(s.click_id("bump", tick_ms=1))
+  assert_eq(active_subscriptions(), 1)
+  assert_true(s.has_text("ticks=2"))
+  s.tick(50)
+  assert_true(s.has_text("ticks=3"))
+
+  s.free()
+  assert_eq(active_subscriptions(), 0)
   reset_runtime()
   @kit.text_sync()
 }

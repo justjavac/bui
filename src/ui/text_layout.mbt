@@ -4,25 +4,50 @@
 // its own through `layout_text` / `measure_line_width`.
 
 ///|
-/// One laid-out line: display text (trailing spaces trimmed) and its measured
-/// advance width including `letter_spacing`.
+/// One laid-out line: display text (with trailing whitespace preserved in
+/// `Pre` mode and trimmed in other modes) and its measured advance width in
+/// pixels.
+///
+/// Produced by `layout_text` (and its height-clamp step). For wrapped lines
+/// leading whitespace at break positions is also dropped by wrapping; for
+/// `Pre`/`PreWrap` interior lines leading whitespace is preserved (`PreWrap`
+/// paragraph starts trim leading spaces when wrapping runs, and `PreWrap` and
+/// all non-`Pre` lines have trailing whitespace trimmed).
 pub(all) struct TextLine {
-  /// Display text of the line (trailing spaces trimmed).
+  /// Display text of the line: trailing whitespace characters are preserved
+  /// for `white-space: Pre` (`@style.Pre`) and removed for all other modes.
   text : String
-  /// Measured advance width in pixels, including `letter_spacing`.
+  /// Advance width of `text` in CSS pixels, equal to `measure_line_width(text, cs)`
+  /// for the layout's `cs` (includes `letter_spacing` between code points).
   width : Double
 }
 
 ///|
-/// Result of laying out a string with a computed style.
+/// Result of laying out a string with a computed style via `layout_text`.
+///
+/// `layout_text` memoizes layout results in a process-global cache, but each
+/// call returns a fresh copy of the `lines` `Array`: mutating the returned
+/// `result.lines` array (for example `clear()`, `push()` or reordering) never
+/// corrupts the cache or affects later `layout_text` calls.
 pub(all) struct LaidOutText {
-  /// Laid-out lines in visual order.
+  /// Laid-out lines in visual order (a per-call array copy owned by the
+  /// caller). Always contains at least one `TextLine` (empty input yields one
+  /// line with `text == ""` and `width == 0.0`).
   lines : Array[TextLine]
-  /// Maximum line advance width in pixels.
+  /// Maximum line advance width in pixels (`lines[i].width` maximum, `0.0` if
+  /// all lines are empty).
   width : Double
-  /// Total height of all lines in pixels (`lines.length() * font_size * line_height`).
+  /// Total height in pixels: `lines.length().to_double() * cs.font_size * cs.line_height`.
+  /// When `max_height` is smaller than a single line height, height clamping still
+  /// keeps one line so `height` can exceed `max_height`.
   height : Double
-  /// Whether content was truncated with an ellipsis or dropped to fit `max_width`/`max_height`.
+  /// Whether `Ellipsis` truncation happened: `true` only when (a) non-wrapped
+  /// `Ellipsis` lines whose untrimmed advance width exceeded `max_width` were
+  /// shortened with `…` (via `fit_ellipsis`), or (b) `max_height` forced dropping
+  /// tail lines AND `text_overflow` is `Ellipsis` (so the last kept line gets
+  /// `…`). It stays `false` when height clamping drops lines under non-`Ellipsis`
+  /// `text_overflow`, and is not set merely because a wrapped or single
+  /// unbreakable grapheme overflows `max_width`.
   ellipsized : Bool
 }
 
@@ -38,7 +63,14 @@ priv struct TextWKey {
 let g_text_width_cache : Map[TextWKey, Double] = Map([])
 
 ///|
-/// Drops the text advance-width cache (call explicitly, e.g. between tests).
+/// Clears both process-global text caches: the raw advance-width cache and the
+/// laid-out text cache used by `layout_text`.
+///
+/// Measurement and layout results are pure functions of their keys and the
+/// loaded kit font metrics, so clearing only affects performance, never
+/// computed widths or pixels — call explicitly after loading/unloading runtime
+/// fonts or between isolated tests. Also called automatically by
+/// `reset_runtime()`. Main/UI thread only.
 pub fn clear_text_metrics_cache() -> Unit {
   g_text_width_cache.clear()
   g_laid_text_cache.clear()
@@ -74,8 +106,49 @@ fn measure_raw(s : String, cs : @style.ComputedStyle) -> Double {
 }
 
 ///|
-/// Advance width of `s` in the typography of `cs`, including
-/// `letter_spacing` between consecutive characters.
+/// Advance width of `s` in pixels (`Double`) with the font metrics of `cs`,
+/// including `letter_spacing` between adjacent Unicode code points.
+///
+/// Units, flags and exact formula:
+/// - Base width comes from kit `@kit.text_measure(s, family=cs.font_family,
+///   size=cs.font_size, flags=font_flags(cs))`, so `cs.font_size` is in pixels.
+///   `font_flags` sets `FONT_BOLD` when `cs.font_weight >= 600.0`, `FONT_ITALIC`
+///   when `cs.italic`, and `FONT_UNDERLINE` when `cs.underline` (font weights
+///   below `600` all share the non-bold kit flag bits here).
+/// - When `letter_spacing != 0` and `s` is non-empty, adds `cs.letter_spacing *
+///   (n - 1)` pixels where `n` is the number of `Char` code points from
+///   iterating `s` (grapheme-cluster combining marks / ZWJ parts each count
+///   separately; single code point adds `0`).
+/// - Empty `s` returns `0.0` with no `letter_spacing` addition.
+///
+/// What it does NOT do: `measure_line_width` measures `s` literally — it does
+/// not apply `text_transform`, `white_space` collapsing or trailing-space
+/// trimming itself (`layout_text` performs those steps before measuring).
+///
+/// Caching and threading: base widths are cached process-wide in
+/// `g_text_width_cache` keyed by `(s, font_family, font_size bit pattern,
+/// font_flags)` (`letter_spacing` is applied outside the cache). The cache
+/// clears wholesale when it reaches 16384 entries. Calls into the kit font
+/// engine — call on the main/UI thread. Use `clear_text_metrics_cache()` after
+/// runtime font changes or between tests.
+///
+/// Example:
+/// ```mbt nocheck
+/// let cs0 = @style.resolve(
+///   @style.Style::new().font_size(14.0).letter_spacing(0.0),
+///   theme=@style.Theme::light(),
+/// )
+/// let cs1 = @style.resolve(
+///   @style.Style::new().font_size(14.0).letter_spacing(1.0),
+///   theme=@style.Theme::light(),
+/// )
+/// let base = measure_line_width("ab", cs0)
+/// let spaced = measure_line_width("ab", cs1)
+/// assert_true(base > 0.0)
+/// assert_true((spaced - (base + 1.0)).abs() < 0.000001) // one 1px gap
+/// assert_true(measure_line_width("", cs1) == 0.0)
+/// clear_text_metrics_cache()
+/// ```
 pub fn measure_line_width(s : String, cs : @style.ComputedStyle) -> Double {
   let base = measure_raw(s, cs)
   if cs.letter_spacing == 0.0 || s.length() == 0 {
@@ -369,13 +442,98 @@ fn apply_text_transform(s : String, tt : @style.TextTransform) -> String {
 }
 
 ///|
-/// Lays out `s` with the typography, white-space handling, wrapping and
-/// overflow settings of `cs`.
+/// Lays out `s` with the typography, `white_space`, `text_transform`,
+/// `text_overflow` and line metrics of `cs`. All size results are in pixels
+/// (`Double`); `cs.line_height` is a unitless multiplier.
 ///
-/// * `max_width <= 0` disables wrapping (natural width).
-/// * `max_height <= 0` does not clamp the number of lines.
-/// * `text_overflow: Ellipsis` truncates overflowing lines with `…`; otherwise
-///   overflowing lines are clipped (dropped).
+/// Pipeline and units (`max_width` and `max_height` default to `0.0`):
+/// - Line height per line is `line_px = cs.font_size * cs.line_height` pixels.
+/// - Step 1, `text_transform` (ASCII case mapping only): `Uppercase`/`Lowercase`
+///   map ASCII letters of all characters via `to_ascii_uppercase`/
+///   `to_ascii_lowercase`; `Capitalize` uppercases the first non-whitespace
+///   character after each whitespace run and leaves other characters unchanged.
+/// - Step 2, whitespace and paragraph splitting by `cs.white_space`:
+///   `Pre` and `PreWrap` preserve whitespace runs, normalize `\r\n` and `\r` to
+///   `\n` and split into paragraphs at `\n` (blank lines become empty lines).
+///   Other modes (`Normal`, `NoWrap`, ...) collapse every Unicode whitespace run
+///   (including newlines and tabs) to one ASCII `' '` and trim both ends of the
+///   whole string. Empty content still produces at least one `TextLine` with
+///   `text = ""`.
+/// - Step 3, greedy UAX#14 wrapping per paragraph: wrapping is enabled only when
+///   `white_space` is `Normal` or `PreWrap` AND `max_width > 0.0` (so `Pre` and
+///   `NoWrap` never wrap, and `max_width <= 0.0` disables wrapping to natural
+///   width). Breaks are taken at non-`Prohibited` `@segmentation.line_breaks`
+///   opportunities; leading spaces at a new line start and trailing spaces on a
+///   finished line are trimmed. A single break unit wider than `max_width` on an
+///   otherwise empty line falls back to extended-grapheme-cluster splitting
+///   (`@segmentation.graphemes`), never splitting inside one grapheme cluster (a
+///   single grapheme wider than `max_width` still overflows its own line).
+/// - Step 4, per-line ellipsis (only when `cs.text_overflow is Ellipsis` AND
+///   wrapping is off `!wrap_on` AND `max_width > 0.0`): each line whose
+///   untrimmed advance width (`measure_line_width(line, cs)`) exceeds
+///   `max_width + 0.000001` is shortened at a grapheme boundary with trailing
+///   spaces trimmed and `"…"` appended (`fit_ellipsis`). Lines that fit are
+///   kept untrimmed in this pass. If `"…"` alone exceeds `max_width`, `"…"` is
+///   still returned and can exceed `max_width`. With wrapping enabled, this
+///   per-line ellipsis pass does not run.
+/// - Step 5, height clamp (only when `max_height > 0.0` and `line_px > 0.0`):
+///   allows `max(1, (max_height / line_px).to_int())` lines (so `max_height`
+///   smaller than one line still keeps one line). When there are more lines,
+///   lines after the last kept line are dropped, and the last kept line gets
+///   `"…"` appended when `text_overflow` is `Ellipsis` (via `fit_ellipsis` when
+///   `max_width > 0.0`, else `line + "…"`), or is kept as-is otherwise;
+///   `ellipsized` is set to `true` only when `text_overflow` is `Ellipsis` (never
+///   clearing a flag already set by Step 4). `max_height <= 0` never clamps.
+/// - Step 6, final `TextLine` construction: `Pre` lines keep their trailing
+///   whitespace verbatim while all other modes have trailing whitespace
+///   trimmed (`trim_end_spaces`), and `TextLine.width` is measured on that
+///   final `text` via `measure_line_width` (including `letter_spacing`).
+///   `LaidOutText.width` is the maximum line width and `height` is
+///   `lines.length() * line_px`.
+///
+/// Caching and thread rules: results are memoized process-wide in
+/// `g_laid_text_cache` keyed by `(s, font_family, font_size, font_weight,
+/// font_flags, letter_spacing, line_height, white_space mode, is Ellipsis,
+/// text_transform, max_width, max_height)` (using `Double` bit patterns). The
+/// cache clears wholesale at 32768 entries. The cache stores its own internal
+/// result and each call returns a fresh `lines` array copy (both on cache hit
+/// and cache miss), so callers may freely mutate `result.lines` without
+/// affecting cached entries or later calls. Main/UI thread only (measures via
+/// kit fonts). Call `clear_text_metrics_cache()` after runtime font changes or
+/// between tests.
+///
+/// Example:
+/// ```mbt nocheck
+/// let cs = @style.resolve(
+///   @style.Style::new()
+///     .font_size(14.0)
+///     .line_height(1.4)
+///     .white_space(@style.Normal),
+///   theme=@style.Theme::light(),
+/// )
+/// let one = layout_text("  hello\nworld  ", cs)
+/// assert_eq(one.lines.length(), 1)
+/// assert_eq(one.lines[0].text, "hello world")
+/// assert_true((one.height - 19.6).abs() < 0.0001)
+/// let pre = @style.resolve(
+///   @style.Style::new().font_size(10.0).line_height(2.0).white_space(@style.Pre),
+///   theme=@style.Theme::light(),
+/// )
+/// let multi = layout_text("a\nb", pre)
+/// assert_eq(multi.lines.length(), 2)
+/// assert_true(multi.height == 40.0) // 2 * (10.0 * 2.0)
+///
+/// let nw = @style.resolve(
+///   @style.Style::new()
+///     .font_size(14.0)
+///     .white_space(@style.NoWrap)
+///     .text_overflow(@style.Ellipsis),
+///   theme=@style.Theme::light(),
+/// )
+/// let cut = layout_text("hello world hello world", nw, max_width=40.0)
+/// assert_true(cut.ellipsized)
+/// assert_true(cut.lines[0].text.has_suffix("…"))
+/// ```
 pub fn layout_text(
   s : String,
   cs : @style.ComputedStyle,
@@ -400,14 +558,14 @@ pub fn layout_text(
     mh: mh.reinterpret_as_int64(),
   }
   match g_laid_text_cache.get(key) {
-    Some(hit) => hit
+    Some(hit) => { ..hit, lines: hit.lines.copy() }
     None => {
       let res = layout_text_uncached(s, cs, mw, mh)
       if g_laid_text_cache.length() >= 32768 {
         g_laid_text_cache.clear()
       }
       g_laid_text_cache[key] = res
-      res
+      { ..res, lines: res.lines.copy() }
     }
   }
 }
@@ -498,11 +656,11 @@ fn layout_text_uncached(
   if cs.text_overflow is @style.Ellipsis && !wrap_on && mw > 0.0 {
     for i = 0; i < raw.length(); i = i + 1 {
       let line = raw[i]
-      if measure_line_width(trim_end_spaces(line), cs) > mw + 0.000001 {
+      if measure_line_width(line, cs) > mw + 0.000001 {
         lines_buf.push(fit_ellipsis(line, cs, mw))
         ellipsized = true
       } else {
-        lines_buf.push(trim_end_spaces(line))
+        lines_buf.push(line)
       }
     }
   } else {
@@ -537,13 +695,19 @@ fn layout_text_uncached(
       for i = 0; i < kept.length(); i = i + 1 {
         lines_buf.push(kept[i])
       }
-      ellipsized = true
+      if cs.text_overflow is @style.Ellipsis {
+        ellipsized = true
+      }
     }
   }
   let lines : Array[TextLine] = []
   let mut max_w = 0.0
   for i = 0; i < lines_buf.length(); i = i + 1 {
-    let txt = trim_end_spaces(lines_buf[i])
+    let txt = if cs.white_space is @style.Pre {
+      lines_buf[i]
+    } else {
+      trim_end_spaces(lines_buf[i])
+    }
     let w = measure_line_width(txt, cs)
     if w > max_w {
       max_w = w

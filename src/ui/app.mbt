@@ -1,21 +1,35 @@
 // `App`, `elmish` and headless/windowed sessions.
 
 ///|
-/// An application: a thunk returning the root `Val[Html]` (called once when
-/// the app is mounted; state helpers inside create their cells at that moment).
+/// An application: a reusable mount specification wrapping a thunk that returns
+/// the root `Val[Html]` (plus mount cleanup hooks). `App` itself is not a window
+/// or a mounted view: the thunk is called once per mount (in `mount_headless`,
+/// `mount_window` or `run`), and state helpers called inside it create fresh
+/// cells at that moment, so one `App` value can be mounted more than once.
 ///
-/// Construct with `App::new`, `new`, or the TEA helper `elmish`. Run it in a
-/// native window with `run` (blocking), embed it in an external event loop with
-/// `mount_window` (non-blocking `WindowHost`), or drive it offscreen in tests
-/// with `mount_headless` (`Session`).
+/// Construct with `App::new`, `new`, or the TEA helper `elmish`. Choose a host:
+/// - `run` (or `mount` / `hydrate`): blocking native window loop (`@kit.run_event_loop()`),
+///   owning and freeing its internal `WindowHost` automatically.
+/// - `run_cli` (defined in `cli.mbt`): synchronous CLI entry point handling
+///   `--size WxH`, `--screenshot FILE`, `--storyboard DIR` and `--frames DIR`,
+///   falling back to `run` when none of those flags is given.
+/// - `mount_window`: non-blocking native window returning `WindowHost?` for a
+///   custom or external main-thread event loop. The `WindowHost` owns its
+///   `Session` (`host.session()` is borrowed — never `free()` it directly).
+/// - `mount_headless`: offscreen `Session` for tests and screenshots; the caller
+///   drives input and `tick(ms)` and must call `session.free()` when done.
+///
+/// For `moonbitlang/core/async` coroutine IO (HTTP, sockets, files) alongside a
+/// native window, use `justjavac/bui/ui/async_window`'s `run_window` instead of
+/// `run`, which owns and blocks inside the default native event loop.
 ///
 /// ```mbt nocheck
 /// enum Msg {
 ///   Inc
 /// }
 ///
-/// fn counter() -> @ui.App {
-///   @ui.elmish(
+/// fn counter() -> App {
+///   elmish(
 ///     model=0,
 ///     view=fn(n : Int, emit : @cmd.Emit[Msg]) {
 ///       @html.div([
@@ -36,21 +50,92 @@ pub struct App {
 }
 
 ///|
-/// Creates an `App` from a root view thunk returning `Val[Html]`.
-/// The thunk is called once when the app is mounted.
+/// Creates an `App` from a root view thunk `view : () -> Val[Html]`.
+///
+/// The thunk is called once per mount (when `mount_headless`, `mount_window` or
+/// `run` runs), not when `App::new` is called. Put `create_state`,
+/// `create_pure_state` or `create_variable` calls inside `view` so each mount
+/// gets its own state cells; create static trees with `Val::constant`.
+///
+/// Ownership note: `App::new` registers no mount cleanup hooks. `Session::free`
+/// only disposes state cells whose mount registered hooks (such as `elmish`).
+/// If `view` calls `create_state(..., subscriptions=...)` directly, those cells'
+/// `@sub` listeners are not unloaded by `session.free()` alone — prefer `elmish`
+/// for subscription-owning TEA apps, and call `reset_runtime()` between isolated
+/// headless tests to clear global timers, listeners and the virtual clock.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.div(id="hello", "Hello, bui"))
+/// })
+/// let s : Session = app.mount_headless(width=240, height=80)
+/// ignore(s.has_text("Hello, bui")) // true
+/// s.free()
+/// reset_runtime()
+/// ```
 pub fn App::new(view : () -> Val[Html]) -> App {
   { mount: fn() -> (Val[Html], Array[() -> Unit]) { (view(), []) }, }
 }
 
 ///|
-/// Top-level constructor (rabbita parity: `@ui.new(view)`).
+/// Top-level constructor equivalent to `App::new(view)` (Rabbita parity:
+/// `@ui.new(view)` from user packages, `new(view)` inside `@ui`). The `view`
+/// thunk is called once per mount; see `App::new` for state-cell and cleanup
+/// ownership rules.
 pub fn new(view : () -> Val[Html]) -> App {
   App::new(view)
 }
 
 ///|
-/// Elmish-style app: one state cell, `view(model, emit)` and
-/// `update(model, msg, emit) -> (model, cmd)`.
+/// Elmish-style TEA app: one state cell holding `model`, rendered by
+/// `view(model, emit)` and transitioned by `update(model, msg, emit) -> (model, cmd)`.
+///
+/// - `model~` is the initial model; `Model` must implement `Eq`, which the root
+///   `Val` uses to skip `view` re-evaluation when the model compares equal.
+/// - `view~` receives the current model and a `Emit[Msg]` message emitter and
+///   returns an `Html` tree.
+/// - `update~` returns `(next_model, cmd)`. Messages emitted through `emit` are
+///   enqueued and applied in FIFO order during `drain()` (run after DOM/native
+///   handlers, inside `emit_key_down`, inside `tick`, etc.).
+/// - `subscriptions?` (`(Model, Emit[Msg]) -> @sub.Sub`) is loaded at mount and
+///   diffed after every model update.
+///
+/// Lifecycle and ownership: `elmish` registers a mount cleanup hook that calls
+/// `dispose_state_cell` on `Session::free()` or `WindowHost::free()` (or when
+/// `App::run` exits). That unloads the cell's running subscriptions and detaches
+/// its emitter so queued or delayed messages arriving after teardown become
+/// no-ops. The virtual clock (`now_ms`), `Cmd::delay` timer queue and window-level
+/// `@sub` listeners remain process-global and shared across mounted sessions.
+///
+/// Async effects: under default synchronous `App::run`, `@cmd.effect` /
+/// `perform` / `attempt` block the UI thread until the async function returns —
+/// do not run long network or file downloads inside them there. Use
+/// `justjavac/bui/ui/async_window`'s `run_window` for `core/async` IO apps.
+///
+/// Example:
+/// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = elmish(
+///   model=0,
+///   view=fn(n : Int, _emit : @cmd.Emit[Int]) -> Html {
+///     @html.div(id="counter", n.to_string())
+///   },
+///   update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+///     (n + msg, @cmd.none)
+///   },
+///   subscriptions=fn(_n : Int, emit : @cmd.Emit[Int]) -> @sub.Sub {
+///     @sub.every(100, emit(1))
+///   },
+/// )
+/// let s : Session = app.mount_headless(width=200, height=80)
+/// ignore(s.texts()) // ["0"] at virtual t=0
+/// s.tick(100)
+/// ignore(s.texts()) // ["1"] after one 100 ms interval
+/// s.free()
+/// ignore(active_subscriptions()) // 0: elmish free hook unloaded `every`
+/// reset_runtime()
+/// ```
 pub fn[Model : Eq, Msg] elmish(
   model~ : Model,
   view~ : (Model, Emit[Msg]) -> Html,
@@ -71,19 +156,70 @@ pub fn[Model : Eq, Msg] elmish(
 }
 
 ///|
-/// A mounted application (headless or windowed): owns the evaluated HTML, the
-/// layout/render node list and (headless) an offscreen raster.
+/// A mounted application (headless or windowed): holds the evaluated root `Val`,
+/// the last `Html` tree and flat layout/paint node list, interaction and scroll
+/// state, and (for headless mounts with a valid size) an offscreen raster.
 ///
-/// In headless sessions (`App::mount_headless`), synthesise input with `click`,
-/// `press`/`release`, `key`, `mouse_move`, `wheel`, etc., advance timers,
-/// `Cmd::delay` and subscriptions with `tick(ms)`, and release resources with
-/// `free` when finished.
+/// Ownership depends on how it was created:
+/// - `App::mount_headless` returns a session owned by the caller (with an
+///   offscreen raster). Always call `session.free()` when done. Input helpers
+///   synthesise events, `tick(ms)` advances the virtual clock in milliseconds,
+///   and `pixels()` / `save_png` read the rendered raster.
+/// - `App::mount_window` creates a session owned by the `WindowHost`.
+///   `WindowHost::session()` returns a **borrowed `Session`**: never call
+///   `session.free()` on it — release it with `host.free()`. Windowed sessions
+///   have no session raster (`pixels()` returns `None`); painting goes into kit's
+///   window raster via `WindowHost` draw callbacks.
 ///
+/// Shared runtime state: the virtual clock (`now_ms()`), `Cmd::delay` timer
+/// queue, `@sub.every` timers and window-level `@sub` listeners (`on_key_down`,
+/// `on_key_up`, `on_mouse_move`, `on_scroll`, `on_resize`, `on_visibility_change`,
+/// `on_animation_frame`) live in process-global registries shared by every
+/// session in the process. `s.tick(ms)` advances that shared clock and fires
+/// shared timers, and `s.key(...)`/`mouse_move`/`wheel`/`resize` also notify
+/// matching global `@sub` listeners from other live sessions. `elmish` unloads
+/// its own cell's subscriptions via its `free` hooks; `reset_runtime()` clears
+/// all queued jobs, timers, subscriptions and resets `now_ms` to `0` — use it
+/// between independent headless tests (after `session.free()`).
+///
+/// Native controls vs DOM state (`<input>`, `<textarea>`, `<select>`):
+/// - Native input controls are backed by real kit widgets hosted in an offscreen
+///   `IslandHost` (painted into the page via overlay snapshots; query their live
+///   values with `native_input_text`, `native_input_checked`, `native_select_index`
+///   and real native text focus with `text_input_focused()`).
+/// - Omitting `value` on a text `<input>` (or `checked` on checkbox/radio, `value`
+///   on range) leaves that control **uncontrolled**: flushes do not overwrite
+///   what the user or `type_text` typed. Passing `value=`/`checked=` (or a
+///   controlled `select` selection via `attrs` `value` or `selected` on
+///   `@html.option`) makes it **controlled**: pair it with `on_input`/`on_change`
+///   updating the model, or your model's value overwrites edits on flush.
+/// - Programmatic native checkbox/range/select changes are pushed **silently**
+///   (no `on_change` echo) using `set_num("value", v)` on the native node
+///   (`set_value` in kit is the notifying setter that emits change). There is
+///   no `Session::set_num` method: use controlled `@html` props from state, or
+///   `node.set_num("value", v)` / `NativeControl::set_num("value", v)` when
+///   working with native handles directly. Use `click_id`/`key`/`type_text` to
+///   simulate *user* edits that should fire events.
+/// - Native text edits emit `input`; `change` fires on blur/submit when text
+///   changed (native Enter/Return also triggers submit `change`, so bind either
+///   `on_change` or `keydown` Return for form submit, not both). Checkbox/radio
+///   `on_change`/`on_input` receive string `"true"`/`"false"` (`TextData`), not
+///   `BoolData`.
+/// - Elements without an explicit `id` attribute use an internal layout path
+///   (such as `"n_0"`) as their render-node `id`, which `bounds`/`focused()` and
+///   `native_input_text` also match. Prefer explicit `id` values in tests.
+///
+/// Example:
 /// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.div(id="root", "hello"))
+/// })
 /// let session = app.mount_headless(width=320, height=240)
-/// let _ = session.click(40.0, 30.0)
+/// ignore(session.click(40.0, 30.0))
 /// session.tick(100)
+/// ignore(session.texts()) // includes "hello"
 /// session.free()
+/// reset_runtime()
 /// ```
 pub struct Session {
   priv root_val : Val[Html]
@@ -92,6 +228,7 @@ pub struct Session {
   priv height : Ref[Int32]
   priv theme : @style.Theme
   priv raster : Ref[@kit.Raster?]
+  priv headless_raster : Bool
   priv nodes : Ref[Array[RNode]]
   priv html : Ref[Html]
   priv pressed : Ref[(Double, Double)?]
@@ -141,6 +278,7 @@ fn session_of(
   theme : @style.Theme,
   raster : @kit.Raster?,
   free_hooks? : Array[() -> Unit],
+  headless_raster? : Bool,
 ) -> Session {
   {
     root_val,
@@ -149,6 +287,7 @@ fn session_of(
     height: Ref(h),
     theme,
     raster: Ref(raster),
+    headless_raster: headless_raster.unwrap_or(false),
     nodes: Ref([]),
     html: Ref(@html.Html::nothing()),
     pressed: Ref(None),
@@ -394,8 +533,52 @@ fn html_shape_eq(a : Html, b : Html) -> Bool {
 }
 
 ///|
-/// Mounts the app offscreen: evaluates the view, drains initial commands and
-/// renders the first frame into a `w` x `h` raster.
+/// Mounts the app offscreen for tests, storyboards and screenshots.
+///
+/// Evaluates the app mount thunk once (creating fresh state cells inside it),
+/// allocates an offscreen `@kit.Raster` of `width` x `height` pixels (`Int32`,
+/// defaults `640` x `480`), builds a caller-owned `Session` (default theme
+/// `@style.Theme::dark()`), drains pending initial runtime jobs (`drain()`) and
+/// renders the first frame (`s.flush()`). Native input controls
+/// (`<input>`/`<textarea>`/`<select>`) are hosted in an offscreen kit context and
+/// composited into that raster on flush.
+///
+/// - The caller owns the returned `Session` and must call `session.free()` when
+///   finished. The `App` value itself is not freed and can be mounted again.
+/// - Pass positive `width`/`height`: `@kit.Raster::new` returns `None` for
+///   non-positive dimensions (or allocation failure), leaving a session that
+///   still computes layout and processes input but initially has no raster
+///   (`pixels()` returns `None`); a later positive `resize` allocates the raster.
+/// - The session shares the process-global virtual clock, timer queue and `@sub`
+///   listeners with any other sessions. Call `reset_runtime()` before mounting
+///   in isolated tests (and after `free()`) so leftover timers or `now_ms` from
+///   earlier tests do not leak in.
+///
+/// Example:
+/// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(
+///     @html.div(
+///       id="box",
+///       style=@style.Style::new().width(120.0).height(40.0),
+///       "box",
+///     ),
+///   )
+/// })
+/// let s = app.mount_headless(width=320, height=200, theme=@style.Theme::light())
+/// let w : Int32 = s.width()
+/// let h : Int32 = s.height()
+/// ignore((w, h)) // (320, 200)
+/// match s.bounds("box") {
+///   Some((_, _, bw, bh)) => ignore((bw, bh))
+///   None => ()
+/// }
+/// ignore(s.pixels()) // Some(BGRA bytes)
+/// s.free()
+/// ignore(s.pixels()) // None after free
+/// reset_runtime()
+/// ```
 pub fn App::mount_headless(
   self : App,
   width? : Int32,
@@ -407,7 +590,15 @@ pub fn App::mount_headless(
   let th = theme.unwrap_or(@style.Theme::dark())
   let (root_val, hooks) = (self.mount)()
   let raster = @kit.Raster::new(w, h)
-  let s = session_of(root_val, w, h, th, raster, free_hooks=hooks)
+  let s = session_of(
+    root_val,
+    w,
+    h,
+    th,
+    raster,
+    free_hooks=hooks,
+    headless_raster=true,
+  )
   let _ = drain()
   s.flush()
   s
@@ -919,8 +1110,15 @@ fn patch_laid_nodes(
 }
 
 ///|
-/// Whether any transition or keyframe animation is still active (used by the
-/// window loop to keep requesting frames).
+/// Whether any transition or keyframe animation is active, or any global
+/// `@sub.on_animation_frame` listener exists.
+///
+/// Checks non-empty CSS `transitions` and `kf_active` from the last
+/// `compute_nodes` pass (so call `flush()` or `tick()` after changing styles
+/// before reading this if you want it refreshed), plus the process-global
+/// `@sub.on_animation_frame` listener list (`has_animation_frame_listeners()` —
+/// listeners from other sessions in the same process count too). Window mode
+/// uses this to schedule ~16 ms timer wakeups in `window_wake_delay`.
 pub fn Session::has_active_animations(self : Session) -> Bool {
   !self.transitions.val.is_empty() ||
   self.kf_active.val ||
@@ -928,7 +1126,28 @@ pub fn Session::has_active_animations(self : Session) -> Bool {
 }
 
 ///|
-/// Re-evaluates the root `Val`, recomputes layout and repaints (headless).
+/// Recomputes the virtual tree and layout at the current virtual clock and
+/// prepares islands/canvas painters; headless sessions also repaint the whole
+/// offscreen raster.
+///
+/// Steps: `compute_and_prepare` (evaluates root `Val`, resolves styles and
+/// interaction flags, samples transitions/keyframes at `now_ms()` without
+/// advancing the clock, lays out nodes, syncs canvas painters and prepares
+/// native island overlays), then `paint_prepared` when `self.raster.val` is
+/// `Some` (headless `Session::flush` always full-paints without a damage clip).
+///
+/// - Does **not** advance the virtual clock or fire timers — use `tick(ms)` for
+///   that. Calling `flush()` repeatedly at the same `now_ms()` samples
+///   animations at the same timestamp.
+/// - Windowed sessions have `raster = None`: `flush()` updates the computed
+///   node tree and native overlays but paints no window pixels (kit's `draw`
+///   callback paints the window on its next render pass). `WindowHost` normally
+///   calls `mark_window_repaint*` itself after events and timers.
+/// - Most input helpers (`press`, `release`, `click`, `key`, `wheel`,
+///   `focus_id`, `blur`, `scroll_to` on change) already call `flush()` — call it
+///   manually after imperative model mutations made outside `Session` helpers.
+///   Known intentional skips: `mouse_move` skips `flush()` on no-op same-node
+///   moves, and `set_hidden` skips it when no visibility listener fired.
 pub fn Session::flush(self : Session) -> Unit {
   let w = self.width.val
   let h = self.height.val
@@ -1559,13 +1778,22 @@ fn Session::render_window_draw(
 }
 
 ///|
-/// Current viewport width in pixels.
+/// Current viewport width in pixels, returned as `Int32`.
+///
+/// Set from `mount_headless`/`mount_window` `width` and updated by
+/// `Session::resize` (headless) or when window render/draw observes a resized
+/// native viewport (`render_into` / `render_window_draw`). Returns `Int32`
+/// pixels (layout boxes in `bounds` are `Double`). See `height` and the example
+/// on `App::mount_headless`.
 pub fn Session::width(self : Session) -> Int32 {
   self.width.val
 }
 
 ///|
-/// Current viewport height in pixels.
+/// Current viewport height in pixels, returned as `Int32`.
+///
+/// Companion to `width()`: comes from the mount `height` (`Int32`, default
+/// `480`) and tracks `Session::resize` or native window viewport size changes.
 pub fn Session::height(self : Session) -> Int32 {
   self.height.val
 }
@@ -1575,11 +1803,27 @@ pub fn Session::height(self : Session) -> Int32 {
 extern "c" fn ui_raster_pixels_copy_ffi(r : @bui.Raster, out : Bytes, cap : Int, set_alpha : Int) -> Int = "mb_ui_raster_pixels_copy"
 
 ///|
-/// RGBA pixels of the headless raster (premultiplied, `0xAARRGGBB` little
-/// endian: bytes B, G, R, A). Copies directly from C into a freshly allocated
-/// `Bytes` buffer; when the target raster is opaque, alpha bytes are set to 255
-/// in the same native pass so callers get exact straight RGB without a second
-/// MoonBit-side buffer copy.
+/// Packed pixels of the headless raster, or `None` when no raster exists.
+///
+/// Returns a freshly allocated `Bytes` of `width * height * 4` bytes in
+/// little-endian `0xAARRGGBB` order — byte sequence `B, G, R, A` per pixel, with
+/// premultiplied alpha as stored in kit's raster. When the target raster is
+/// opaque (`r.alpha()` is `false`), alpha bytes are set to `255` in the same
+/// native copy pass so callers get exact RGB bytes without a second MoonBit
+/// buffer copy.
+///
+/// Returns `None` for windowed sessions (`mount_window` creates its session
+/// with `raster = None`), after `Session::free()` (which frees and clears the
+/// raster), after a non-positive `Session::resize` on a headless session (which
+/// frees its raster until the next positive `resize`), on a headless session
+/// mounted with non-positive dimensions that has not yet received a positive
+/// `resize`, or on a native copy size mismatch. Does not itself call `flush()`
+/// (input helpers already flushed).
+///
+/// Performance: each call allocates and copies the entire framebuffer. Never
+/// call `pixels()` inside a per-pixel loop — hoist `let px = session.pixels().unwrap()`
+/// outside the loop and index `px` directly. To write a PNG file, prefer
+/// `Session::save_png(path)` (in `cli.mbt`).
 pub fn Session::pixels(self : Session) -> Bytes? {
   match self.raster.val {
     Some(r) => {
@@ -1602,25 +1846,58 @@ pub fn Session::pixels(self : Session) -> Bytes? {
 }
 
 ///|
-/// The HTML tree of the last rendered frame.
+/// The evaluated `Html` tree (`@html.Html`) stored from the last `compute_nodes`
+/// pass (`self.html.val`).
+///
+/// This is the virtual element tree (tags, `Attrs` and child structure), not
+/// layout boxes: for positions and sizes use `bounds` or `style_of`, for plain
+/// text use `texts`/`has_text`, and for a serialized string snapshot use
+/// `markup()`. Event handler closures in `Attrs` are runtime values refreshed
+/// on layout reuse; inspect structure via `@html` or serialize with `markup`.
 pub fn Session::html(self : Session) -> Html {
   self.html.val
 }
 
 ///|
-/// HTML string of the last rendered frame (debug/test snapshot).
+/// HTML string of the last computed `Html` tree (`html.render_to_string()`),
+/// intended for debug prints and test snapshots.
+///
+/// Serializes tag names, `id`/`class`/`title`/`hidden` fields, deduplicated
+/// string entries in `attrs.values` (attribute-escaped), escaped child text
+/// (or raw `inner_html` when set) and omits closing tags for void elements.
+/// Note it does **not** serialize typed `attrs.style` (`@style.Style` builders
+/// passed via `style=`) or event handlers — use `style_of(id)` to inspect
+/// resolved styles.
 pub fn Session::markup(self : Session) -> String {
   self.html.val.render_to_string()
 }
 
 ///|
-/// Number of nodes in the flat render tree of the last computed frame.
+/// Number of nodes in the flat pre-order render tree of the last computed
+/// frame (`self.nodes.val.length()`), returned as `Int32`.
+///
+/// Includes the synthetic `"__root"` wrapper at index `0` (`html` root maps to
+/// index `1`), all element nodes (including `hidden` / `display: none` ones)
+/// and `#text` leaf nodes — so it is larger than just the element count.
 pub fn Session::node_count(self : Session) -> Int32 {
   self.nodes.val.length()
 }
 
 ///|
-/// Absolute rectangle `(x, y, w, h)` of the first node with element id `id`.
+/// Layout rectangle `(x, y, width, height)` in pixels (`Double` tuple) of the
+/// first node in the flat render tree with render-node `id` equal to `id`, or
+/// `None` when no node matches.
+///
+/// - Render-node `id` is the element's `id` attribute when present, otherwise
+///   its internal layout path (such as `"n_0"`).
+/// - `x`/`y` accumulate ancestor layout offsets from the viewport top-left
+///   and `width`/`height` are computed outer layout sizes. Returned `x`/`y` do
+///   **not** subtract ancestor scroll offsets and do not apply CSS `transform`;
+///   `click(x, y)` hit testing works in actual viewport screen coordinates.
+///   Use `click_id(id)` to click scrolled or transformed elements by id without
+///   converting `bounds` manually.
+/// - Nodes with `hidden` / `display: none` remain in the render tree with
+///   zero-size boxes, so `bounds` can return `Some` for them.
 pub fn Session::bounds(
   self : Session,
   id : String,
@@ -1636,7 +1913,14 @@ pub fn Session::bounds(
 }
 
 ///|
-/// All text strings currently rendered, in document order.
+/// All text leaf strings currently in the flat render tree, in pre-order
+/// document order (`nodes[i].text` values in node order).
+///
+/// Text leaves are separate `#text` nodes: multiple text children or sibling
+/// text runs produce multiple entries rather than one concatenated string per
+/// element. Also includes text under `hidden` / `display: none` elements
+/// because those nodes remain in the flat render tree. Use `has_text(needle)`
+/// for substring presence checks.
 pub fn Session::texts(self : Session) -> Array[String] {
   let out : Array[String] = []
   let nodes = self.nodes.val
@@ -1650,7 +1934,13 @@ pub fn Session::texts(self : Session) -> Array[String] {
 }
 
 ///|
-/// Whether the current HTML contains the given string in any text node.
+/// Whether at least one rendered text leaf contains `needle` as a case-sensitive
+/// substring (`String::contains`), checked against each `texts()` entry.
+///
+/// Does not match across sibling text nodes or across elements (text split
+/// across two leaves is not searched as one string) and does not search
+/// attributes or HTML markup. Use `texts()` when you need the exact strings or
+/// `markup()` for serialized HTML.
 pub fn Session::has_text(self : Session, needle : String) -> Bool {
   let ts = self.texts()
   for i = 0; i < ts.length(); i = i + 1 {
@@ -1662,8 +1952,14 @@ pub fn Session::has_text(self : Session, needle : String) -> Bool {
 }
 
 ///|
-/// Bounds of the element whose own text node equals `label` (e.g. a button
-/// with that label), searching from the last painted node backwards.
+/// Bounds `(x, y, w, h)` (`Double`) of the **parent element** of the last text
+/// leaf (searching backwards from the end of the flat node list) whose own text
+/// string equals `label` exactly (`t == label`, not substring).
+///
+/// Designed for labels such as a button's caption: returns the matching
+/// `#text` leaf's parent box (`parent >= 0` required), e.g. the button's
+/// rectangle, or `None` when no text node has that exact label. Use `has_text`
+/// for substring checks and `bounds`/`click_id` for lookup by element `id`.
 pub fn Session::bounds_by_text(
   self : Session,
   label : String,
@@ -1756,25 +2052,54 @@ fn flag_add(
 }
 
 ///|
-/// Id of the currently hovered element (if any).
+/// `id` of the deepest currently hovered element, or `None` when the pointer
+/// is not over an element (or after window pointer `Leave`).
+///
+/// Reads `hover_path` (deepest hit node only — unlike `state_flags().hover`,
+/// which applies CSS `:hover` to ancestors too). Returns the element's `id`
+/// attribute when set, otherwise its internal layout path such as `"n_0"`;
+/// returns `None` when the stored path is no longer in the render tree.
 pub fn Session::hovered(self : Session) -> String? {
   self.id_of_path(self.hover_path.val)
 }
 
 ///|
-/// Id of the currently pressed (active) element (if any).
+/// `id` (or internal layout path when no `id` attribute) of the currently
+/// pressed (`active_path`) element, or `None` when no element is held down.
+///
+/// Set by `press` on an enabled element and cleared by `release` (and by
+/// presses on empty/disabled targets). `:active` styling also applies to
+/// ancestors via `state_flags`, while `active()` names only the pressed node.
 pub fn Session::active(self : Session) -> String? {
   self.id_of_path(self.active_path.val)
 }
 
 ///|
-/// Id of the currently focused element (if any).
+/// `id` (or internal layout path when no `id` attribute) of the element at the
+/// session's DOM focus path (`focus_path`), or `None` when unfocused or when
+/// that node is no longer mounted.
+///
+/// This is DOM/session focus, which is not always identical to native widget
+/// focus: native Escape (`TE_CANCEL`) or Return (`TE_CONFIRM`) on a native text
+/// input drops kit focus without rewriting `focus_path` (Escape sets internal
+/// suppression state; Return allows subsequent keys to refocus). To check
+/// whether a text-like native control currently holds real native keyboard
+/// focus, call `text_input_focused()` (queries `IslandHost::focused()` directly).
+/// Prefer these queries over maintaining `Model.focused_input` mirrors via
+/// `on_focus`/`on_blur` for shortcut filtering — see `Session::key`.
 pub fn Session::focused(self : Session) -> String? {
   self.id_of_path(self.focus_path.val)
 }
 
 ///|
-/// Interaction flags of the first rendered node with element id `id`.
+/// Interaction `StateFlags` (`hover`, `active`, `focus`, `disabled` booleans)
+/// of the first rendered node with render-node `id` equal to `id`, or `None`
+/// when no node has that `id` (or internal layout path for id-less elements).
+///
+/// `hover` and `active` follow CSS chain semantics (`flag_chain_add` marks the
+/// hovered/pressed node and its ancestors), `focus` is set only on the focused
+/// element itself, and `disabled` also includes `disabled` / `aria-disabled`
+/// attributes via `elem_node_flags`.
 pub fn Session::state_flags(self : Session, id : String) -> @style.StateFlags? {
   let nodes = self.nodes.val
   for i = 0; i < nodes.length(); i = i + 1 {
@@ -1786,7 +2111,15 @@ pub fn Session::state_flags(self : Session, id : String) -> @style.StateFlags? {
 }
 
 ///|
-/// Resolved style of the first rendered node with element id `id`.
+/// Resolved `ComputedStyle` (`@style.ComputedStyle`) of the first rendered node
+/// with render-node `id` equal to `id`, or `None` when no node matches.
+///
+/// This is the effective style stored on the render node: UA/tag defaults and
+/// author typed `Style` merged, `@style.Theme` and parent inheritance applied,
+/// interaction overlays (`hover`/`active`/`focus`/`disabled`) resolved, and
+/// active CSS transition or keyframe overrides applied. Use this rather than
+/// `markup()` to assert styles because typed `style=` builders do not appear
+/// in `render_to_string()`.
 pub fn Session::style_of(self : Session, id : String) -> @style.ComputedStyle? {
   let nodes = self.nodes.val
   for i = 0; i < nodes.length(); i = i + 1 {
@@ -1798,8 +2131,22 @@ pub fn Session::style_of(self : Session, id : String) -> @style.ComputedStyle? {
 }
 
 ///|
-/// Frees session resources (headless raster, native islands and canvas painter
-/// registrations); idempotent.
+/// Releases this session's resources; idempotent (safe to call twice).
+///
+/// What it releases:
+/// - Runs and clears mount `free_hooks` (`elmish` registers `dispose_state_cell`,
+///   which unloads that cell's running subscriptions and detaches its emitter).
+/// - Releases this session's canvas painter registrations (`canvas_sid`).
+/// - Frees and clears the headless offscreen raster (`pixels()` then returns
+///   `None`); windowed sessions never had one.
+/// - Frees the native `InputIsland` `IslandHost` (its own kit context, raster
+///   and controls) and clears its control maps and overlay ref.
+///
+/// What it does **not** do: it does not close or free a native `WindowHost`
+/// window (never call it on a borrowed `host.session()` — use `host.free()`),
+/// and it does not reset the shared virtual clock (`now_ms`), queued global
+/// `Cmd::delay` timers or other sessions' listeners (`reset_runtime()` does
+/// that between isolated headless tests).
 pub fn Session::free(self : Session) -> Unit {
   if self.freed {
     return
@@ -2217,9 +2564,28 @@ fn keyboard_from(
 }
 
 ///|
-/// Synthesises a pointer press at `(x, y)`: updates hover/active/focus flags
-/// and dispatches `mousedown` bubbling from the hit node. Disabled nodes
-/// ignore pointer presses.
+/// Synthesises a primary-button pointer press at viewport pixel coordinates
+/// `(x, y)` (`Double`, origin top-left): updates hover/active/focus flags and
+/// dispatches bubbling `mousedown` and `pointerdown` from the hit node.
+///
+/// Behavior details (verified in `press`):
+/// - Hit testing skips `#text` nodes, `visible = false` nodes and
+///   `pointer-events: none` nodes, and checks ancestor `disabled` flags.
+///   Presses on disabled elements or empty space (`idx == 0`) do **not**
+///   dispatch `mousedown`/`pointerdown`: they clear `active_path` and `pressed`,
+///   clear `focus_path` (firing `blur` on the previously focused node), sync
+///   native focus, and forward to an open native `<select>` popup if one is open.
+/// - On an enabled target, moves focus to the nearest focusable ancestor
+///   (`input`/`textarea`/`select`/`button`/`a` or `tabindex` attribute), fires
+///   non-bubbling `blur`/`focus` handlers on focus change, syncs native island
+///   focus and forwards the press to a native control when hit (an open select
+///   popup instead consumes the press via `popup_capture`).
+/// - Re-hit tests after focus/blur handlers in case a handler re-rendered the
+///   tree. Calls `flush()` before returning.
+/// - Returns `true` when a `mousedown`/`pointerdown` handler, a hover-boundary
+///   (`mouseenter`/`mouseleave`) handler, a focus-boundary handler or native
+///   island focus/input/change event handling reported activity — not simply
+///   "pointer went down" (a bare click on an unhandled `<div>` can return `false`).
 pub fn Session::press(self : Session, x : Double, y : Double) -> Bool {
   let m = mouse_at(x, y)
   let (idx, path, disabled) = self.hit_info(x, y)
@@ -2362,9 +2728,30 @@ fn Session::captured_path(self : Session) -> String? {
 }
 
 ///|
-/// Synthesises a pointer release at `(x, y)`: clears the active flag,
-/// dispatches `mouseup` and (when the press started on the same node)
-/// `click`, bubbling from the hit node.
+/// Synthesises a primary-button pointer release at viewport pixel coordinates
+/// `(x, y)` (`Double`): clears `active_path`/`pressed` and dispatches `mouseup`,
+/// `pointerup` and (when matching the press target) `click`.
+///
+/// - When a `<select>` popup captured the press (`popup_capture`), forwards the
+///   release to the native island host and skips DOM pointer/click dispatch.
+/// - When the press started on a native island control, forwards release to the
+///   native widget (an already-checked radio is not toggled off), commits range
+///   changes via `commit_range_change` (`change` event) and drains native
+///   `input`/`change` events.
+/// - On an enabled non-popup hit target, dispatches bubbling `mouseup` and
+///   `pointerup` (and their explicit-capture equivalents to `pointer_capture`
+///   widgets when released off-target), and dispatches `click` (bubbling from
+///   the pressed path via `dispatch_to_path`) only when `was_pressed` and
+///   `path == press_path` (press and release on the same element).
+/// - Double-click tracking: a release on the same path within `0..500` virtual
+///   ms of the previous click also dispatches `dblclick` and clears the stored
+///   last-click record. Two `click()` calls in a row without advancing the
+///   clock share the same `now_ms()` and therefore fire `dblclick` on the
+///   second one — advance with `tick` or pass `tick_ms` to `click_id` when a
+///   test needs distinct single clicks.
+/// - Calls `flush()` before returning and returns `true` if any `mouseup`,
+///   `pointerup`, `click`, `dblclick`, hover-boundary or native island change
+///   handler/event reported activity.
 pub fn Session::release(self : Session, x : Double, y : Double) -> Bool {
   let m = mouse_at(x, y)
   let press_path = self.active_path.val
@@ -2472,8 +2859,47 @@ pub fn Session::release(self : Session, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Synthesises a pointer click at `(x, y)`: `press` then `release`. Returns
-/// whether any handler ran.
+/// Synthesises a primary-button pointer click at viewport pixel `(x, y)`:
+/// calls `press(x, y)` then `release(x, y)` and returns `a || b`.
+///
+/// Return-value trap: the `Bool` is whether `press` or `release` reported
+/// handler/boundary/native-island activity — **not** "did the `click` handler
+/// fire". It is `false` for many native inputs and also `false` when clicking a
+/// plain element with no handlers even if hover or focus changed. Do not use
+/// `session.click(...)`'s result as proof that "element was clicked":
+/// prefer `click_id(id)` for `id`-based clicks (whose return value means the
+/// target had bounds) and assert observable model/DOM/native state.
+///
+/// Two `click` calls at the same point without advancing the virtual clock fall
+/// inside the `0..500` ms double-click window and fire `dblclick` on the second
+/// release (see `release`).
+///
+/// Example:
+/// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = elmish(
+///   model=0,
+///   view=fn(n : Int, emit : @cmd.Emit[Int]) -> Html {
+///     @html.div([
+///       @html.button(id="inc", on_click=emit(1), "Inc"),
+///       @html.span(id="label", "n=" + n.to_string()),
+///     ])
+///   },
+///   update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+///     (n + msg, @cmd.none)
+///   },
+/// )
+/// let s = app.mount_headless(width=200, height=80)
+/// let (bx, by, bw, bh) = s.bounds("inc").unwrap()
+/// let btn_handled = s.click(bx + bw / 2.0, by + bh / 2.0)
+/// ignore(btn_handled) // true: button click handler ran
+/// ignore(s.texts()) // includes "n=1"
+/// let (lx, ly, lw, lh) = s.bounds("label").unwrap()
+/// let label_handled = s.click(lx + lw / 2.0, ly + lh / 2.0)
+/// ignore(label_handled) // false: label has no handlers
+/// s.free()
+/// reset_runtime()
+/// ```
 pub fn Session::click(self : Session, x : Double, y : Double) -> Bool {
   let a = self.press(x, y)
   let b = self.release(x, y)
@@ -2481,38 +2907,108 @@ pub fn Session::click(self : Session, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Clicks the center of the element with `id` (via [`Session::click`]). When
-/// `tick_ms` is positive, advances the virtual clock by that amount afterwards.
-/// Returns `true` when `id` had layout bounds and was clicked, and `false` only
-/// when `id` has no layout bounds (independent of whether handlers marked the
-/// click handled).
+/// Clicks the center of element `id` mapped from layout coordinates into
+/// viewport coordinates via `Session::click` and discards `click`'s handled
+/// flag.
+///
+/// The first matching node's layout center `(n.x + n.w / 2.0, n.y + n.h / 2.0)`
+/// is converted into viewport coordinates by subtracting ancestor scroll
+/// offsets and applying CSS transforms (the exact inverse of hit-test mapping),
+/// so scrolled and transformed elements can be clicked directly by id without
+/// calling `scroll_to` or converting `bounds` manually. `bounds(id)` itself
+/// still returns untransformed, unscrolled layout coordinates unchanged.
+///
+/// When `tick_ms` is `Some(ms)` with `ms > 0` (`Int32` milliseconds), advances
+/// the virtual clock by `tick_ms` with `tick(ms)` *after* the click (an extra
+/// tick and flush; `None` or `ms <= 0` does not tick).
+///
+/// Returns `true` iff a node with render-node `id` equal to `id` exists in the
+/// flat render tree and the center click was executed, and `false` iff no such
+/// node exists. This is independent of whether any click handler ran, whether
+/// the click actually hit the target or whether the element is disabled — so
+/// assert resulting text/native values after clicking.
+///
+/// Caveats: like a real click at that viewport point, the click can miss the
+/// target when it is scrolled out of view, clipped by an ancestor or covered by
+/// another element. `hidden` / `display: none` nodes still exist in the render
+/// tree with zero-size bounds, so `click_id` still returns `true` on an
+/// invisible target. If a CSS transform homography cannot be mapped, falls back
+/// to the untransformed layout center.
 ///
 /// ```mbt nocheck
-/// assert_true(session.click_id("btn-add", tick_ms=16))
+/// reset_runtime()
+/// let app : App = elmish(
+///   model=0,
+///   view=fn(n : Int, emit : @cmd.Emit[Int]) -> Html {
+///     @html.button(id="btn-add", on_click=emit(1), "Add " + n.to_string())
+///   },
+///   update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+///     (n + msg, @cmd.none)
+///   },
+/// )
+/// let session = app.mount_headless(width=200, height=80)
+/// let clicked = session.click_id("btn-add", tick_ms=16)
+/// ignore(clicked) // true: "btn-add" exists in the render tree
+/// ignore(session.texts()) // includes "Add 1"
+/// ignore(session.click_id("missing")) // false: no matching node
+/// session.free()
+/// reset_runtime()
 /// ```
 pub fn Session::click_id(self : Session, id : String, tick_ms? : Int32) -> Bool {
-  match self.bounds(id) {
-    Some((x, y, w, h)) => {
-      let _ = self.click(x + w / 2.0, y + h / 2.0)
-      let ms = tick_ms.unwrap_or(0)
-      if ms > 0 {
-        self.tick(ms)
-      }
-      true
+  let nodes = self.nodes.val
+  let mut found = -1
+  for i = 0; i < nodes.length(); i = i + 1 {
+    if nodes[i].id == id {
+      found = i
+      break
     }
-    None => false
   }
+  if found < 0 {
+    return false
+  }
+  let n = nodes[found]
+  let lx = n.x + n.w / 2.0
+  let ly = n.y + n.h / 2.0
+  let (vx, vy) = match layout_point_to_viewport(nodes, found, lx, ly) {
+    Some((x, y)) => (x, y)
+    None => (lx, ly)
+  }
+  let _ = self.click(vx, vy)
+  let ms = tick_ms.unwrap_or(0)
+  if ms > 0 {
+    self.tick(ms)
+  }
+  true
 }
 
 ///|
-/// Types `text` through [`Session::key`] as individual key events. When `into`
-/// (an element `id`) is given, clicks that element and sets focus first. Spaces
-/// use the `"space"` keysym. Each character goes through normal key dispatch
-/// (DOM `keydown`, native island edit, `input` events, `flush`).
+/// Types `text` through `Session::key` one character at a time as individual
+/// key events (each character runs full `key` dispatch and `flush`, so this
+/// performs one layout/paint flush per character).
+///
+/// - When `into` (an element `id`) is `Some(id)`, first calls `click_id(id)`
+///   and `focus_id(id)` (both results ignored: if the target is missing or
+///   disabled, focus stays where it was). When `into` is omitted, types into
+///   whatever currently holds focus — with no native control focused, `key`
+///   falls back to DOM `TextData` `input` events on the focus fallback node.
+/// - Spaces send `text = " "` with `keysym = "space"`; every other character
+///   `c` sends `text = c.to_string()` and `keysym = c.to_string()` with
+///   `mods = 0`. Thus `Keyboard::key()` is the typed character while
+///   `Keyboard::code()` (`keysym`) is `"space"` for spaces.
+/// - For native `<input>`/`<textarea>` controls, leave `value` omitted (or keep
+///   model `value` updated from `on_input`) so the model's prop does not
+///   overwrite typed text on the next `flush`. To verify what a native control
+///   holds, read `native_input_text(id)` rather than `markup()`.
 ///
 /// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.input(id="url-input"))
+/// })
+/// let session = app.mount_headless(width=420, height=80)
 /// session.type_text("https://example.com/a.zip", into="url-input")
-/// assert_eq(session.native_input_text("url-input"), Some("https://example.com/a.zip"))
+/// let _ = session.native_input_text("url-input") // Some("https://example.com/a.zip")
+/// session.free()
+/// reset_runtime()
 /// ```
 pub fn Session::type_text(self : Session, text : String, into? : String) -> Unit {
   match into {
@@ -2538,7 +3034,19 @@ fn hover_path_ne(cur : String?, target : String) -> Bool {
 }
 
 ///|
-/// Dispatches a `contextmenu` event at `(x, y)` (right-click equivalent).
+/// Dispatches a `contextmenu` event at viewport pixel `(x, y)` (right-click
+/// equivalent), bubbling `MouseData` from the hit node, then flushes.
+///
+/// Returns `true` iff at least one `contextmenu` handler ran (handlers attach
+/// via `attrs` such as `Attrs::on_cmd("contextmenu", cmd)` or
+/// `Attrs::on_mouse("contextmenu", emit_mouse)`). This does not run `press`/
+/// `release`, does not set active/focus state, and does not open any native menu
+/// by itself — handle the event in your view to open a custom popup/menu.
+///
+/// Window mode routing: in `handle_custom_event`, right-button press
+/// (`e.button == 3`) calls `context_menu` and its release is ignored, while
+/// middle-button (`e.button == 2`) press/release is ignored. Pointer capture
+/// popups do not intercept `context_menu` because it calls `dispatch` directly.
 pub fn Session::context_menu(self : Session, x : Double, y : Double) -> Bool {
   let a = self.dispatch("contextmenu", MouseData(mouse_at(x, y)), x, y)
   self.flush()
@@ -2546,8 +3054,16 @@ pub fn Session::context_menu(self : Session, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Dispatches a pinch/magnify gesture (`"magnify"`, `DoubleData(amount)`)
-/// bubbling from the element under `(x, y)`.
+/// Dispatches a pinch/magnify gesture (`"magnify"` event carrying
+/// `DoubleData(amount)`) bubbling from the element under viewport `(x, y)`, then
+/// flushes.
+///
+/// Returns `true` iff at least one `"magnify"` handler ran. Generated element
+/// constructors have no `on_magnify` label, so attach via `attrs` with
+/// `Attrs::on_double("magnify", emit_double)` (`on_double` matches `DoubleData`).
+/// `amount` is passed through unchanged in pixels-independent units chosen by
+/// the platform gesture source (`WindowHost` forwards `CustomEvent.magnify`
+/// for `CustomEventKind::Magnify`).
 pub fn Session::magnify(
   self : Session,
   x : Double,
@@ -2579,9 +3095,24 @@ fn Session::focus_index_set(self : Session, idx : Int32) -> Bool {
 }
 
 ///|
-/// Moves focus to the element with HTML `id` (`focus`/`blur` boundary events
-/// fire as for a pointer click). Returns `false` when no element has `id` or the
-/// element is disabled.
+/// Moves session DOM focus (`focus_path`) to the first non-`#text` node whose
+/// render-node `id` equals `id` (the `id` attribute, or internal layout path
+/// for id-less nodes).
+///
+/// Returns `false` when no node matches or when `disabled_in_chain` finds the
+/// node or an ancestor disabled. Unlike `focus_next`, this does not check
+/// `focusable` tag or non-zero size (`focus_index_set` checks index and disabled
+/// chain only), so it also focuses custom containers programmatically.
+///
+/// Side effects (`focus_index_set`): updates `focus_path`, and when it changes
+/// fires element-level (non-bubbling, `dispatch_self`) `blur` on the old target
+/// then `focus` on the new target; syncs native input-island focus via
+/// `sync_island_focus` (which also clears any `esc_blur_key` suppression so a
+/// previously Escape-blurred input focuses natively again); drains pending
+/// native island events (including blur `change` commits) and calls `flush()`.
+/// Returns `true` whenever the target node is accepted, even if it was already
+/// focused (re-focusing the same path skips `blur`/`focus` boundary handlers
+/// but still syncs island focus and flushes).
 pub fn Session::focus_id(self : Session, id : String) -> Bool {
   let nodes = self.nodes.val
   let mut found = -1
@@ -2598,15 +3129,33 @@ pub fn Session::focus_id(self : Session, id : String) -> Bool {
 }
 
 ///|
-/// Removes focus from the currently focused element (sets the DOM focus path
-/// to `None`, releases native input-island text focus and dispatches `blur`).
-/// Unlike focusing another widget to steal focus away, no other element gains
-/// a focus ring. Safe to call when nothing is focused. Borrowed session state
-/// is updated in place; no handles are transferred.
+/// Removes focus from the currently focused element (sets DOM `focus_path` to
+/// `None`, releases native input-island focus and dispatches `blur`).
+///
+/// Steps: if `focus_path` was `Some`, clears it and fires element-level
+/// (non-bubbling) `blur` on the old target; then calls `sync_island_focus()`
+/// (with no desired focus, releases native widget focus — queueing a blur
+/// `change` on edited native text controls), drains native island events so
+/// those `change` handlers run, and always calls `flush()` (even when nothing
+/// was focused).
+///
+/// Unlike focusing another widget to move focus away, no other element gains
+/// a focus ring. Safe to call when nothing is focused or on a borrowed session
+/// (`host.session()`): state is updated in place and no handles are transferred.
+/// After `blur()`, `focused()` is `None` and `text_input_focused()` is `false`.
 ///
 /// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.input(id="name"))
+/// })
+/// let s = app.mount_headless(width=240, height=80)
+/// let _ = s.focus_id("name")
+/// ignore(s.text_input_focused()) // true
 /// s.blur()
-/// assert_false(s.text_input_focused())
+/// ignore(s.text_input_focused()) // false
+/// ignore(s.focused()) // None
+/// s.free()
+/// reset_runtime()
 /// ```
 pub fn Session::blur(self : Session) -> Unit {
   let old = self.focus_path.val
@@ -2621,18 +3170,38 @@ pub fn Session::blur(self : Session) -> Unit {
 
 ///|
 /// Moves focus to the next (or previous when `backwards=true`) focusable
-/// element in document order, wrapping around and skipping text nodes,
-/// disabled elements, zero-size elements and elements with `tabindex="-1"`.
-/// Returns `true` when a target was focused. Borrowed session state is updated
-/// in place; no handles are transferred.
+/// element in document order, wrapping around, and returns `true` when a
+/// target was focused (`backwards` defaults to `false`).
 ///
-/// Call this from a `Tab` key handler to implement standard keyboard Tab
-/// traversal. It is explicit rather than automatic so apps that use `Tab` as
-/// their own shortcut (editors, spreadsheets, launchers) are not broken.
+/// First calls `self.flush()` so layout boxes and node list are current, then
+/// scans at most `nodes.length()` positions from the current `focus_path`
+/// (when unfocused or the focus path is stale/unmounted, forward starts after
+/// index `0` and backward starts at the last node). Skips:
+/// - index `0` (synthetic `__root`) and `#text` leaves;
+/// - elements without `focusable` (`input`/`textarea`/`select`/`button`/`a` or
+///   an explicit `tabindex` attribute make an element focusable);
+/// - `tabindex="-1"`, disabled elements or elements with a disabled ancestor
+///   (`disabled_in_chain`), and zero-size elements (`w <= 0.0 || h <= 0.0`,
+///   which also skips `display: none` boxes).
 ///
+/// When found, delegates to `focus_index_set` (fires non-bubbling `blur`/`focus`
+/// handlers on change, syncs native island focus, drains island events and
+/// flushes again). Returns `false` if no candidate qualifies (the initial
+/// `flush()` still ran). Session state is updated in place; no handles move.
+///
+/// `Tab` traversal is **explicit**, not automatic, so apps that use `Tab` as
+/// their own shortcut (editors, spreadsheets, launchers) are unaffected. When
+/// binding `Tab` on a DOM `keydown` handler over a native text input, also use
+/// `Attrs::prevent_key_default(["Tab"])` on the input or an ancestor if you
+/// want to suppress the native widget's own Tab action while keeping DOM
+/// `keydown` and `@sub.on_key_down` delivery (see `Session::key`).
+///
+/// Example:
 /// ```mbt nocheck
-/// if k.key() == "Tab" {
-///   let _ = s.focus_next(backwards=k.shift_key())
+/// fn handle_tab_focus_next(s : Session, k : @common.Keyboard) -> Unit {
+///   if k.key() == "Tab" {
+///     let _ = s.focus_next(backwards=k.shift_key())
+///   }
 /// }
 /// ```
 pub fn Session::focus_next(self : Session, backwards? : Bool) -> Bool {
@@ -2673,15 +3242,51 @@ pub fn Session::focus_next(self : Session, backwards? : Bool) -> Bool {
 }
 
 ///|
-/// Synthesises a click on the currently focused element if that element itself
-/// has a `click` handler (and is not disabled). Returns `true` when a click was
-/// dispatched. Borrowed session state is read synchronously; no handles are
-/// transferred. Use with `focus_next` so Enter/Space can activate the focused
-/// button or clickable row without maintaining an id-prefix list.
+/// Synthesises a DOM `click` on the currently focused element only when that
+/// focused element itself has a `click` handler and is not disabled (itself or
+/// via an ancestor in `disabled_in_chain`). Returns `true` when dispatched.
+///
+/// Pre-checks on `self.nodes.val` / `focus_path`: returns `false` immediately
+/// when nothing is focused, the focused path is no longer mounted, `idx <= 0`
+/// (synthetic root), the focus chain is disabled, or the focused node itself
+/// lacks `has_handler("click")` (an ancestor's `click` handler alone is not
+/// enough). Because it checks handlers rather than a tag list, native `<input>`
+/// controls without an explicit `click` handler return `false` (use `click_id`,
+/// `press`/`release` or `key` for native widget activation).
+///
+/// When eligible, computes the focused box center `(mx, my)` and calls
+/// `dispatch_to_path` for `"click"` (`MouseData` at `(mx, my)`) — dispatching
+/// `click` bubbling from the focused node through its ancestors, running
+/// returned commands and `drain()` — then calls `flush()`. It does **not**
+/// synthesise `mousedown`/`mouseup` or run native widget `press`/`release`.
+///
+/// Use with `focus_next` and `@ui.is_plain_shortcut` (for `" "`/`"Enter"`) in a
+/// keyboard handler so Enter/Space activate the focused button or clickable
+/// row without maintaining an id-prefix list. Borrowed session state is read
+/// synchronously; no handles are transferred.
 ///
 /// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = elmish(
+///   model=0,
+///   view=fn(n : Int, emit : @cmd.Emit[Int]) -> Html {
+///     @html.div([
+///       @html.button(id="save-btn", on_click=emit(1), "Save " + n.to_string()),
+///       @html.div(id="plain", "Not a button"),
+///     ])
+///   },
+///   update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+///     (n + msg, @cmd.none)
+///   },
+/// )
+/// let s = app.mount_headless(width=240, height=100)
 /// let _ = s.focus_id("save-btn")
-/// let activated = s.click_focused()
+/// ignore(s.click_focused()) // true
+/// ignore(s.texts()) // includes "Save 1"
+/// let _ = s.focus_id("plain")
+/// ignore(s.click_focused()) // false: "plain" has no click handler
+/// s.free()
+/// reset_runtime()
 /// ```
 pub fn Session::click_focused(self : Session) -> Bool {
   let nodes = self.nodes.val
@@ -2706,11 +3311,35 @@ pub fn Session::click_focused(self : Session) -> Bool {
 }
 
 ///|
-/// Synthesises a pointer move at `(x, y)`: updates the hover flag, dispatches
-/// `mousemove` / `pointermove` / `mouse_move`, and notifies `on_mouse_move`
-/// subscriptions. Recomputes layout/prepared overlays only when one of those
-/// handlers/subscriptions/boundary events ran, hover path changed, or native
-/// island work is pending; pure same-node moves with no handlers skip `flush`.
+/// Synthesises pointer motion at viewport pixel `(x, y)` (`Double`): updates
+/// hover state, forwards native island hover/drag tracking, dispatches pointer
+/// events and notifies global `@sub.on_mouse_move` subscriptions.
+///
+/// Order of work:
+/// 1. Hit tests `(x, y)` and updates `hover_path`. When the hovered path changes,
+///    fires element-level (non-bubbling) `mouseleave`/`mouseenter` on the old/new
+///    chain difference (`hover_boundary`) and `drain()`s their commands.
+/// 2. Updates native input island hover tracking and forwards `motion` to the
+///    island host (using `@kit.MOD_BUTTON1` in `mods` while `pressed` is active,
+///    or popup/host-local coordinates as appropriate), then drains native
+///    island events.
+/// 3. Dispatches bubbling `"mousemove"`, `"pointermove"` and `"mouse_move"` in
+///    that order — three separate DOM event names, so attach one, not all three.
+///    Re-hit-tests between them if an earlier handler changed `paint_scene_gen`
+///    (re-rendered the tree).
+/// 4. While the button is held (`pressed` set), elements with `pointer_capture`
+///    also receive `mousemove`/`pointermove` via `dispatch_to_path` when the
+///    hover target moves away.
+/// 5. Emits global `on_mouse_move` subscriptions (`emit_mouse_move`, which also
+///    notifies listeners belonging to other sessions and calls `drain()`).
+///
+/// `flush()` (recompute layout and prepared overlays) runs only when
+/// `changed || island_touched`, where `island_touched` is native island
+/// `render_dirty || host.needs_render()`. Pure same-node moves with no handlers,
+/// subscriptions, boundary events or island work skip `flush()` entirely.
+/// Returns `changed` (whether handlers, subscriptions, hover/boundary changes
+/// or native island events reported activity) — note a flush triggered solely
+/// by `island_touched` can still return `false`.
 pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
   let m = mouse_at(x, y)
   let (hit_idx, path, _) = self.hit_info(x, y)
@@ -2789,17 +3418,128 @@ pub fn Session::mouse_move(self : Session, x : Double, y : Double) -> Bool {
 }
 
 ///|
-/// Synthesises a key event on the focused node (falling back to node index 1
-/// when nothing has focus and a stale focus path is ignored): dispatches
-/// `keydown` and, when text was typed,
-/// `input`; then notifies `on_key_down` subscriptions. Keys listed in
-/// `Attrs::prevent_key_default` on the focused node or its ancestors skip the
-/// native widget / default text insertion step while still dispatching DOM
-/// `keydown` and notifying `on_key_down` subscriptions. If native Escape
-/// (`TE_CANCEL`) dropped kit focus on an earlier key, later keys do not
-/// resurrect native focus or insert text into that control; explicit `focus_id`
-/// or a pointer press focuses it again as usual. Return (`TE_CONFIRM`) keeps
-/// focus so editing continues after submit as before.
+/// Synthesises a key-down event and runs the full `@ui` key pipeline once.
+///
+/// Parameters (all positional): `text` is the text produced for insertion
+/// (`"a"`, `"A"`, `" "`); pass `""` for non-text keys. `keysym` is the key
+/// symbol forwarded to native widgets and used as `Keyboard.code()` (kit/X11
+/// style names such as `"Left"`, `"Right"`, `"BackSpace"`, `"Return"`,
+/// `"Escape"`, `"space"` or a letter `"a"`). `mods` (`Int32` bitmask) is decoded
+/// by `keyboard_from` as `1` Shift (`@kit.MOD_SHIFT`), `2` Ctrl
+/// (`@kit.MOD_CTRL`), `4` Alt (`@kit.MOD_ALT`) and `8` Meta (`meta_key`) — pass
+/// `0` for none and do not pass pointer button masks (`@kit.MOD_BUTTON1` is
+/// also `8` and would read as Meta). Native kit key routing itself only
+/// consumes modifier bits `1`/`2`/`4` (`MOD_SHIFT`/`MOD_CTRL`/`MOD_ALT`), so
+/// bit `8` is an `@ui` `Keyboard.meta_key` payload flag (kit has no Meta
+/// modifier bit). `Keyboard.key()` is `text` when non-empty, otherwise
+/// `keysym`.
+///
+/// Dispatch order in `key`:
+/// 1. Target selection: `pidx` is node index `1` (root element child) when
+///    `focus_path` is `None` and nodes exist, otherwise `focus_index()`
+///    (which falls back to node index `1` for a stale unmounted `focus_path`).
+///    DOM `keydown` bubbles from `idx` (`focus_index()`) via `dispatch_from`
+///    with `KeyData(k)`: runs handlers and their `Cmd`s and `drain()`s if any
+///    handler ran. Bubbling stops at `Attrs::stop_propagation` or, for plain
+///    text keys (`Attrs::stop_plain_keydown`), at single-character `key()`
+///    (`length() == 1`, no Ctrl/Alt/Meta) — Enter, Escape, Tab, arrows and
+///    modified chords still bubble.
+/// 2. Default/native routing (only this stage is skipped by
+///    `prevent_key_default`): `key_default_prevented` walks from `pidx` up
+///    through ancestors **stopping at `stop_propagation`** (`stop_plain_keydown`
+///    does not stop this walk). A `prevent_key_default` list entry matches
+///    `k.key()` or `keysym` (`code`), with `"Enter"` and `"Return"`
+///    interchangeable. If not prevented:
+///    - When `desired_focus_key()` is `Some(key)` (focused native island
+///      control, requires `focus_path` pointing to one) and not suppressed by
+///      `esc_blur_key`: syncs native focus, checks read-only permission
+///      (`readonly_key_allowed` lets navigation arrows/Home/End/PageUp/
+///      PageDown/Escape/Tab, Ctrl+A/C without Alt and empty-text modifier
+///      presses through on read-only widgets), forwards `host.key(text,
+///      keysym, mods)` to the native widget, drains native `input`/`change`
+///      events and commits range `change` via `commit_range_change`.
+///    - Otherwise (no focused native control, including `focus_path == None`):
+///      when `text.length() > 0` and `pidx > 0`, dispatches bubbling DOM
+///      `"input"` with `TextData(text)` from `pidx`.
+/// 3. Subscriptions: `emit_key_down(k)` notifies process-global
+///    `@sub.on_key_down` listeners (including other sessions' listeners) and
+///    calls `drain()`.
+/// 4. `self.flush()` recomputes layout and repaints/prepares once at the end.
+///
+/// Native Escape vs Return focus behavior:
+/// - Native Escape (`TE_CANCEL`) on a text-like island input drops kit focus
+///   without a change event. When native focus is now absent, `esc_blur_key`
+///   records that input: subsequent `key` calls skip native routing (no
+///   `sync_island_focus` resurrection, no text insertion) until explicit
+///   `focus_id` or a pointer press calls `sync_island_focus` (which clears
+///   `esc_blur_key`). `focus_path` is never mutated by this and no extra DOM
+///   `blur` events are dispatched; DOM `keydown` and `on_key_down` still fire.
+/// - Native Return (`TE_CONFIRM`) also drops kit focus (and triggers submit
+///   `change` on text inputs) but does **not** set `esc_blur_key`, so the next
+///   key's `sync_island_focus` refocuses the input — editing continues after
+///   submit. Because native Return triggers `change`, bind either `on_change`
+///   or `keydown` Return for form submit, not both.
+///
+/// Shortcut rules (common double-fire and interception traps):
+/// - Every `key` call reaches **both** DOM `keydown` bubbling and `@sub.on_key_down`
+///   subscriptions — attach a global shortcut to only one of those two channels,
+///   never both, or one key press runs the action twice.
+/// - Because `on_key_down` subscriptions run after native routing, an app
+///   cannot intercept native Escape/arrow/text keys there before the widget
+///   consumes them. Intercept in a DOM `keydown` handler and use
+///   `@html.Attrs::prevent_key_default(keys)` (the native `preventDefault()`
+///   equivalent, also usable from `@html` `attrs`) on the input or an ancestor
+///   to skip only native routing / `TextData` insertion while DOM `keydown` and
+///   `on_key_down` subscriptions still run.
+/// - On text `<input>`/`<textarea>` elements add `.stop_plain_keydown()` on
+///   `Attrs` so plain typed characters (letters, digits, space, punctuation
+///   without Ctrl/Alt/Meta) do not bubble into root shortcut handlers — no
+///   `Model.focused_input` mirror via `on_focus`/`on_blur` needed. Filter root
+///   shortcuts with `@ui.is_plain_shortcut(k, key)` (exact `k.key()` match, no
+///   Ctrl/Alt/Meta/repeat/composing; Shift allowed) or check `session.text_input_focused()`
+///   in imperative handlers.
+///
+/// Return value: `a || native || native_events || c` — `true` when a DOM
+/// `keydown` handler existed on the bubble chain, native focus/key routing or
+/// `input` handler reported activity, native island events dispatched, or an
+/// `on_key_down` listener fired.
+///
+/// Example:
+/// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = elmish(
+///   model=0,
+///   view=fn(n : Int, emit : @cmd.Emit[Int]) -> Html {
+///     @html.div([
+///       @html.input(
+///         id="q",
+///         attrs=@html.Attrs::build()
+///           .prevent_key_default(["Escape"])
+///           .on_key(
+///             "keydown",
+///             @cmd.Emit(fn(k : @common.Keyboard) -> @cmd.Cmd {
+///               if k.key() == "Escape" { emit(1) } else { @cmd.none }
+///             }),
+///           ),
+///       ),
+///       @html.span(id="esc", "esc=" + n.to_string()),
+///     ])
+///   },
+///   update=fn(n : Int, msg : Int, _emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+///     (n + msg, @cmd.none)
+///   },
+/// )
+/// let s = app.mount_headless(width=260, height=100)
+/// let _ = s.focus_id("q")
+/// s.type_text("ab")
+/// ignore(s.native_input_text("q")) // Some("ab")
+/// let _ = s.key("", "Escape", 0)
+/// ignore(s.native_input_text("q")) // still Some("ab"): native Escape skipped
+/// ignore(s.texts()) // includes "esc=1": DOM keydown still ran
+/// ignore(s.text_input_focused()) // true: native focus kept
+/// s.free()
+/// reset_runtime()
+/// ```
 pub fn Session::key(
   self : Session,
   text : String,
@@ -2889,8 +3629,29 @@ pub fn Session::key(
 }
 
 ///|
-/// Synthesises a key-up event on the focused node and notifies `on_key_up`
-/// subscriptions.
+/// Synthesises a key-up event on the focused node, forwards key release to a
+/// desired-focused native island control, notifies `@sub.on_key_up`
+/// subscriptions and flushes.
+///
+/// Parameters and behavior (`key_up`):
+/// - `text`, `keysym` and `mods` build the `@common.Keyboard` with the same
+///   rules as `Session::key` (`key()` is `text` when non-empty else `keysym`,
+///   `code()` is `keysym`, modifier bits `1` Shift / `2` Ctrl / `4` Alt /
+///   `8` Meta). Window mode calls `session.key_up("", e.keysym, e.mods)`;
+///   passing `text = ""` for non-character keys makes `k.key()` equal `keysym`.
+/// - DOM target `idx` matches `key` (node index `1` when `focus_path` is `None`
+///   and nodes exist, otherwise `focus_index()`). Dispatches bubbling `keyup`
+///   (`KeyData(k)`), running handler commands and `drain()` when a handler ran.
+///   `stop_propagation` stops bubbling; `stop_plain_keydown` applies only to
+///   `keydown`, not `keyup`.
+/// - When `desired_focus_key()` is `Some` (focused native island control),
+///   calls `st.host.key_release(keysym, mods)` (`native` result). Unlike `key`,
+///   `key_up` does not apply `prevent_key_default` and does not insert text.
+/// - Calls `emit_key_up(k)` to notify process-global `@sub.on_key_up` listeners
+///   (shared with other live sessions) and `drain()`, then calls `self.flush()`.
+///
+/// Returns `a || b || native` — `true` when a DOM `keyup` handler ran, an
+/// `on_key_up` listener fired, or the native key release returned `true`.
 pub fn Session::key_up(
   self : Session,
   text : String,
@@ -2923,26 +3684,70 @@ pub fn Session::key_up(
 }
 
 ///|
-/// Resizes the headless viewport (recreates the raster), notifies `on_resize`
-/// subscriptions and repaints.
+/// Resizes the headless viewport to `width` x `height` (`Int32` pixels),
+/// notifies `on_resize` subscriptions and repaints.
+///
+/// Sets `self.width.val`/`self.height.val` (so `width()`/`height()` and layout
+/// use the new size). When `self.raster.val` is currently `Some(r)` (headless
+/// session with a live raster), frees `r` and, for positive `width` and
+/// `height`, replaces it with `@kit.Raster::new(width, height)`. When `raster`
+/// is `None` on a headless session (from `mount_headless`, such as after a
+/// non-positive resize or non-positive mount size), a positive `resize`
+/// allocates a fresh raster. Windowed sessions keep `raster` `None`. Then emits
+/// global `emit_resize(width.to_double(), height.to_double())` to `@sub.on_resize`
+/// listeners (with `@common.Viewport` `Double` fields, before `flush()`) and
+/// calls `self.flush()`.
+///
+/// Behavior notes and caveats:
+/// - Non-positive `width` or `height` (`<= 0`) on a live headless session still
+///   updates `width()`/`height()`, frees the headless raster (so `pixels()`
+///   returns `None`), runs layout/flush (hiding native controls at zero size)
+///   and emits `resize`. A later positive `resize` on a still-live headless
+///   session recreates the raster and repaints (`pixels()` returns `Some` of
+///   `width * height * 4` bytes again).
+/// - Calls after `Session::free()` are a no-op (returning before touching size,
+///   raster or listeners) and cannot allocate or leak a new raster.
+/// - On windowed sessions this does not resize the native OS window (their
+///   `raster` stays `None`); native window resizes normally arrive through
+///   `render_into`/`render_window_draw`, which update `width`/`height` from the
+///   window rectangle and emit `resize` when the size changed.
+/// - `on_resize` listeners are process-global, so other sessions' resize
+///   listeners also receive the notification.
 pub fn Session::resize(self : Session, width : Int32, height : Int32) -> Unit {
+  if self.freed {
+    return
+  }
   self.width.val = width
   self.height.val = height
   match self.raster.val {
     Some(r) => {
       self.raster.val = None
       let _ = r.free()
-      self.raster.val = @kit.Raster::new(width, height)
+      if width > 0 && height > 0 {
+        self.raster.val = @kit.Raster::new(width, height)
+      }
     }
-    None => ()
+    None => {
+      if self.headless_raster && width > 0 && height > 0 {
+        self.raster.val = @kit.Raster::new(width, height)
+      }
+    }
   }
   let _ = emit_resize(width.to_double(), height.to_double())
   self.flush()
 }
 
 ///|
-/// Changes the simulated window visibility (`hidden=true` notifies
-/// `on_visibility_change` subscribers with `true`).
+/// Simulates a window visibility change for `@sub.on_visibility_change`
+/// subscriptions (`hidden = true` notifies subscribers with `true` meaning
+/// "window became hidden", `false` means visible again).
+///
+/// Calls `emit_visibility_change(hidden)` (global listeners, shared with other
+/// sessions) and calls `self.flush()` **only when at least one visibility
+/// listener ran** (`if fired { self.flush() }`) — unlike most input helpers,
+/// with no visibility listeners subscribed it returns without a repaint.
+/// Does not set the root element's `hidden` attribute, does not hide/show the
+/// native OS window and does not change `width()`/`height()` or layout.
 pub fn Session::set_hidden(self : Session, hidden : Bool) -> Unit {
   let fired = emit_visibility_change(hidden)
   if fired {
@@ -3019,9 +3824,34 @@ fn Session::apply_scroll_at(
 }
 
 ///|
-/// Synthesises a wheel/scroll event at `(x, y)`: scrolls the nearest scrollable
-/// container under the pointer, dispatches `scroll` and notifies `on_scroll`
-/// subscriptions.
+/// Synthesises a wheel/scroll event at viewport pixel `(x, y)` (`Double`) with
+/// wheel deltas `(dx, dy)` (`Double`), then flushes and returns whether handled.
+///
+/// Coordinate and payload details:
+/// - Builds `@common.Scroll` with `offset = { x: dx, y: dy }` and
+///   `width = height = 0.0` (`ScrollData(s)`): `s.offset_pos()` holds the wheel
+///   deltas `(dx, dy)`, **not** the element's resulting scroll position (use
+///   `scroll_of(id)` for that).
+/// - Over a native input island control (enabled hit node with an island
+///   control key, `on_island`): scrolls the native widget itself via
+///   `st.host.wheel` with kit wheel notch `delta = -1` when `dy > 0.0`, `+1`
+///   when `dy < 0.0`, else `0` (note inverted sign vs DOM scroll offset), marks
+///   island `render_dirty` and does not scroll DOM containers (`scrolled = false`).
+/// - Otherwise calls `apply_scroll_at(x, y, dx, dy)`: walks from the hit node up
+///   through ancestors and adjusts the **first ancestor whose offset actually
+///   changes** (`while idx > 0 && !changed`). Per axis, an ancestor is wheel-
+///   scrollable only when `overflow_x`/`overflow_y` is `@style.Scroll`, or
+///   `@style.Auto` with content extent exceeding box size by more than `0.5` px
+///   (`overflow: hidden` is not wheel-scrolled here). Offsets are added
+///   `cur + d` (so positive `dy` increases `scroll_y`) and clamped to
+///   `0..max(0, extent - box_size)`; an inner container already at its clamp
+///   limit leaves `changed` false so the walk continues to its parent.
+/// - Always dispatches bubbling `"scroll"` and `"wheel"` (`ScrollData(s)`) at
+///   `(x, y)` and notifies global `@sub.on_scroll` listeners (`emit_scroll(s)`),
+///   regardless of whether an offset changed, then calls `self.flush()`.
+///
+/// Returns `a || w || b || scrolled || native` (`scroll`/`wheel` handlers,
+/// `on_scroll` subscription, DOM scroll offset change or native wheel handling).
 pub fn Session::wheel(
   self : Session,
   x : Double,
@@ -3062,9 +3892,51 @@ pub fn Session::wheel(
 }
 
 ///|
-/// Programmatically scrolls the element with id `id` to `(sx, sy)` (clamped
-/// to its content extent) and repaints. When the clamped target already equals
-/// the laid-out scroll offset, returns `true` without an extra layout/paint.
+/// Programmatically scrolls the element with render-node `id` equal to `id`
+/// (`id` attribute, or internal layout path) to `(sx, sy)` (`Double` pixels),
+/// clamped to its content extent.
+///
+/// Behavior (`scroll_to`):
+/// - Finds the first node in the flat render tree with `n.id == id`; returns
+///   `false` when not found, when it matches index `0` (`found <= 0`, synthetic
+///   root) or when the node is a `#text` leaf.
+/// - Clamps `sx`/`sy` into `0.0 .. max(0.0, content_extent - box_size)` on each
+///   axis (`scroll_content_extent` walks descendant boxes). Unlike `wheel` /
+///   `apply_scroll_at`, `scroll_to` does **not** check `overflow` style before
+///   storing an offset — use it on scroll containers (`overflow` `Scroll` or
+///   `Auto`) for visible scrolling.
+/// - Stores the clamped offset in `self.scroll.val` (keyed by node `path`) and
+///   returns `true`. If the clamped target already equals the laid-out
+///   `n.scroll_x`/`n.scroll_y`, returns `true` immediately after updating the
+///   map **without** an extra `flush()`; otherwise calls `self.flush()`.
+/// - Does **not** dispatch DOM `"scroll"` or emit `@sub.on_scroll` subscriptions
+///   (unlike `wheel`, which dispatches both).
+///
+/// Example:
+/// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(
+///     @html.div(
+///       id="list",
+///       style=@style.Style::new().height(60.0).overflow(@style.Scroll),
+///       [
+///         @html.div(style=@style.Style::new().height(300.0), "item"),
+///       ],
+///     ),
+///   )
+/// })
+/// let s = app.mount_headless(width=200, height=120)
+/// ignore(s.scroll_to("list", 0.0, 80.0)) // true
+/// ignore(s.scroll_of("list")) // Some((0.0, 80.0))
+/// match s.scroll_bounds("list") {
+///   Some((_, _, _, max_y)) => ignore(max_y)
+///   None => ()
+/// }
+/// ignore(s.scroll_to("missing", 0.0, 10.0)) // false
+/// s.free()
+/// reset_runtime()
+/// ```
 pub fn Session::scroll_to(
   self : Session,
   id : String,
@@ -3100,7 +3972,13 @@ pub fn Session::scroll_to(
 }
 
 ///|
-/// Current scroll offset `(x, y)` of the element with id `id`.
+/// Current stored scroll offset `(x, y)` (`Double`) of the first node with
+/// render-node `id` equal to `id`, as `(Double, Double)?`, or `None` when no
+/// node has that `id`.
+///
+/// Reads `self.scroll.val.get(n.path)` (defaulting to `Some((0.0, 0.0))` when
+/// the element has never had a scroll offset stored). Reflects the current
+/// stored map without calling `flush()`. See `scroll_bounds` for max extents.
 pub fn Session::scroll_of(self : Session, id : String) -> (Double, Double)? {
   let nodes = self.nodes.val
   for i = 0; i < nodes.length(); i = i + 1 {
@@ -3115,8 +3993,11 @@ pub fn Session::scroll_of(self : Session, id : String) -> (Double, Double)? {
 }
 
 ///|
-/// Sets the scroll offset of the element with id `id` directly (delegates to
-/// `scroll_to`, which clamps immediately to scrollable extent) and repaints.
+/// Alias for `scroll_to(id, sx, sy)`: delegates directly and returns its `Bool`
+/// result (`true` when target found and clamped offset stored, `false` when id
+/// missing/root or a text node). Clamps immediately to scrollable content
+/// extent and repaints via `scroll_to` unless the offset is unchanged. Does not
+/// emit `scroll` DOM events or `on_scroll` subscriptions.
 pub fn Session::scroll_offset(
   self : Session,
   id : String,
@@ -3127,7 +4008,14 @@ pub fn Session::scroll_offset(
 }
 
 ///|
-/// Current scroll bounds `(scroll_x, scroll_y, max_x, max_y)` of an element.
+/// Current scroll bounds `(scroll_x, scroll_y, max_x, max_y)` (`Double` tuple)
+/// of the first node with render-node `id` equal to `id`, as
+/// `(Double, Double, Double, Double)?`, or `None` when no node has that `id`.
+///
+/// `scroll_x`/`scroll_y` come from `self.scroll.val` (default `(0.0, 0.0)`), and
+/// `max_x`/`max_y` are `max(0.0, extent - box_size)` computed from descendant
+/// layout extents (`scroll_content_extent`). Reads state without calling
+/// `flush()` and does not mutate any offset.
 pub fn Session::scroll_bounds(
   self : Session,
   id : String,
@@ -3151,8 +4039,72 @@ pub fn Session::scroll_bounds(
 }
 
 ///|
-/// Advances the virtual clock by `ms` milliseconds (timers / `Cmd::delay` /
-/// `every` / animation-frame subscriptions), drains messages and repaints.
+/// Advances the **virtual clock** by `ms` **milliseconds** (`Int32`, not
+/// seconds and not wall time), then calls `self.flush()` once.
+///
+/// Calls global `tick(ms)` (`state.mbt`, return job count ignored) which, on the
+/// shared process-global runtime:
+/// - Adds `ms` to `now_ms()` only when `ms > 0` (`ms <= 0` leaves `now_ms`
+///   unchanged and fires no `every` intervals).
+/// - Decrements remaining `@cmd.delay(cmd, ms)` one-shot timers by `step` and
+///   fires each timer whose remaining delay reaches `<= 0` (each one-shot timer
+///   fires once and is removed).
+/// - Advances `@sub.every` timers via `tick_every`: subtracts `ms` from
+///   `remaining` and catches up in a `while remaining <= 0` loop (so `tick(200)`
+///   on a 100 ms interval fires twice — at virtual t=100 and t=200; interval is
+///   clamped to at least `1` ms).
+/// - Emits one `@sub.on_animation_frame` notification with the current virtual
+///   timestamp (`now_ms()` as `Double`) — this runs even when `ms <= 0`.
+/// - Calls `drain()` to run queued update jobs, one pass of after-render effects
+///   and jobs they enqueue (bounded by `max_steps` = 10000 to break update loops).
+///
+/// Then `self.flush()` recomputes styles/layout (sampling CSS transitions and
+/// keyframes at the new virtual `now_ms()`) and paints/prepares this session.
+///
+/// Headless determinism rules:
+/// - Models, `update`, `view` and stories must read virtual time (`now_ms()` or
+///   animation-frame timestamps), never OS wall-clock time, and avoid unseeded
+///   randomness in `view`/stories.
+/// - Prefer one large `s.tick(59000)` for long waits over hundreds of tiny ticks
+///   and write model timers as single-pass `now >= due_at` settlement rather
+///   than per-tick state stepping.
+/// - The clock, `delay` timers, `every` timers and `on_animation_frame` listeners
+///   are **process-global**: `s1.tick(ms)` also updates models of other live
+///   `elmish` cells whose timers/subscriptions fire, but only calls `flush()` on
+///   `s1` (call `flush()` on another session if you also inspect its pixels).
+///   Call `reset_runtime()` between isolated tests for a clean clock starting at 0.
+/// - `Story::shot` (demo support package) calls `session.flush()` once more
+///   before reading pixels, even after `Story::tick` already flushed.
+///
+/// Example:
+/// ```mbt nocheck
+/// reset_runtime()
+/// let app : App = elmish(
+///   model=0,
+///   view=fn(n : Int, emit : @cmd.Emit[Int]) -> Html {
+///     @html.div([
+///       @html.span(n.to_string()),
+///       @html.button(id="start", on_click=emit(0), "Start"),
+///     ])
+///   },
+///   update=fn(n : Int, msg : Int, emit : @cmd.Emit[Int]) -> (Int, @cmd.Cmd) {
+///     if msg == 0 {
+///       (n, @cmd.delay(emit(1), 100))
+///     } else {
+///       (n + msg, @cmd.none)
+///     }
+///   },
+/// )
+/// let s = app.mount_headless(width=200, height=80)
+/// ignore(s.click_id("start"))
+/// ignore(s.texts()) // ["0"]
+/// s.tick(99)
+/// ignore(s.texts()) // still ["0"]
+/// s.tick(1)
+/// ignore(s.texts()) // now ["1"]
+/// s.free()
+/// reset_runtime()
+/// ```
 pub fn Session::tick(self : Session, ms : Int32) -> Unit {
   let _ = tick(ms)
   self.flush()
@@ -3255,13 +4207,90 @@ fn pump_window_clock(last_wall : Ref[Int32]) -> Int32 {
 }
 
 ///|
-/// Runs the app in a BUI window: the root is a `"custom"` node that fills the
-/// window and paints the virtual tree with the kit raster. Blocks in the
-/// native event loop until the window closes. Timer subscriptions (`every`)
-/// and `Cmd::delay` are serviced by native timers scheduled on demand, so the
-/// window sleeps at zero wakeups when no timer, animation, or
-/// `on_animation_frame` subscription is active. `gpu`, `resizable` and
-/// `scale` are accepted for source compatibility and currently ignored.
+/// Runs the app in a native BUI window and **blocks** in the native event loop
+/// until the loop exits.
+///
+/// Signature/defaults: `title? : String` (default `"rabbita_bui"`), `width?` and
+/// `height?` (`Int32`, defaults `640` and `480` pixels), `theme?` (default
+/// `@style.Theme::dark()`); `gpu`, `resizable` and `scale` are accepted for
+/// source compatibility and currently ignored. The virtual root is painted by a
+/// `"custom"` node that fills the window using kit's window raster (no session
+/// offscreen raster, so `session.pixels()` is `None`).
+///
+/// Implementation (`run`): calls `self.mount_window(...)`; on `Some(host)` runs
+/// `@kit.run_event_loop()` and then `host.free()` (which frees window, context,
+/// node tree and session and calls `@kit.text_sync()`); on `None` returns
+/// immediately without entering the loop. `on_close` always allows close.
+///
+/// Timers and clock: `@sub.every` subscriptions and `@cmd.delay` timers are
+/// serviced by native kit timers armed on demand (`window_wake_delay`), so the
+/// window sleeps with zero timer wakeups when no timer, CSS animation or
+/// `on_animation_frame` subscription is active. Virtual time advances from real
+/// monotonic elapsed milliseconds inside `event`/`on_timer` (never inside `draw`).
+///
+/// Event loops and async IO:
+/// - Use `mount_window` (returning `WindowHost?`) instead of `run` when you own
+///   an external main-thread message loop and want non-blocking `pump()`.
+/// - For `moonbitlang/core/async` coroutine IO (HTTP, sockets, files) alongside
+///   a native window, use `justjavac/bui/ui/async_window`'s `run_window` (package
+///   `justjavac/bui/ui/async_window`) instead of `run`. Call `run_window`
+///   synchronously before any `async` suspension (first statement of `async fn
+///   main`, or right after purely synchronous CLI branches that return without
+///   running default-loop async work). On default `App::run`, `@cmd.effect` /
+///   `perform` / `attempt` block the UI thread until the async function returns.
+///
+/// CLI capture via `App::run_cli` (defined in `cli.mbt`, synchronous — never
+/// starts an async event loop): `app.run_cli(title?=..., width?=..., height?=...,
+/// theme?=..., story?=..., frames?=...)` resolves flags from process args with
+/// precedence `--frames DIR` > `--storyboard DIR` > `--screenshot FILE` > `run()`:
+/// - `--size WxH` (positive ints separated by `x` or `X`) overrides `width`/
+///   `height` (`Int` defaults `640`/`480`) for headless captures and the fallback
+///   window; malformed values fall back to `width`/`height`.
+/// - `--storyboard DIR` creates `DIR`, mounts a headless session and calls
+///   `story(session, dir)` (or saves `dir/00-initial.png` when `story` is omitted),
+///   then frees the session and calls `@kit.text_sync()`. The session passed to
+///   `story` is owned by `run_cli` — use `s.save_png(...)` inside `story` and do
+///   not rely on it after `story` returns (`save_png` does not create custom
+///   subdirectories for you).
+/// - `--screenshot FILE` creates parent directories of `FILE`, mounts headlessly,
+///   saves the initial frame (`save_png`) and frees the session (does not call
+///   `story`).
+/// - `--frames DIR` creates `DIR` and calls `frames(dir)` when `frames` is given
+///   — `frames` receives **only `dir`**, not a session: mount and free your own
+///   session(s) inside `frames` (and call `@kit.text_sync()` before process exit).
+///   Without a `frames` callback it prints a warning and writes zero files.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(
+///     @html.div(id="view", style=@style.Style::new().width(200.0), "capture me"),
+///   )
+/// })
+/// app.run_cli(
+///   title="Capture demo",
+///   width=640,
+///   height=480,
+///   story=fn(s : Session, dir : String) -> Unit {
+///     // `s` is mounted and freed by `run_cli`; save into `dir` (which exists).
+///     ignore(s.click_id("view"))
+///     s.tick(16)
+///     ignore(s.save_png(dir + "/01-after-click.png"))
+///   },
+///   frames=fn(dir : String) -> Unit {
+///     // `--frames DIR` passes only `dir` — mount and free your own session.
+///     let s = app.mount_headless(width=640, height=480)
+///     let mut i = 0
+///     while i < 3 {
+///       s.tick(16)
+///       ignore(s.save_png(dir + "/frame-" + i.to_string() + ".png"))
+///       i = i + 1
+///     }
+///     s.free()
+///     @kit.text_sync()
+///   },
+/// )
+/// ```
 pub fn App::run(
   self : App,
   title? : String,
@@ -3285,17 +4314,28 @@ pub fn App::run(
 }
 
 ///|
-/// Starts the native window for this app. Kept under the `mount` name so
-/// ported entry points keep working: the desktop runtime has no DOM, so
-/// `element_id` is accepted for source compatibility and ignored.
+/// Rabbita-compatible mount entry point: calls `self.run()` with default window
+/// parameters (default title, `640` x `480`, dark theme) and blocks in the native
+/// event loop until it exits, freeing the internal host on return.
+///
+/// Kept under the `mount` name so ported Rabbita entry points (`app.mount("app")`)
+/// keep compiling. The desktop runtime has no DOM container, so `element_id` is
+/// accepted for source compatibility and ignored (`let _ = element_id`). To
+/// choose title, size or theme, call `run(title=..., width=..., height=...)` (or
+/// `run_cli` for `--size`/`--screenshot` flags) instead of `mount`.
 pub fn App::mount(self : App, element_id : String) -> Unit {
   let _ = element_id
   self.run()
 }
 
 ///|
-/// Starts the native window for this app (handling step; there is no
-/// server-rendered DOM to hydrate on the desktop runtime).
+/// Rabbita-compatible hydrate entry point: calls `self.run()` with default
+/// window parameters and blocks in the native event loop.
+///
+/// There is no server-rendered DOM to attach to on the desktop native runtime,
+/// so no SSR hydration occurs — this mounts the app fresh in a native window
+/// (identical to `run()`) and frees the internal `WindowHost` when the loop
+/// exits. Prefer `run`, `mount_window` or `mount_headless` in new code.
 pub fn App::hydrate(self : App) -> Unit {
   self.run()
 }

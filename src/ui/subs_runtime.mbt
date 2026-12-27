@@ -274,8 +274,61 @@ fn init_subs_driver() -> Unit {
 }
 
 ///|
-/// Installs the built-in subscription driver (idempotent; also called from
-/// the package initializer).
+/// Installs `@ui`'s built-in subscription driver into `@sub` (idempotent;
+/// already called automatically by this package's `fn init` at startup).
+///
+/// `@sub` stores one process-global built-in driver slot (`set_builtin_driver`).
+/// `@ui`'s driver (`builtin_driver`) loads and manages entries in the global
+/// `g_subs` lists for every `@sub.BuiltinSub` payload:
+/// `Every`, `AnimationFrame`, `Keydown`, `Keyup`, `MouseMove`, `Resize`,
+/// `Scroll` and `VisibilityChange`; other `Error` payloads return `None`
+/// (not loaded by this driver). Calling `install_sub_driver()` restores
+/// `@ui`'s driver if embedding code replaced the slot via
+/// `@sub.set_builtin_driver` with its own. It does NOT clear, unload or reload
+/// subscriptions already running in `g_subs`, and `reset_runtime()` does not
+/// uninstall the driver slot.
+///
+/// Subscription lifecycle and diffing (for advanced users):
+/// - State cells (`create_state` and friends) and `@ui.elmish` diff subscriptions
+///   via `Sub::to_map(filter_global=false)` (both `Local` and `Global` scopes
+///   load) and `diff_subs` with the global scheduler `g_sched` on initial cell
+///   creation and after every processed model update.
+/// - Keys: `every(ms, cmd)` uses key `"every(<ms>)"`; event subscriptions use
+///   fixed keys (`"on_key_down"`, `"on_key_up"`, `"on_mouse_move"`, `"on_resize"`,
+///   `"on_scroll"`, `"on_visibility_change"`, `"on_animation_frame"`). Duplicate
+///   keys within one flattened `Sub` tree receive `#1`, `#2`, ... suffixes in
+///   `Sub::to_map` so every entry stays active with its own listener/timer.
+/// - `diff_subs` semantics: keys absent from the new map run `unload`; keys
+///   present in both keep their `RunningSub` and listener/timer slot `id` and
+///   only call `update_tagger(new_payload)` (updating stored emitter or `Cmd`
+///   in place — no listener churn and `active_subscriptions()` count unchanged);
+///   keys not in the old map call `loader(payload, scheduler)` and are recorded
+///   only when the loader returns `Some(running)` (a `None` load is retried on
+///   the next diff).
+/// - Timer restarts and interval changes: because `every`'s key contains `ms`,
+///   changing `ms` changes the key (old entry unloaded, new entry loaded with
+///   `remaining = interval`), restarting its countdown. `Every` clamps non-positive
+///   intervals to `interval = 1` ms (`if ms > 0 { ms } else { 1 }`, so
+///   `@sub.every(0, cmd)` fires every 1 ms of positive `tick` advancement while
+///   keeping key `"every(0)"`).
+/// - Clock and catch-up: `every` and animation-frame subscriptions run on the
+///   virtual clock via global `tick(ms)` (`Session::tick` calls it), not OS
+///   timers. `tick_every` decrements `remaining` by `ms` and uses a `while
+///   remaining <= 0` catch-up loop, so one large `tick(ms)` can fire an `every`
+///   command multiple times; all due command refs for that `tick` are collected
+///   before any run, so unloading an `every` inside another callback on that
+///   tick does not remove its already-collected due command for that tick.
+/// - Event fan-out: `listener_emit` snapshots listener ids and emitters first,
+///   skips any id removed before its turn (`find_listener`), and runs each
+///   listener's returned `Cmd` immediately via `run_cmd`. All lists and
+///   `g_subs.next_id` are process-global across sessions and must only be
+///   touched on the main/UI thread.
+///
+/// Example:
+/// ```mbt nocheck
+/// install_sub_driver() // safe no-op-equivalent re-install of the default driver
+/// let _ = active_subscriptions()
+/// ```
 pub fn install_sub_driver() -> Unit {
   init_subs_driver()
 }
@@ -351,7 +404,47 @@ fn active_subs_count() -> Int32 {
 // ---- window-level event fan-out ---------------------------------------------
 
 ///|
-/// Delivers a key-down event to `on_key_down` subscriptions and drains.
+/// Delivers a key-down event to `@sub.on_key_down` subscriptions, runs their
+/// commands and calls `drain()`; returns `true` iff at least one listener fired.
+///
+/// Return value is `listener_emit(...) > 0` (a live listener received the
+/// event), NOT whether DOM handled the key, model changed or repaint is needed.
+/// Listeners removed earlier during this dispatch are skipped; each live
+/// listener's `Emit` runs its command via `run_cmd` immediately (enqueuing
+/// `create_state*` message jobs), and then `drain()` processes queued jobs and
+/// after-render effects. This helper does NOT flush or repaint any `Session`:
+/// `Session::key` calls it after DOM `keydown` bubbling and native routing and
+/// flushes afterwards, whereas imperative callers should call `session.flush()`
+/// themselves to see updated pixels/DOM. Main/UI thread only.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app = App::new(fn() -> Val[Html] {
+///   let (n, emit) = create_state(
+///     0,
+///     update=fn(v : Int, d : Int, _emit : Emit[Int]) -> (Int, Cmd) {
+///       (v + d, @cmd.none)
+///     },
+///     subscriptions=fn(_v : Int, emit : Emit[Int]) -> @sub.Sub {
+///       @sub.on_key_down(@cmd.Emit(fn(k : @common.Keyboard) -> @cmd.Cmd {
+///         if k.key() == "ArrowDown" { emit(1) } else { @cmd.none }
+///       }))
+///     },
+///   )
+///   n.view(fn(v : Int) -> Html { @html.div("count=" + v.to_string()) })
+/// })
+/// let s = app.mount_headless(width=160, height=40)
+/// let kb = @common.Keyboard::new(
+///   key="ArrowDown", code="ArrowDown", alt_key=false, ctrl_key=false,
+///   shift_key=false, meta_key=false, is_composing=false, repeat=false, location=0,
+/// )
+/// assert_true(emit_key_down(kb))
+/// s.flush() // emit_key_down drains jobs but does not paint the session
+/// assert_true(s.has_text("count=1"))
+/// s.free()
+/// reset_runtime()
+/// @kit.text_sync()
+/// ```
 pub fn emit_key_down(k : Keyboard) -> Bool {
   let n = listener_emit(g_subs.key_down, k)
   let _ = drain()
@@ -359,7 +452,13 @@ pub fn emit_key_down(k : Keyboard) -> Bool {
 }
 
 ///|
-/// Delivers a key-up event to `on_key_up` subscriptions and drains.
+/// Delivers a key-up event to `@sub.on_key_up` subscriptions and calls
+/// `drain()`; returns `true` iff at least one listener fired.
+///
+/// Same dispatch, skip-removed-listener, command execution and return-value
+/// semantics as `emit_key_down`. Does not flush any `Session` itself;
+/// `Session::key_up` calls it after DOM `keyup` and native key release and then
+/// flushes. Main/UI thread only.
 pub fn emit_key_up(k : Keyboard) -> Bool {
   let n = listener_emit(g_subs.key_up, k)
   let _ = drain()
@@ -367,7 +466,16 @@ pub fn emit_key_up(k : Keyboard) -> Bool {
 }
 
 ///|
-/// Delivers a pointer-move event to `on_mouse_move` subscriptions and drains.
+/// Delivers a pointer-move event (`m : @common.Mouse`) to `@sub.on_mouse_move`
+/// subscriptions and calls `drain()`; returns `true` iff at least one listener
+/// fired.
+///
+/// Read pointer coordinates via `m.client_pos()`, `m.offset_pos()` or
+/// `m.screen_pos()` (returns `Pos` with `x`/`y` in `Double` pixels). Same
+/// dispatch/drain and `n > 0` return semantics as `emit_key_down`. Does not
+/// flush any `Session` itself; `Session::mouse_move` calls it after DOM
+/// mouse/pointer handlers and includes its result in whether a flush is needed.
+/// Main/UI thread only.
 pub fn emit_mouse_move(m : Mouse) -> Bool {
   let n = listener_emit(g_subs.mouse_move, m)
   let _ = drain()
@@ -375,7 +483,15 @@ pub fn emit_mouse_move(m : Mouse) -> Bool {
 }
 
 ///|
-/// Delivers a resize event to `on_resize` subscriptions and drains.
+/// Delivers a viewport resize of `(width, height)` (in CSS/logical pixels) to
+/// `@sub.on_resize` subscriptions and calls `drain()`; returns `true` iff at
+/// least one listener fired.
+///
+/// Wraps arguments into `Viewport { width, height }` (`width` and `height` are
+/// public `Double` fields on `Viewport`). Same dispatch/drain and `n > 0`
+/// return semantics as `emit_key_down`. Does not resize or repaint a session's
+/// raster by itself: `Session::resize` recreates the raster first, then calls
+/// `emit_resize` and flushes. Main/UI thread only.
 pub fn emit_resize(width : Double, height : Double) -> Bool {
   let vp : Viewport = { width, height, }
   let n = listener_emit(g_subs.resize, vp)
@@ -384,7 +500,15 @@ pub fn emit_resize(width : Double, height : Double) -> Bool {
 }
 
 ///|
-/// Delivers a scroll event to `on_scroll` subscriptions and drains.
+/// Delivers a scroll event `s` to `@sub.on_scroll` subscriptions and calls
+/// `drain()`; returns `true` iff at least one listener fired.
+///
+/// Read payload via `s.offset_pos()` (`Pos`), `s.width()` and `s.height()`
+/// (`Double`). Meaning of fields depends on the caller: `Session::wheel`
+/// constructs `Scroll` with the wheel delta `(dx, dy)` in `offset` and
+/// `width = 0.0, height = 0.0`. Same dispatch/drain and `n > 0` return semantics
+/// as `emit_key_down`; does not flush sessions itself (`Session::wheel` flushes
+/// after calling it). Main/UI thread only.
 pub fn emit_scroll(s : Scroll) -> Bool {
   let n = listener_emit(g_subs.scroll, s)
   let _ = drain()
@@ -392,8 +516,13 @@ pub fn emit_scroll(s : Scroll) -> Bool {
 }
 
 ///|
-/// Delivers a visibility change (`true` = hidden) to `on_visibility_change`
-/// subscriptions and drains.
+/// Delivers a visibility change (`hidden = true` means hidden, `false` means
+/// visible again) to `@sub.on_visibility_change` subscriptions and calls
+/// `drain()`; returns `true` iff at least one listener fired.
+///
+/// Same dispatch/drain and `n > 0` return semantics as `emit_key_down`.
+/// `Session::set_hidden(hidden)` calls this and flushes only when the return
+/// value is `true`. Main/UI thread only.
 pub fn emit_visibility_change(hidden : Bool) -> Bool {
   let n = listener_emit(g_subs.visibility, hidden)
   let _ = drain()
@@ -401,8 +530,15 @@ pub fn emit_visibility_change(hidden : Bool) -> Bool {
 }
 
 ///|
-/// Delivers an animation-frame timestamp to `on_animation_frame`
-/// subscriptions and drains.
+/// Delivers an animation-frame timestamp `ts` (in milliseconds, `Double`) to
+/// `@sub.on_animation_frame` subscriptions, runs their commands and calls
+/// `drain()`; returns `true` iff at least one listener fired.
+///
+/// Passes `ts` verbatim without reading or modifying the virtual clock
+/// `now_ms()` (unlike global `tick(ms)`, which emits a frame at the updated
+/// virtual `now_ms()` as part of the tick sequence). Returns whether any
+/// listener received the frame, not whether model changed. Does not flush
+/// sessions itself. Main/UI thread only.
 pub fn emit_animation_frame(ts : Double) -> Bool {
   let n = listener_emit(g_subs.anim, ts)
   let _ = drain()

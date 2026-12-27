@@ -20,6 +20,8 @@ Prefer `@kit` methods over raw C calls whenever they exist, and use `.raw()` on 
 
 Required `moon.pkg` imports: `"justjavac/bui/kit" @kit` and `"justjavac/bui" @bui` when dropping down. Executable and test `moon.pkg` also need the `cc-link-flags` block (`bui-app` §2, `python <BUI>/scripts/gen_link_config.py --print-flags`).
 
+Per-item parameters, units, return codes, ownership (`owned` vs `borrowed` vs `None` on NULL) and examples are in the `///` doc comments — query them with `moon ide doc` (e.g. `moon ide doc "Node::geom_set"`, `moon ide doc "node_new"`, `moon ide doc "BK_SHIFT"`) before guessing C signatures.
+
 ## 1. Retained node tree + headless render (verified doctest)
 
 This exact snippet runs as a `mbt check` test in `src/kit/README.mbt.md`:
@@ -51,11 +53,11 @@ fn render_nodes_once() -> Int {
 
 Workflow for retained trees:
 
-1. Create nodes with `Node::new(NodeKind::...)` (`Frame`, `Button`, `Label`, `Slider`, `Toggle`, `Checkbox`, `Radio`, `Number`, `Text`, `Search`, `Dropdown`, `List`, `Tree`, `Textarea`, `Image`, `Progress`, `Canvas`, `Custom`, or `NodeKind::Raw(name)`). `Node::new` returns `Node?` — handle `None` with `.unwrap()` or `let Some(n) = ... else`.
+1. Create nodes with `Node::new(NodeKind::...)` (`Frame`, `Button`, `Label`, `Slider`, `Toggle`, `Checkbox`, `Radio`, `Number`, `Text`, `Search`, `Dropdown`, `List`, `Tree`, `Textarea`, `Image`, `Progress`, `Canvas`, `Custom`, or `NodeKind::Raw(name)`). `Node::new` returns `Node?` — handle `None` with `.unwrap()` or `match`.
 2. Attach with `parent.add(child)` (returns `Bool` — use `let _ = parent.add(child)`) or `parent.insert(child, index)`.
 3. Assign layout managers with `geom_set_manager` and options with `geom_set(key, value)`:
    - `Pack`: `"side"`, `"fill"`, `"expand"`, `"anchor"` and pad keys.
-   - `Grid`: `"row"`, `"column"`, `"rowspan"`, `"columnspan"`, `"sticky"`; frame column/row weights via `frame_grid_weight`.
+   - `Grid`: `"row"`, `"column"`, `"rowspan"`, `"columnspan"`, `"sticky"`; column/row stretch weights and pixel minimum floors via `frame_grid_weight(frame, column_axis, index, weight, minsize_px)` (`column_axis`: non-zero column / `0` row; `minsize_px` is `Int` pixels, `0` for no floor).
    - `Place`: `"x"`, `"y"`, `"relx"`, `"rely"`, `"width"`, `"height"`.
 4. Set properties with `set_str` / `set_num` / `set_color` / `set_strs` and read with `get_str` / `get_num`.
    - Silent programmatic value update: `set_num("value", v)` — whereas `node.set_value(v)` emits `EventKind::Change`. Use `set_num` when syncing model state back into native widgets so you do not create event echo loops.

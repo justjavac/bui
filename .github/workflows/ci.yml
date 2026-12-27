@@ -96,6 +96,12 @@ jobs:
       - name: Structs spec drift check
         run: python scripts/extract_structs.py --check
 
+      - name: Generated Val helpers drift check
+        run: python -B scripts/gen_val.py --check
+
+      - name: Public API doc comments check
+        run: python -B scripts/check_pub_docs.py
+
       - name: rabbita parity and doc drift check
         run: python scripts/check_rabbita_parity.py --check
 

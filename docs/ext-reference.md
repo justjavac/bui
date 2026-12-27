@@ -14,6 +14,8 @@ import {
 - `Canvas::new(width?, height?) -> Canvas`: wraps a kit `canvas` node; `node()` gets the `@kit.Node`, and `free()` releases it.
   Builders: `rect / round_rect / oval / line / polygon / arc / text / image_pixels / image_buf /
   image_source / effect / pass / shadow / add_item / set_item / put_item / delete / truncate / raise_item / count`.
+  `pass` forwards `fill`/`floats` to `@kit.CanvasItem::pass`: on GPU full-canvas redraws, `effect == 0` clears `target` via `BUI_raster_target_clear` from `effect_floats[0..4]`
+  (filled from `fill` as `[r, g, b, a]` when `fill` is passed without `floats`; explicit `floats` wins; raw unclamped, unpremultiplied floats; bare call with neither is a no-op).
 - `Painter::new(raster : @kit.Raster)`: immediate-mode drawing helper (for custom draw callbacks and island backgrounds):
   `fill_rect / round_rect / frame_rect / circle / line / polygon / gradient / text / image /
   clip / clip_none / clear / raster`.
@@ -22,8 +24,10 @@ import {
 
 - `ShaderEffect::new(name, source, inputs?, floats?) -> Result[ShaderEffect, String]`;
   `id/error/draw/draw_to/free`. `draw` returns `false` on the software rasterizer, so the caller should draw a fallback.
-- `Fx`: `solid_source / gradient_source` source helpers, `compile`, `draw_with_fallback`,
-  `render` (compiles, draws, and frees in a single step).
+- `Fx`: `solid_source(r, g, b, a)` emits premultiplied `vec4(r*a, g*a, b*a, a)` (matching `BUI_raster_effect` premultiplied source-over `ONE`/`INV_SRC_ALPHA` blending;
+  `draw_to` stores shader RGBA verbatim, so use custom source for raw data targets) and `gradient_source(r1, g1, b1, r2, g2, b2)` interpolates color1 (top) to color2 (bottom) over
+  `box_size.y` with alpha `1.0` and no `U` uniforms needed; also `compile`, `draw_with_fallback`, `render` (compiles with `inputs`/`floats` counts inferred from the
+  passed arrays capped at 8/256, draws with fallback, and frees the temporary effect in a single step).
 - `RenderTarget` / `GpuTarget`: `new(w, h, format?)`, `id`, `as_texture`, `clear(raster, color)`, `free`.
 
 ## Screen / Shell / Clipboard / Dialogs
@@ -42,6 +46,13 @@ import {
   properties `set_text/text/set_value/value/set_num/get_num/set_placeholder/set_checked/checked/set_items/items/
   set_selected/selected/place/set_visible/set_enabled/node/kind/free`; textarea editing:
   `insert_text/delete_text/caret/set_caret/selection/set_selection/set_spans/see`.
+  `text`/`set_text` and `checkbox`/`radio`/`toggle` `text=` use `"label"` (the visible caption `n->label` drawn and measured in classic and `html=1` looks) for
+  `checkbox`/`radio`/`toggle`, `"text"` for `button`, and `"value"` string for `input`/`search`/`textarea` (text content) as well as `number`/`slider`/`dropdown`.
+  `set_text` is a silent `set_str` (no `Change` event or undo record, returns `true` on live node and `false` after `free()`). For `number`/`slider` values use
+  `value()`/`set_value(v)` (notifying) or `set_num("value", v)` (silent), and `node().get_str("display")` for formatted numeric text — their `set_text` writes only
+  the auxiliary `"value"` string buffer `n->text` (plus `edit_follow_text` on an open inline edit) and does not change `value()`. For `dropdown` use
+  `selected()`/`set_selected()` and `items()`/`set_items()`. `IslandHost::text(id)`/`set_text(id, s)` forward to the hosted control's `text`/`set_text`, so hosted
+  checkbox/radio/toggle captions work the same way.
 - `IslandHost::new(width?, height?, draw?)`: owns a kit `Frame` + a full-screen self-drawn `Custom` background node + a set of
   `NativeControl`s positioned with `Place`, sharing a single kit `Context` (rendering/hit-testing/focus/keyboard/wheel/undo/clipboard/IME).
   Methods: `add_control(id, ctrl, x,y,w,h) / remove_control / place / has_control / control_count /

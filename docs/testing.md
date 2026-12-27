@@ -180,7 +180,7 @@ python scripts/gen_link_config.py --write
 python scripts/gen_link_config.py --asan --write   # Points to build/kit-full-asan (usually done automatically by run_asan.py)
 
 # One-click gate (verify_all.py per-step timeout is set to 3600s to accommodate full software-raster storyboard reruns)
-python scripts/verify_all.py                       # 10 gates: moon test, C API coverage, @kit coverage, no Rust, upstream snapshot check, gen_html --check, rabbita parity, style coverage --check, golden self-test, golden compare --strict
+python scripts/verify_all.py                       # 14 gates: moon test, C API coverage, @kit coverage, no Rust, upstream snapshot check, gen_html/gen_bindings/extract_structs/gen_val --check, check_pub_docs.py, rabbita parity, style coverage --check, golden self-test, golden compare --strict
 python scripts/verify_all.py --with-oracle         # Adds check_oracle.py --no-cmake (requires build/oracle already built; running check_oracle.py directly without --no-cmake runs CMake configure and build first)
 python scripts/verify_all.py --with-asan           # Adds run_asan.py --no-build --with-examples -- -j 4 (requires the four ASan static libraries in build/kit-full-asan to exist)
 

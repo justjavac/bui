@@ -3,9 +3,11 @@
 
 Usage: python scripts/verify_all.py [--with-asan] [--with-oracle]
 
-Always runs 10 gates: moon tests, C API coverage (451/451), @kit coverage, zero-Rust
-check, upstream snapshot integrity, generated HTML/Attrs drift check, rabbita
-parity, style coverage, golden self-test and demo golden comparison (--strict).
+Always runs 14 gates: moon tests, C API coverage (451/451), @kit coverage, zero-Rust
+check, upstream snapshot integrity, generated HTML/Attrs drift check, generated
+C bindings drift check, struct spec drift check, generated Val helpers drift check,
+public doc comment check, rabbita parity, style coverage, golden self-test and demo
+golden comparison (--strict).
 Optional: C oracle byte-comparison (needs build/oracle binaries, --no-cmake) and
 ASan tests + examples (needs or builds build/kit-full-asan).
 """
@@ -113,6 +115,10 @@ def main() -> int:
         ("no Rust", [py, "-B", "scripts/check_no_rust.py"]),
         ("upstream snapshot", [py, "-B", "scripts/sync_upstream.py", "--check"]),
         ("html/attrs drift", [py, "-B", "scripts/gen_html.py", "--check"]),
+        ("bindings drift", [py, "-B", "scripts/gen_bindings.py", "--check"]),
+        ("structs spec drift", [py, "-B", "scripts/extract_structs.py", "--check"]),
+        ("val helpers drift", [py, "-B", "scripts/gen_val.py", "--check"]),
+        ("public doc comments", [py, "-B", "scripts/check_pub_docs.py"]),
         ("rabbita parity", [py, "-B", "scripts/check_rabbita_parity.py", "--check"]),
         ("style coverage", [py, "-B", "scripts/check_style_coverage.py", "--check"]),
         ("golden self-test", [py, "-B", "scripts/golden.py", "self-test"]),

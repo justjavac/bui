@@ -157,3 +157,149 @@ test "scrollbar requests and area events decode a and b" {
   let _ = n.free()
   @bui.text_sync()
 }
+
+///|
+test "pointer events decode ref strings while toggle and click keep raw refs" {
+  let n = @kit.Node::new(@kit.NodeKind::Label).unwrap()
+  let cases : Array[(Int, String)] = [
+    (@bui.BK_EV_PRESS, "1 1"),
+    (@bui.BK_EV_RELEASE, "8 1"),
+    (@bui.BK_EV_DOUBLE, "0 1"),
+    (@bui.BK_EV_MOTION, "64 1"),
+    (@bui.BK_EV_ENTER, "0 1"),
+    (@bui.BK_EV_LEAVE, "0 1"),
+    (@bui.BK_EV_WHEEL, "64 2 0 0 -120"),
+  ]
+  for i = 0; i < cases.length(); i = i + 1 {
+    let (kind_int, sample) = cases[i]
+    let p = @bui.cstr_alloc(sample)
+    let ev = @kit.Event::decode(n.raw(), kind_int, p, 5.0, 6.0)
+    @bui.cstr_free(p)
+    assert_eq(ev.kind.to_int(), kind_int)
+    match ev.text() {
+      Some(s) => assert_eq(s, sample)
+      None => assert_true(false)
+    }
+    match ev.ref {
+      @kit.EventRef::RefText(s) => assert_eq(s, sample)
+      _ => assert_true(false)
+    }
+    assert_true(ev.token() is None)
+    assert_true(ev.a == 5.0 && ev.b == 6.0)
+
+    let zero_ev = @kit.Event::decode(n.raw(), kind_int, 0UL, 5.0, 6.0)
+    assert_true(zero_ev.text() is None)
+    assert_true(zero_ev.token() is None)
+    match zero_ev.ref {
+      @kit.EventRef::RefNone => ()
+      _ => assert_true(false)
+    }
+  }
+
+  let tg = @kit.Event::decode(n.raw(), @bui.BK_EV_TOGGLE, 4660UL, 2.0, 1.0)
+  match tg.ref {
+    @kit.EventRef::Raw(v) => assert_true(v == 4660UL)
+    _ => assert_true(false)
+  }
+  assert_true(tg.text() is None)
+
+  let call = @kit.Event::decode(n.raw(), @bui.BK_EV_CALL, 42UL, 0.0, 0.0)
+  match call.token() {
+    Some(t) => assert_eq(t, 42)
+    None => assert_true(false)
+  }
+  assert_true(call.text() is None)
+
+  assert_true(n.free())
+  @bui.text_sync()
+}
+
+///|
+fn assert_raw_pointer_ref_text(ev : @kit.Event, expected : String) -> Unit raise {
+  match ev.ref {
+    @kit.EventRef::RefText(s) => assert_eq(s, expected)
+    _ => assert_true(false)
+  }
+  match ev.text() {
+    Some(s) => assert_eq(s, expected)
+    None => assert_true(false)
+  }
+  assert_true(ev.token() is None)
+}
+
+///|
+test "pointer events from context carry RefText strings end to end" {
+  let root = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
+  assert_true(root.set_num("events", 1.0))
+  let ctx = @kit.Context::new(root)
+  let events : Array[@kit.Event] = []
+  ctx.set_host(Some(@kit.Host::new(emit=fn(ev : @kit.Event) -> Unit { events.push(ev) })))
+  let raster = @kit.Raster::new(200, 100).unwrap()
+  let _ = ctx.render(raster, 200, 100, full=true)
+  let _ = ctx.motion(20, 20, 0)
+  let _ = ctx.press(20, 20, 0)
+  let _ = ctx.release(20, 20, 0)
+  let _ = ctx.wheel(20, 20, 1, 0)
+  let _ = ctx.motion(300, 300, 0)
+
+  let mut press_n = 0
+  let mut release_n = 0
+  let mut motion_n = 0
+  let mut enter_n = 0
+  let mut leave_n = 0
+  let mut wheel_n = 0
+  for i = 0; i < events.length(); i = i + 1 {
+    let ev = events[i]
+    match ev.kind {
+      @kit.EventKind::Press => {
+        press_n = press_n + 1
+        assert_raw_pointer_ref_text(ev, "0 1")
+      }
+      @kit.EventKind::Release => {
+        release_n = release_n + 1
+        assert_raw_pointer_ref_text(ev, "0 1")
+      }
+      @kit.EventKind::Double => assert_raw_pointer_ref_text(ev, "0 1")
+      @kit.EventKind::Motion => {
+        motion_n = motion_n + 1
+        assert_raw_pointer_ref_text(ev, "0 1")
+      }
+      @kit.EventKind::Enter => {
+        enter_n = enter_n + 1
+        assert_raw_pointer_ref_text(ev, "0 1")
+        assert_true(ev.a == 0.0 && ev.b == 0.0)
+      }
+      @kit.EventKind::Leave => {
+        leave_n = leave_n + 1
+        assert_raw_pointer_ref_text(ev, "0 1")
+        assert_true(ev.a == 0.0 && ev.b == 0.0)
+      }
+      @kit.EventKind::Wheel => {
+        wheel_n = wheel_n + 1
+        assert_true(ev.token() is None)
+        match ev.text() {
+          Some(s) => {
+            assert_true(s.has_prefix("0 1 "))
+            let mut spaces = 0
+            for ch in s {
+              if ch == ' ' {
+                spaces = spaces + 1
+              }
+            }
+            assert_eq(spaces, 4)
+          }
+          None => assert_true(false)
+        }
+      }
+      _ => ()
+    }
+  }
+  assert_true(press_n > 0 && release_n > 0 && motion_n > 0)
+  assert_true(enter_n > 0 && leave_n > 0 && wheel_n > 0)
+
+  ctx.set_host(None)
+  assert_true(ctx.free())
+  assert_true(raster.free())
+  assert_true(root.free())
+  @bui.text_sync()
+}

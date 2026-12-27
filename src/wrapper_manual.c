@@ -9,6 +9,7 @@
  * handler closures up in a registry and drops calls for unknown tokens.
  */
 #include "bui_common.h"
+#include "kit_intern.h"
 #include "GPU_backend_sink.h"
 #include <math.h>
 #include <stdio.h>
@@ -224,9 +225,9 @@ static void shim_image_notify(void *data) { if (g_image_notify) g_image_notify((
 
 /* ---- BK_context_set_host -------------------------------------------------- */
 
-MOONBIT_FFI_EXPORT void mbx_context_set_host(void *h_ctx, uint64_t token) {
+MOONBIT_FFI_EXPORT int32_t mbx_context_set_host(void *h_ctx, uint64_t token) {
   BKContext *ctx = mb_context_ptr(h_ctx);
-  if (!ctx) return;
+  if (!ctx) return 0;
   BKHost h;
   memset(&h, 0, sizeof(h));
   if (token != 0) {
@@ -240,13 +241,14 @@ MOONBIT_FFI_EXPORT void mbx_context_set_host(void *h_ctx, uint64_t token) {
     h.emit = shim_host_emit;
   }
   BK_context_set_host(ctx, &h);
+  return 1;
 }
 
 /* ---- BK_window_set_callbacks ---------------------------------------------- */
 
-MOONBIT_FFI_EXPORT void mbx_window_set_callbacks(void *h_win, uint64_t token) {
+MOONBIT_FFI_EXPORT int32_t mbx_window_set_callbacks(void *h_win, uint64_t token) {
   BKWindow *win = mb_window_ptr(h_win);
-  if (!win) return;
+  if (!win) return 0;
   BKWindowCallbacks cb;
   memset(&cb, 0, sizeof(cb));
   if (token != 0) {
@@ -258,6 +260,7 @@ MOONBIT_FFI_EXPORT void mbx_window_set_callbacks(void *h_win, uint64_t token) {
     cb.hit_test = shim_window_hit_test;
   }
   BK_window_set_callbacks(win, &cb);
+  return 1;
 }
 
 MOONBIT_FFI_EXPORT void mbx_window_set_stop_check(uint64_t on) {
@@ -345,6 +348,66 @@ MOONBIT_FFI_EXPORT void mbx_context_set_header(void *h_ctx, uint64_t header_box)
   BK_context_set_header(ctx, h_header ? mb_node_ptr(h_header) : NULL);
 }
 
+/* Header-safe node free: detaches any attached context header in the subtree
+ * that BK_node_free will free directly, before BK_node_free runs. */
+typedef struct {
+  BKContext *ctx;
+  BKNode *hdr;
+} MbCtxHdrPair;
+
+void mbx_node_free_raw(BKNode *p) {
+  if (!p) return;
+  size_t stack_cap = 64, stack_len = 0;
+  BKNode **stack = (BKNode **)malloc(stack_cap * sizeof(BKNode *));
+  size_t pair_cap = 16, pair_len = 0;
+  MbCtxHdrPair *pairs = (MbCtxHdrPair *)malloc(pair_cap * sizeof(MbCtxHdrPair));
+  if (stack) stack[stack_len++] = p;
+  while (stack && stack_len > 0) {
+    BKNode *n = stack[--stack_len];
+    BKContext *nctx = n->ctx_root;
+    if (nctx && nctx->header == n && pairs) {
+      if (pair_len == pair_cap) {
+        size_t ncap = pair_cap * 2;
+        MbCtxHdrPair *np = (MbCtxHdrPair *)realloc(pairs, ncap * sizeof(MbCtxHdrPair));
+        if (np) {
+          pairs = np;
+          pair_cap = ncap;
+        }
+      }
+      if (pair_len < pair_cap) {
+        pairs[pair_len].ctx = nctx;
+        pairs[pair_len].hdr = n;
+        pair_len++;
+      }
+    }
+    int nkids = BK_node_child_count(n);
+    for (int i = 0; i < nkids; i++) {
+      BKNode *c = BK_node_child(n, i);
+      if (!c || BK_node_ref(c) != NULL) continue;
+      if (stack_len == stack_cap) {
+        size_t ncap = stack_cap * 2;
+        BKNode **ns = (BKNode **)realloc(stack, ncap * sizeof(BKNode *));
+        if (!ns) continue;
+        stack = ns;
+        stack_cap = ncap;
+      }
+      stack[stack_len++] = c;
+    }
+  }
+  free(stack);
+  if (pairs) {
+    for (size_t i = 0; i < pair_len; i++) {
+      bk_forget(pairs[i].ctx, pairs[i].hdr);
+      BK_context_set_header(pairs[i].ctx, NULL);
+    }
+    free(pairs);
+  }
+  if (p->ctx_root && p->ctx_root->root != p && p->ctx_root->header != p) {
+    p->ctx_root = NULL;
+  }
+  BK_node_free(p);
+}
+
 MOONBIT_FFI_EXPORT void mbx_focus_node(void *h_ctx, uint64_t node_box) {
   BKContext *ctx = mb_context_ptr(h_ctx);
   if (!ctx) return;
@@ -399,15 +462,17 @@ MOONBIT_FFI_EXPORT int32_t mbx_imbuf_pixels_copy(void *h, int32_t frame, moonbit
   return (int32_t)need;
 }
 
-/* BUI_raster_damage: flattened rects {x,y,w,h} into out (capacity in rects) */
+/* BUI_raster_damage: flattened rects {x,y,w,h} into out (capacity in rects);
+ * returns the total C rect count (non-destructive query). */
 MOONBIT_FFI_EXPORT int32_t mbx_raster_damage_copy(void *h, int32_t *out, int32_t cap_rects) {
   BuiRaster *r = mb_raster_ptr(h);
   if (!r) return 0;
   const int(*rects)[4] = NULL;
   int n = BUI_raster_damage(r, &rects);
-  if (n <= 0 || !rects) return 0;
-  if (n > cap_rects) n = cap_rects;
-  for (int i = 0; i < n; i++) {
+  if (n <= 0) return n;
+  if (!rects) return 0;
+  int copy_n = (out && cap_rects > 0) ? (n < cap_rects ? n : cap_rects) : 0;
+  for (int i = 0; i < copy_n; i++) {
     for (int k = 0; k < 4; k++) out[i * 4 + k] = rects[i][k];
   }
   return n;
@@ -889,6 +954,99 @@ typedef struct MbRefRec {
 static MbRefRec *g_ref_buckets[MB_REF_BUCKETS];
 static int g_ref_hooks = 0;
 
+/* Live TreeItem MbBox links, indexed by box (for untrack) and by item (for
+ * invalidation when C frees an item without knowing its MoonBit boxes). Links
+ * stay owned by their box's GC finalizer and are never freed on invalidation. */
+typedef struct MbTreeBoxLink {
+  MbBox *b;
+  BKTreeItem *item;
+  struct MbTreeBoxLink *next_box;
+  struct MbTreeBoxLink *next_item;
+} MbTreeBoxLink;
+
+#define MB_TBOX_BUCKETS 1024
+static MbTreeBoxLink *g_tbox_by_box[MB_TBOX_BUCKETS];
+static MbTreeBoxLink *g_tbox_by_item[MB_TBOX_BUCKETS];
+
+static size_t mbx_tbox_bucket(const void *p) {
+  return ((uintptr_t)p >> 4) % MB_TBOX_BUCKETS;
+}
+
+void mbx_treeitem_track_box(MbBox *b, BKTreeItem *p) {
+  if (!b || !p) return;
+  size_t hb = mbx_tbox_bucket((const void *)b);
+  for (MbTreeBoxLink *l = g_tbox_by_box[hb]; l; l = l->next_box) {
+    if (l->b == b) return;
+  }
+  MbTreeBoxLink *l = (MbTreeBoxLink *)calloc(1, sizeof(MbTreeBoxLink));
+  if (!l) return;
+  l->b = b;
+  l->item = p;
+  l->next_box = g_tbox_by_box[hb];
+  g_tbox_by_box[hb] = l;
+  size_t hi = mbx_tbox_bucket((const void *)p);
+  l->next_item = g_tbox_by_item[hi];
+  g_tbox_by_item[hi] = l;
+}
+
+void mbx_treeitem_untrack_box(MbBox *b) {
+  if (!b) return;
+  size_t hb = mbx_tbox_bucket((const void *)b);
+  MbTreeBoxLink **pb = &g_tbox_by_box[hb];
+  MbTreeBoxLink *l = *pb;
+  while (l && l->b != b) {
+    pb = &l->next_box;
+    l = l->next_box;
+  }
+  if (!l) return;
+  *pb = l->next_box;
+  size_t hi = mbx_tbox_bucket((const void *)l->item);
+  MbTreeBoxLink **pi = &g_tbox_by_item[hi];
+  while (*pi && *pi != l) pi = &(*pi)->next_item;
+  if (*pi) *pi = l->next_item;
+  free(l);
+}
+
+static void mbx_treeitem_invalidate_item_boxes(BKTreeItem *it) {
+  if (!it) return;
+  size_t hi = mbx_tbox_bucket((const void *)it);
+  for (MbTreeBoxLink *l = g_tbox_by_item[hi]; l; l = l->next_item) {
+    if (l->item == it && l->b) {
+      l->b->ptr = NULL;
+      l->b->owned = 0;
+    }
+  }
+}
+
+static void mbx_treeitem_invalidate_for_free(BKTreeItem *it) {
+  if (!it) return;
+  size_t cap = 64, n = 0;
+  BKTreeItem **stack = (BKTreeItem **)malloc(cap * sizeof(BKTreeItem *));
+  if (!stack) {
+    mbx_treeitem_invalidate_item_boxes(it);
+    return;
+  }
+  stack[n++] = it;
+  while (n > 0) {
+    BKTreeItem *cur = stack[--n];
+    mbx_treeitem_invalidate_item_boxes(cur);
+    int nkids = BK_tree_item_child_count(cur);
+    for (int i = 0; i < nkids; i++) {
+      BKTreeItem *kid = BK_tree_item_child(cur, i);
+      if (!kid || BK_tree_item_ref(kid) != NULL) continue;
+      if (n == cap) {
+        size_t ncap = cap * 2;
+        BKTreeItem **ns = (BKTreeItem **)realloc(stack, ncap * sizeof(BKTreeItem *));
+        if (!ns) continue;
+        stack = ns;
+        cap = ncap;
+      }
+      stack[n++] = kid;
+    }
+  }
+  free(stack);
+}
+
 static void mbx_ref_retain(void *ref) {
   if (!ref) return;
   size_t h = ((uintptr_t)ref >> 4) % MB_REF_BUCKETS;
@@ -926,6 +1084,7 @@ static void mbx_ref_release(void *ref) {
     BKTreeItem *it = (BKTreeItem *)ptr;
     if (it) {
       if (BK_tree_item_ref(it) == (void *)ref) BK_tree_item_set_ref(it, NULL);
+      mbx_treeitem_invalidate_for_free(it);
       BK_tree_item_free(it);
     }
   }
@@ -984,6 +1143,18 @@ static void mbx_treeitem_drop_box(BKTreeItem *p) {
       }
     }
   }
+  /* `it->ref` was overwritten or cleared: recover our own kind-2 control record
+   * for this item so dropping the box releases only its own hold instead of
+   * raw-freeing an item that a parent/tree still holds. */
+  for (size_t bi = 0; bi < MB_REF_BUCKETS; bi++) {
+    for (MbRefRec *r = g_ref_buckets[bi]; r; r = r->next) {
+      if (r->kind == 2 && r->ptr == (void *)p) {
+        mbx_ref_release((void *)r);
+        return;
+      }
+    }
+  }
+  mbx_treeitem_invalidate_for_free(p);
   BK_tree_item_free(p);
 }
 
@@ -1036,61 +1207,56 @@ static char *mbx_cstr_copy(const char *s) {
   return d;
 }
 
-/* An A11yNode box whose strings are owned: freed when the box is collected. */
-static void mbx_a11y_node_owned_finalize(void *self) {
-  MbA11yNode *b = (MbA11yNode *)self;
-  if (!b) return;
-  free((void *)b->v.name);
-  free((void *)b->v.description);
-  free((void *)b->v.value);
-  b->v.name = NULL;
-  b->v.description = NULL;
-  b->v.value = NULL;
-}
-
 static void *mbx_a11y_node_copy(const BKA11yNode *src) {
+  if (!src) return NULL;
   MbA11yNode *b =
-      (MbA11yNode *)moonbit_make_external_object(mbx_a11y_node_owned_finalize, sizeof(MbA11yNode));
+      (MbA11yNode *)moonbit_make_external_object(mb_A11yNode_strbox_finalize, sizeof(MbA11yNode));
+  if (!b) return NULL;
   b->magic = MB_MAGIC_A11yNode;
   b->v = *src;
-  b->v.name = mbx_cstr_copy(src->name);
-  b->v.description = mbx_cstr_copy(src->description);
-  b->v.value = mbx_cstr_copy(src->value);
+  memset(b->owned, 0, sizeof(b->owned));
+  b->owned[0] = mbx_cstr_copy(src->name);
+  b->v.name = b->owned[0];
+  b->owned[1] = mbx_cstr_copy(src->description);
+  b->v.description = b->owned[1];
+  b->owned[2] = mbx_cstr_copy(src->value);
+  b->v.value = b->owned[2];
   return b;
 }
 
 /* A11yRequest boxes from events may point into C memory that goes away: copy. */
-static void mbx_a11y_request_owned_finalize(void *self) {
-  MbA11yRequest *b = (MbA11yRequest *)self;
-  if (!b) return;
-  free((void *)b->v.text);
-  b->v.text = NULL;
-}
-
 MOONBIT_FFI_EXPORT void *mbx_a11y_request_copy(uint64_t raw) {
   if (!raw) return NULL;
   const BKA11yRequest *src = (const BKA11yRequest *)(uintptr_t)raw;
-  MbA11yRequest *b = (MbA11yRequest *)moonbit_make_external_object(mbx_a11y_request_owned_finalize,
+  MbA11yRequest *b = (MbA11yRequest *)moonbit_make_external_object(mb_A11yRequest_strbox_finalize,
                                                                    sizeof(MbA11yRequest));
+  if (!b) return NULL;
   b->magic = MB_MAGIC_A11yRequest;
   b->v = *src;
-  b->v.text = mbx_cstr_copy(src->text);
+  memset(b->owned, 0, sizeof(b->owned));
+  b->owned[0] = mbx_cstr_copy(src->text);
+  b->v.text = b->owned[0];
   return b;
 }
 
-/* For A11yNode/A11yRequest boxes whose slots are always NULL or owned copies
- * (`mbx_a11y_*_owned_*` boxes), where replacing frees our own prior copy. */
-static void mbx_set_cstr_field(const char **slot, moonbit_string_t s) {
+/* Replaces a tracked string slot: only pointers previously stored in
+ * `*owned_slot` (all NULL initially or `malloc`'d copies) are freed, so borrowed
+ * C pointers in `b->v` are never passed to free(). Finalizer-safe (plain free). */
+static void mbx_set_owned_cstr(char **owned_slot, const char **field_slot, moonbit_string_t s) {
+  if (!owned_slot || !field_slot) return;
   char *d = mb_str_dup(s);
-  free((void *)*slot);
-  *slot = d;
+  if (!d) return;
+  free(*owned_slot);
+  *owned_slot = d;
+  *field_slot = d;
 }
 
-/* For shallow struct boxes (`mb_<S>_val`) that may hold borrowed C pointers or
- * string literals in `slot`: never free the prior pointer. */
-static void mbx_set_cstr_field_keep_old(const char **slot, moonbit_string_t s) {
-  if (!slot) return;
-  *slot = mb_str_dup(s);
+void mbx_free_owned_cstrs(char **slots, int n) {
+  if (!slots) return;
+  for (int i = 0; i < n; i++) {
+    if (slots[i]) free(slots[i]);
+    slots[i] = NULL;
+  }
 }
 
 static moonbit_string_t mbx_get_cstr_field(const char *s) {
@@ -1099,24 +1265,24 @@ static moonbit_string_t mbx_get_cstr_field(const char *s) {
 }
 
 MOONBIT_FFI_EXPORT void mbx_a11y_node_set_name(void *h, moonbit_string_t s) {
-  BKA11yNode *p = mb_A11yNode_ptr(h);
-  if (p) mbx_set_cstr_field(&p->name, s);
+  MbA11yNode *b = (MbA11yNode *)h;
+  if (mb_A11yNode_ptr(h)) mbx_set_owned_cstr(&b->owned[0], &b->v.name, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_a11y_node_get_name(void *h) {
   BKA11yNode *p = mb_A11yNode_ptr(h);
   return mbx_get_cstr_field(p ? p->name : NULL);
 }
 MOONBIT_FFI_EXPORT void mbx_a11y_node_set_description(void *h, moonbit_string_t s) {
-  BKA11yNode *p = mb_A11yNode_ptr(h);
-  if (p) mbx_set_cstr_field(&p->description, s);
+  MbA11yNode *b = (MbA11yNode *)h;
+  if (mb_A11yNode_ptr(h)) mbx_set_owned_cstr(&b->owned[1], &b->v.description, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_a11y_node_get_description(void *h) {
   BKA11yNode *p = mb_A11yNode_ptr(h);
   return mbx_get_cstr_field(p ? p->description : NULL);
 }
 MOONBIT_FFI_EXPORT void mbx_a11y_node_set_value(void *h, moonbit_string_t s) {
-  BKA11yNode *p = mb_A11yNode_ptr(h);
-  if (p) mbx_set_cstr_field(&p->value, s);
+  MbA11yNode *b = (MbA11yNode *)h;
+  if (mb_A11yNode_ptr(h)) mbx_set_owned_cstr(&b->owned[2], &b->v.value, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_a11y_node_get_value(void *h) {
   BKA11yNode *p = mb_A11yNode_ptr(h);
@@ -1133,41 +1299,47 @@ MOONBIT_FFI_EXPORT void *mbx_a11y_node_get_widget(void *h) {
 }
 
 MOONBIT_FFI_EXPORT void *mbx_a11y_node_owned_new(void) {
-  MbA11yNode *b = (MbA11yNode *)moonbit_make_external_object(mbx_a11y_node_owned_finalize, sizeof(MbA11yNode));
+  MbA11yNode *b = (MbA11yNode *)moonbit_make_external_object(mb_A11yNode_strbox_finalize, sizeof(MbA11yNode));
   if (!b) return NULL;
   b->magic = MB_MAGIC_A11yNode;
   memset(&b->v, 0, sizeof(b->v));
+  memset(b->owned, 0, sizeof(b->owned));
   return b;
 }
 
 MOONBIT_FFI_EXPORT void *mbx_a11y_request_owned_new(void) {
-  MbA11yRequest *b = (MbA11yRequest *)moonbit_make_external_object(mbx_a11y_request_owned_finalize, sizeof(MbA11yRequest));
+  MbA11yRequest *b = (MbA11yRequest *)moonbit_make_external_object(mb_A11yRequest_strbox_finalize, sizeof(MbA11yRequest));
   if (!b) return NULL;
   b->magic = MB_MAGIC_A11yRequest;
   memset(&b->v, 0, sizeof(b->v));
+  memset(b->owned, 0, sizeof(b->owned));
   return b;
 }
 
 MOONBIT_FFI_EXPORT void mbx_a11y_request_set_text(void *h, moonbit_string_t s) {
-  BKA11yRequest *p = mb_A11yRequest_ptr(h);
-  if (p) mbx_set_cstr_field(&p->text, s);
+  MbA11yRequest *b = (MbA11yRequest *)h;
+  if (mb_A11yRequest_ptr(h)) mbx_set_owned_cstr(&b->owned[0], &b->v.text, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_a11y_request_get_text(void *h) {
   BKA11yRequest *p = mb_A11yRequest_ptr(h);
   return mbx_get_cstr_field(p ? p->text : NULL);
 }
+MOONBIT_FFI_EXPORT const char *mbx_a11y_request_text_ptr(void *h) {
+  BKA11yRequest *p = mb_A11yRequest_ptr(h);
+  return p ? p->text : NULL;
+}
 
 MOONBIT_FFI_EXPORT void mbx_widget_draw_set_text(void *h, moonbit_string_t s) {
-  BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
-  if (p) mbx_set_cstr_field_keep_old(&p->text, s);
+  MbWidgetDraw *b = (MbWidgetDraw *)h;
+  if (mb_WidgetDraw_ptr(h)) mbx_set_owned_cstr(&b->owned[0], &b->v.text, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_widget_draw_get_text(void *h) {
   BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
   return mbx_get_cstr_field(p ? p->text : NULL);
 }
 MOONBIT_FFI_EXPORT void mbx_widget_draw_set_text2(void *h, moonbit_string_t s) {
-  BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
-  if (p) mbx_set_cstr_field_keep_old(&p->text2, s);
+  MbWidgetDraw *b = (MbWidgetDraw *)h;
+  if (mb_WidgetDraw_ptr(h)) mbx_set_owned_cstr(&b->owned[1], &b->v.text2, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_widget_draw_get_text2(void *h) {
   BKWidgetDraw *p = mb_WidgetDraw_ptr(h);
@@ -1193,16 +1365,16 @@ MOONBIT_FFI_EXPORT void mbx_draw_widget_strings(void *h_raster, void *h_wd,
 /* ---- ImeEvent string fields ------------------------------------------------ */
 
 MOONBIT_FFI_EXPORT void mbx_ime_event_set_result(void *h, moonbit_string_t s) {
-  BKImeEvent *p = mb_ImeEvent_ptr(h);
-  if (p) mbx_set_cstr_field_keep_old(&p->result, s);
+  MbImeEvent *b = (MbImeEvent *)h;
+  if (mb_ImeEvent_ptr(h)) mbx_set_owned_cstr(&b->owned[0], &b->v.result, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_ime_event_get_result(void *h) {
   BKImeEvent *p = mb_ImeEvent_ptr(h);
   return mbx_get_cstr_field(p ? p->result : NULL);
 }
 MOONBIT_FFI_EXPORT void mbx_ime_event_set_composite(void *h, moonbit_string_t s) {
-  BKImeEvent *p = mb_ImeEvent_ptr(h);
-  if (p) mbx_set_cstr_field_keep_old(&p->composite, s);
+  MbImeEvent *b = (MbImeEvent *)h;
+  if (mb_ImeEvent_ptr(h)) mbx_set_owned_cstr(&b->owned[1], &b->v.composite, s);
 }
 
 MOONBIT_FFI_EXPORT int32_t mbx_ime_event_strings(void *h_ctx, int32_t type_, void *h_ev,
@@ -1466,16 +1638,16 @@ MOONBIT_FFI_EXPORT double mbx_timeline_call(void *h_tl, uint64_t token, moonbit_
 /* ---- Stagger string fields ------------------------------------------------- */
 
 MOONBIT_FFI_EXPORT void mbx_stagger_set_from(void *h, moonbit_string_t s) {
-  BKStagger *p = mb_Stagger_ptr(h);
-  if (p) mbx_set_cstr_field_keep_old(&p->from, s);
+  MbStagger *b = (MbStagger *)h;
+  if (mb_Stagger_ptr(h)) mbx_set_owned_cstr(&b->owned[0], &b->v.from, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_stagger_get_from(void *h) {
   BKStagger *p = mb_Stagger_ptr(h);
   return mbx_get_cstr_field(p ? p->from : NULL);
 }
 MOONBIT_FFI_EXPORT void mbx_stagger_set_axis(void *h, moonbit_string_t s) {
-  BKStagger *p = mb_Stagger_ptr(h);
-  if (p) mbx_set_cstr_field_keep_old(&p->axis, s);
+  MbStagger *b = (MbStagger *)h;
+  if (mb_Stagger_ptr(h)) mbx_set_owned_cstr(&b->owned[1], &b->v.axis, s);
 }
 MOONBIT_FFI_EXPORT moonbit_string_t mbx_stagger_get_axis(void *h) {
   BKStagger *p = mb_Stagger_ptr(h);

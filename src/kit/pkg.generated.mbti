@@ -208,7 +208,7 @@ pub fn file_dialog(String, FileDialogMode, dir? : String, file? : String, filter
 
 pub fn font_size_points() -> Double
 
-pub fn frame_grid_weight(Node, Int32, Int32, Double, Bool) -> Unit
+pub fn frame_grid_weight(Node, Int32, Int32, Double, Int32) -> Unit
 
 pub fn gpu_adapter() -> GpuAdapter
 
@@ -527,7 +527,7 @@ pub(all) struct A11yRequest {
   id : UInt64
   action : Int32
   num : Double
-  text : String
+  text : String?
 }
 pub fn A11yRequest::new(UInt64, Int32, num? : Double, text? : String) -> Self
 

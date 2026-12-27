@@ -8,12 +8,34 @@
 // threads or background OS UI threads.
 
 ///|
-/// Non-blocking host for an `App` window integrated with an external event loop.
+/// Non-blocking host for an `App` native window integrated with an external
+/// main-thread event loop.
 ///
-/// Unlike `App::run` (which blocks inside `@kit.run_event_loop()`), a
-/// `WindowHost` performs window/timer/paint setup and leaves message dispatch
-/// to the caller: drive it by calling `pump` when events are ready, sleeping up
-/// to `wake_delay()` between iterations, and releasing with `free` when done.
+/// Unlike `App::run` (which blocks inside `@kit.run_event_loop()` until the loop
+/// exits and then frees the host), `App::mount_window` creates a `WindowHost`
+/// with the same window, timer and paint setup and leaves message dispatch to
+/// the caller. `WindowHost` owns its native window, kit `Context`, root `Frame`
+/// and custom canvas nodes, and the `Session` driving the virtual tree.
+///
+/// Driving contract (always on the main thread):
+/// - Call `pump()` to dispatch pending native window messages non-blockingly;
+///   `draw`, `event` and `on_timer` callbacks run synchronously inside `pump`.
+/// - Bound external event waits by `wake_delay()` (`min(external_timeout,
+///   host.wake_delay())`), and never block when the effective timeout is
+///   `Some(0)`. The host also arms kit one-shot timers for animations and timer
+///   commands, which `pump()` dispatches.
+/// - Pointer/key/timer callbacks advance the virtual clock from real monotonic
+///   elapsed time and queue scene-diff damage automatically; `draw` itself is a
+///   pure paint pass and never advances the clock. Check `frames()` to verify
+///   that a pump actually presented a frame (idle pumps present 0 frames).
+///
+/// Ownership: call `free()` once when done (idempotent, also after the window
+/// closes). `session()` returns a borrowed `Session` owned by this host — never
+/// call `Session::free()` on it directly.
+///
+/// For apps using `moonbitlang/core/async` coroutine IO alongside a window,
+/// prefer `justjavac/bui/ui/async_window`'s `run_window` (built on
+/// `WindowEventLoop` and `mount_window`) over hand-writing platform wait code.
 pub struct WindowHost {
   priv win : @kit.Window
   priv ctx : @kit.Context
@@ -25,9 +47,64 @@ pub struct WindowHost {
 
 ///|
 /// Creates and shows the native window for `self` without entering the blocking
-/// message loop. Returns `None` when the native window cannot be created.
-/// `gpu`, `resizable` and `scale` are accepted for source compatibility and
-/// currently ignored (same as `App::run`).
+/// message loop (`@kit.run_event_loop()`). Returns `None` when the native window
+/// cannot be created (cleaning up the partially created context, node tree and
+/// session before returning `None`).
+///
+/// Parameters and defaults:
+/// - `title?` defaults to `"rabbita_bui"`, `width?`/`height?` (`Int32`) to `640` and
+///   `480` pixels, `theme?` to `@style.Theme::dark()`.
+/// - `gpu`, `resizable` and `scale` are accepted for source compatibility and
+///   currently ignored (same as `App::run`).
+///
+/// Setup and ownership:
+/// - Evaluates the app mount thunk once, drains initial runtime jobs, creates a
+///   `Frame` root with a filling `Custom` child and a `@kit.Context` with no
+///   header, runs an initial `session.flush()` and opens and shows the window.
+/// - The returned `WindowHost` owns the session, native window, kit context and
+///   node tree. Always release it with `WindowHost::free` (idempotent), even
+///   after the user closes the window or you call `WindowHost::close` — closing
+///   the window alone does not free these resources. `App::run` is simply
+///   `mount_window` followed by `@kit.run_event_loop()` and `host.free()`.
+///
+/// Clock and paint behavior in the hosted callbacks:
+/// - Custom `event` and window `on_timer` advance the shared virtual clock from
+///   real monotonic elapsed milliseconds (`pump_window_clock`, capped at `1000` ms
+///   per wake) and queue scene-diff damage (up to a few tight dirty rects rather
+///   than always invalidating the whole window; events stage damage so kit's own
+///   whole-widget hover invalidation is reconciled).
+/// - The custom `draw` callback is a pure paint pass (`render_window_draw`): it
+///   paints into kit's raster for the current clip and records the painted
+///   snapshot, never advancing the clock. Native kit timers are armed on demand
+///   (`window_wake_delay`) and not armed at all when idle (`None`).
+///
+/// Example:
+/// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(
+///     @html.div([
+///       @html.input(id="q"),
+///       @html.button(id="go", "Go"),
+///     ]),
+///   )
+/// })
+/// match app.mount_window(title="Demo", width=480, height=320) {
+///   Some(host) => {
+///     // Non-blocking: one pump dispatches currently pending messages.
+///     host.pump()
+///     // Borrowed session: use it, but do not call `s.free()`.
+///     let s : Session = host.session()
+///     s.type_text("hello", into="q")
+///     ignore(s.native_input_text("q"))
+///     host.close()
+///     // `free()` releases window, context, nodes and session together.
+///     host.free()
+///     host.free() // idempotent
+///     ignore(host.is_open()) // false after free
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn App::mount_window(
   self : App,
   title? : String,
@@ -146,11 +223,35 @@ pub fn App::mount_window(
 }
 
 ///|
-/// Dispatches all currently pending native window messages non-blockingly
-/// (equivalent to one non-blocking iteration of the event loop underlying
-/// `BK_window_pump`). Invokes `draw`/`event`/`on_timer` callbacks synchronously
-/// on the calling thread; clock/timer jobs advance in `on_timer` and `event`
-/// (never inside `draw`).
+/// Dispatches all currently pending native window messages non-blockingly via
+/// `@kit.pump()` (C `BK_window_pump`; `pump()` discards its open-window count
+/// return). Invokes `draw`/`event`/`on_timer` callbacks synchronously on the
+/// calling thread — always pump on the main thread that owns the UI.
+///
+/// Clock/timer jobs advance in `event` and `on_timer` (`pump_window_clock` from
+/// monotonic wall elapsed time), never inside `draw`. Events and timers also
+/// queue precise scene-diff damage and arm the next kit timer automatically, so
+/// you only need to call `pump()` (not `request_repaint()`) on each iteration.
+/// Calling `pump()` after `free()` is a no-op (guarded by `self.freed`).
+///
+/// Example:
+/// ```mbt nocheck
+/// fn window_host_poll_step(host : WindowHost, external_timeout_ms : Int32) -> Unit {
+///   host.pump()
+///   let eff : Int32? = match host.wake_delay() {
+///     Some(w) => if external_timeout_ms < w { Some(external_timeout_ms) } else { Some(w) }
+///     None => Some(external_timeout_ms)
+///   }
+///   // Pass `eff` to your platform event wait: never block when it is `Some(0)`
+///   // (or `external_timeout_ms <= 0`). Then pump again after waking. A `None`
+///   // `wake_delay()` means BUI has no timer deadline of its own.
+///   match eff {
+///     Some(ms) if ms <= 0 => host.pump()
+///     _ => ()
+///   }
+///   ignore(host.frames())
+/// }
+/// ```
 pub fn WindowHost::pump(self : WindowHost) -> Unit {
   if !self.freed {
     let _ = @kit.pump()
@@ -158,16 +259,47 @@ pub fn WindowHost::pump(self : WindowHost) -> Unit {
 }
 
 ///|
-/// Whether the hosted native window is still open.
+/// Whether the hosted native window is currently open.
+///
+/// Returns `false` after the user closes the window, after `close()` takes
+/// effect, or after `free()` (the underlying window handle is null after `free`,
+/// which reads back as `false`). A window becoming closed does not by itself
+/// release the host: still call `free()` (or let `App::run` / `run_window` free
+/// it for you) to release the session, subscriptions and kit context.
 pub fn WindowHost::is_open(self : WindowHost) -> Bool {
   self.win.is_open()
 }
 
 ///|
 /// Number of frames presented to the native window since creation (C
-/// `BK_window_frames`). Idle pumps and events that leave the rendered scene
-/// unchanged do not advance this counter, which makes it useful for verifying
-/// on-demand rendering and measuring input-to-present latency.
+/// `BK_window_frames`, source return type `Int`).
+///
+/// Kit increments this counter only when a render pass actually presents pixels
+/// (non-empty damage regions or a full redraw) — idle `pump()` calls, unchanged
+/// no-op pointer moves and events that produce no scene damage do not increment
+/// it. Use it to verify on-demand rendering (zero extra presented frames while
+/// idle) and to measure input-to-present latency. After `free()` the null window
+/// handle reads back as `0`.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(@html.div(id="f", "frame counter"))
+/// })
+/// match app.mount_window(title="Frames", width=320, height=200) {
+///   Some(host) => {
+///     let f0 = host.frames()
+///     host.pump()
+///     ignore(host.frames() >= f0)
+///     host.request_repaint()
+///     host.pump()
+///     ignore(host.frames() >= f0)
+///     host.free()
+///     ignore(host.frames()) // 0 after free
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn WindowHost::frames(self : WindowHost) -> Int {
   self.win.frames()
 }
@@ -175,21 +307,68 @@ pub fn WindowHost::frames(self : WindowHost) -> Int {
 ///|
 /// Borrowed reference to the `Session` driving this window's virtual tree.
 ///
-/// Useful from custom keyboard/shortcut handlers to trigger programmatic focus
-/// (for example `session.focus_id("q")` on `Ctrl+K`), scroll a selected item into
-/// view, or query focus state and bounds. Ownership stays with the `WindowHost`:
-/// never call `Session::free` on it directly — release it via `WindowHost::free`
-/// (idempotent) as usual. Prefer calling imperative `Session` methods from
-/// after-render commands rather than reentrantly inside DOM event handlers.
+/// Ownership stays with the `WindowHost`: the returned `Session` shares all of
+/// the host's internal refs and cleanup hooks. **Never call `session.free()` on
+/// it directly** — doing so marks the session freed, frees its native input
+/// island and runs its `elmish` disposal hooks while the window still uses it
+/// (afterwards `mark_window_repaint*` and `queue_window_damage` early-return on
+/// `freed`, so model/timer changes stop repainting the window). Release it via
+/// `WindowHost::free` (idempotent) instead.
+///
+/// Useful from keyboard/shortcut handlers, timers or external loop code to
+/// trigger programmatic focus (`s.focus_id("q")`, `s.blur()`), scroll a selected
+/// item into view (`s.scroll_to`), or query `focused()`, `text_input_focused()`,
+/// `bounds` and `native_input_text`. Prefer calling imperative `Session` methods
+/// from after-render commands (for example `@cmd.custom_cmd(..., kind=@cmd.after_render)`)
+/// rather than reentrantly inside DOM event handlers, which already run inside
+/// a `Session` event dispatch and flush.
+///
+/// Example:
+/// ```mbt nocheck
+/// let app : App = App::new(fn() -> Val[Html] {
+///   Val::constant(
+///     @html.div([
+///       @html.input(id="search"),
+///       @html.button(id="run", "Run"),
+///     ]),
+///   )
+/// })
+/// match app.mount_window(title="Session", width=360, height=120) {
+///   Some(host) => {
+///     let s : Session = host.session() // borrowed, owned by `host`
+///     let _ = s.focus_id("search")
+///     s.type_text("bui")
+///     ignore(s.native_input_text("search")) // Some("bui")
+///     ignore(s.text_input_focused())
+///     s.blur()
+///     host.free() // frees `s` once along with window and rendering resources
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn WindowHost::session(self : WindowHost) -> Session {
   self.session
 }
 
 ///|
-/// Milliseconds until the window loop should next wake for CSS animations,
-/// `on_animation_frame`, `Cmd::delay` or `every` timers; `None` when idle.
-/// Callers driving an external loop should take the minimum of this and the
-/// external loop's own timer timeout before blocking for events.
+/// Milliseconds until the window should next wake for CSS transitions/keyframes,
+/// `on_animation_frame`, `@cmd.delay` or `@sub.every` timers; `None` when idle.
+///
+/// Returns `Some(ms)` with `ms >= 1` (minimum clamped to `1`):
+/// - When `session.has_active_animations()` is true, capped at `16` ms so
+///   animations advance smoothly, also taking pending timer deadlines into
+///   account.
+/// - Otherwise the smallest remaining `delay` or `every` timer delay, or `None`
+///   when nothing is scheduled.
+///
+/// Note that timer delays and `@sub.every` intervals come from the shared
+/// process-global runtime registries, so pending timers created by other live
+/// sessions can also bound this value. `WindowHost` separately arms kit native
+/// one-shot timers for these deadlines so `pump()` fires them. External loops
+/// use `wake_delay()` to bound their own event wait:
+/// `min(external_timeout, host.wake_delay())`, and must not block when the
+/// effective timeout is `Some(0)`. `WindowEventLoop` in
+/// `justjavac/bui/ui/async_window` implements exactly this pump/wait/pump cycle.
 pub fn WindowHost::wake_delay(self : WindowHost) -> Int32? {
   window_wake_delay(
     self.session.has_active_animations(),
@@ -199,23 +378,56 @@ pub fn WindowHost::wake_delay(self : WindowHost) -> Int32? {
 }
 
 ///|
-/// Marks the custom canvas dirty so the next pump paints a fresh frame.
+/// Marks the whole custom widget dirty (`custom.invalidate()`), requesting a
+/// full-window redraw on the next frame rendered by kit.
+///
+/// Prefer relying on the automatic scene-diff damage that `WindowHost` already
+/// queues after input events, timers and `Session` imperative helpers (which
+/// queues nothing when unchanged and up to a few tight rectangles otherwise).
+/// Calling `request_repaint()` on every mouse move or timer defeats partial
+/// damage and forces whole-widget repaints; use it only for out-of-band external
+/// state changes that did not go through a `Session` method or command.
+///
+/// This does not paint synchronously and does not advance the virtual clock:
+/// layout and paint happen when kit next runs `draw` during `pump()`/frame
+/// presentation (`frames()` advances only when pixels are presented). After
+/// `free()` the custom node handle is null and this call is a safe no-op.
 pub fn WindowHost::request_repaint(self : WindowHost) -> Unit {
   self.custom.invalidate()
 }
 
 ///|
-/// Closes the native window (subsequent `is_open()` returns false).
-/// Requests closing the native window (`win.close()`). Call `free()` afterwards
-/// to release the session, its subscriptions and rendering resources (or call
-/// `free()` directly to do both without an extra message-loop pump).
+/// Requests closing the native window (`win.close()` / `BK_window_close`).
+///
+/// Once closed, `is_open()` returns `false`. The window's `on_close` callback
+/// returns `true` (closing is allowed, for both `close()` and the user's close
+/// button). Closing the window does **not** free the host: call `free()`
+/// afterwards to release the session, subscriptions and rendering resources
+/// (or call `free()` directly to do both without an extra message-loop pump).
+/// Calling `close()` after `free()` is a no-op on the null window handle.
 pub fn WindowHost::close(self : WindowHost) -> Unit {
   self.win.close()
 }
 
 ///|
-/// Frees the window, rendering context, session and synchronizes font index
-/// threads. Idempotent and safe to call after the window has already closed.
+/// Releases all resources owned by this host. Idempotent and safe to call after
+/// the user closed the window, after `close()`, or more than once.
+///
+/// Order of teardown:
+/// 1. Frees the native `Window` (dropping its callbacks first) and frees the kit
+///    `Context` (forgetting its host callbacks first).
+/// 2. Frees the root `Frame` node tree, including its child `custom` canvas node.
+/// 3. Calls `session.free()` on the owned session (runs `elmish` subscription
+///    disposal hooks, releases canvas painter registrations and frees the
+///    native input island host, its controls and raster).
+/// 4. Calls `@kit.text_sync()` so any background font-index thread finishes
+///    before a short-lived program exits (long-running apps never need it).
+///
+/// Afterwards `pump()` is a no-op, `is_open()` returns `false` and `frames()`
+/// returns `0`. The `Session` previously returned by `session()` is now freed —
+/// do not use it. Note `free()` frees the session without closing any shared
+/// global runtime timers belonging to other sessions (use `reset_runtime()`
+/// between isolated headless tests when needed).
 pub fn WindowHost::free(self : WindowHost) -> Unit {
   if self.freed {
     return

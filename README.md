@@ -179,6 +179,8 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 | [docs/performance.md](docs/performance.md) | C build feature profiles, binary size trade-offs and runtime performance notes |
 | [skills/README.md](skills/README.md) | Agent skills for building apps with `bui` and for contributors (`npx skills add justjavac/bui`) |
 
+Every public function, method, struct field and enum variant also carries detailed English doc comments with units, ownership and examples. Query them from your module with `moon ide doc` — for example `moon ide doc "Session::type_text"`, `moon ide doc "Node::geom_set"` or `moon ide doc "node_new"`.
+
 ## Platform support and notes
 
 - **Windows (MSVC, native target)** is the primary tested platform: unit tests, C-vs-MoonBit oracle byte parity, ASan, strict pixel goldens, download network E2E and native desktop windows are verified here.

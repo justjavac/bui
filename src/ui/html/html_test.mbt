@@ -185,3 +185,43 @@ test "Html::equal and not_equal compare structure, style and handler names" {
   let g = @html.button("No")
   inspect(e.not_equal(g), content="true")
 }
+
+///|
+test "render_to_string serializes duplicate values keys once with last value" {
+  let base = @html.Attrs::build()
+    .set_str("data-a", "1")
+    .set_str("data-k", "old")
+    .set_str("data-b", "x")
+  let extra = @html.Attrs::build().set_str("data-k", "new").set_str("data-c", "y")
+  let merged = base.merge(extra)
+  inspect(
+    merged.values.length() == base.values.length() + extra.values.length(),
+    content="true",
+  )
+  inspect(merged.values.length(), content="5")
+  inspect(merged.get("data-k").unwrap(), content="new")
+  inspect(
+    @html.element("div", merged, []).render_to_string(),
+    content="<div data-a=\"1\" data-k=\"new\" data-b=\"x\" data-c=\"y\"></div>",
+  )
+  let updated = merged.set_str("data-k", "v2")
+  inspect(updated.values.length() == merged.values.length(), content="true")
+  inspect(updated.values.length(), content="5")
+  inspect(updated.get("data-k").unwrap(), content="v2")
+  let updated_html = @html.element("div", updated, []).render_to_string()
+  inspect(
+    updated_html,
+    content="<div data-a=\"1\" data-k=\"v2\" data-b=\"x\" data-c=\"y\"></div>",
+  )
+  inspect(updated_html.contains("old") || updated_html.contains("new"), content="false")
+  let id_attrs = @html.Attrs::build()
+    .set_str("id", "values-id")
+    .set_str("data-x", "1")
+    .merge(@html.Attrs::build().set_str("id", "other-id"))
+    .with_id("typed-id")
+  inspect(id_attrs.values.length(), content="3")
+  inspect(
+    @html.element("div", id_attrs, []).render_to_string(),
+    content="<div id=\"typed-id\" data-x=\"1\"></div>",
+  )
+}

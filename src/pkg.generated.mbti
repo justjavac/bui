@@ -1823,6 +1823,7 @@ pub fn A11yRequest::get_action(Self) -> Int32
 pub fn A11yRequest::get_id(Self) -> UInt64
 pub fn A11yRequest::get_num(Self) -> Double
 pub fn A11yRequest::get_text(Self) -> String
+pub fn A11yRequest::get_text_opt(Self) -> String?
 pub fn A11yRequest::new() -> Self
 pub fn A11yRequest::set_action(Self, Int32) -> Unit
 pub fn A11yRequest::set_id(Self, UInt64) -> Unit

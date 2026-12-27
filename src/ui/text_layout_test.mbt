@@ -118,6 +118,7 @@ test "max_height clamps lines and ellipsis marks the last kept line" {
   )
   inspect(clipped.lines.length(), content="1")
   inspect(clipped.lines[0].text, content="Hello")
+  inspect(clipped.ellipsized, content="false")
   let ell = tl_cs(@style.Style::new().text_overflow(@style.Ellipsis))
   let out = @ui.layout_text(
     "Hello world",
@@ -171,4 +172,48 @@ test "text_transform uppercases, lowercases and capitalizes text" {
     @ui.layout_text("hello world  foo", cap).lines[0].text,
     content="Hello World Foo",
   )
+}
+
+///|
+test "Pre preserves trailing spaces while NoWrap trims them" {
+  let cs_pre = tl_cs(@style.Style::new().white_space(@style.Pre))
+  let out = @ui.layout_text("ab  \n  cd\t", cs_pre)
+  inspect(out.lines.length(), content="2")
+  assert_eq(out.lines[0].text, "ab  ")
+  assert_eq(out.lines[1].text, "  cd\t")
+  let w0 = @ui.measure_line_width("ab  ", cs_pre)
+  let w1 = @ui.measure_line_width("  cd\t", cs_pre)
+  assert_true((out.lines[0].width - w0).abs() < 0.0001)
+  assert_true((out.lines[1].width - w1).abs() < 0.0001)
+  let spaces = @ui.layout_text("   ", cs_pre)
+  assert_eq(spaces.lines[0].text, "   ")
+  assert_true(spaces.lines[0].width > 0.0)
+  let nw = tl_cs(@style.Style::new().white_space(@style.NoWrap))
+  let out_nw = @ui.layout_text("ab   ", nw)
+  assert_eq(out_nw.lines[0].text, "ab")
+  let cs_pre_ell = tl_cs(
+    @style.Style::new().white_space(@style.Pre).text_overflow(@style.Ellipsis),
+  )
+  let out_ell = @ui.layout_text("ab ", cs_pre_ell, max_width=500.0)
+  assert_eq(out_ell.lines[0].text, "ab ")
+  inspect(out_ell.ellipsized, content="false")
+}
+
+///|
+test "layout_text returns independent lines arrays on cache miss and hit" {
+  @ui.clear_text_metrics_cache()
+  let cs = tl_cs(@style.Style::new())
+  let a = @ui.layout_text("cache-isolation-probe", cs)
+  assert_eq(a.lines.length(), 1)
+  a.lines.clear()
+  assert_eq(a.lines.length(), 0)
+  let b = @ui.layout_text("cache-isolation-probe", cs)
+  assert_eq(b.lines.length(), 1)
+  assert_eq(b.lines[0].text, "cache-isolation-probe")
+  b.lines.clear()
+  let c = @ui.layout_text("cache-isolation-probe", cs)
+  assert_eq(c.lines.length(), 1)
+  assert_eq(c.lines[0].text, "cache-isolation-probe")
+  assert_eq(a.lines.length(), 0)
+  @ui.clear_text_metrics_cache()
 }

@@ -78,6 +78,11 @@ def read(rel: str) -> str:
     return open(os.path.join(ROOT, rel), encoding="utf-8").read()
 
 
+def strip_mbt_comments(text: str) -> str:
+    """Strip comments so doc/prose mentions never count as code consumer references."""
+    return re.sub(r"/\*.*?\*/|^[ \t]*//[^\n]*", "", text, flags=re.S | re.M)
+
+
 def parse_fields(text: str, struct: str) -> list[str]:
     m = re.search(rf"pub\(all\) struct {struct} \{{(.*?)\n\}}", text, re.S)
     if not m:
@@ -86,12 +91,12 @@ def parse_fields(text: str, struct: str) -> list[str]:
 
 
 def analyze() -> list[dict]:
-    style_txt = read(SRC["style"])
-    comp_txt = read(SRC["computed"])
-    bridge_txt = read(SRC["bridge"])
-    anim_txt = read(SRC["anim"])
-    runtime_txt = read(SRC["runtime"])
-    text_txt = read(SRC["text"])
+    style_txt = strip_mbt_comments(read(SRC["style"]))
+    comp_txt = strip_mbt_comments(read(SRC["computed"]))
+    bridge_txt = strip_mbt_comments(read(SRC["bridge"]))
+    anim_txt = strip_mbt_comments(read(SRC["anim"]))
+    runtime_txt = strip_mbt_comments(read(SRC["runtime"]))
+    text_txt = strip_mbt_comments(read(SRC["text"]))
     fields = parse_fields(style_txt, "Style")
     comp_fields = set(parse_fields(comp_txt, "ComputedStyle"))
     builders = set(re.findall(r"pub fn Style::([a-z_][a-z0-9_]*)\(", style_txt))

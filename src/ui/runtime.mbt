@@ -2123,6 +2123,46 @@ fn hit_local_point(
 }
 
 ///|
+/// Maps a point in the layout coordinate space of `nodes[idx]` back to viewport
+/// coordinates: the exact inverse of `hit_local_point`, walking from target to
+/// root and subtracting each ancestor's scroll offset before applying that
+/// node's forward homography. Returns `None` when a homography application
+/// fails (e.g. a non-invertible projection).
+fn layout_point_to_viewport(
+  nodes : Array[RNode],
+  idx : Int32,
+  lx : Double,
+  ly : Double,
+) -> (Double, Double)? {
+  let chain : Array[Int32] = []
+  let mut cur = idx
+  while cur >= 0 {
+    chain.push(cur)
+    cur = nodes[cur].parent
+  }
+  let mut px = lx
+  let mut py = ly
+  for i = 0; i < chain.length(); i = i + 1 {
+    let n = nodes[chain[i]]
+    if i > 0 {
+      px -= n.scroll_x
+      py -= n.scroll_y
+    }
+    if !n.style.transform.is_empty() {
+      let h = node_homography(nodes, n)
+      match h.apply(px - n.x, py - n.y) {
+        Some((tx, ty)) => {
+          px = n.x + tx
+          py = n.y + ty
+        }
+        None => return None
+      }
+    }
+  }
+  Some((px, py))
+}
+
+///|
 /// Deepest hit node at `(x, y)` (ignoring text nodes and `pointer-events: none`).
 fn hit_test(
   nodes : Array[RNode],

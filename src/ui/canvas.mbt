@@ -109,23 +109,86 @@ fn reset_canvas_painters() -> Unit {
 }
 
 ///|
-/// A native `<canvas>` element whose content is painted by `paint` each
-/// frame. The callback receives the target raster and the element rectangle
-/// `(x, y, w, h)` in that raster's pixel coordinates; the runtime composites
-/// the result clipped to the element's rounded box and multiplied by its
-/// `opacity`, inside transforms/filters/layers like any other element.
+/// Creates a `<canvas>` element whose pixels are painted by the `paint` callback.
 ///
-/// `id` is required and keys the painter; registering the same id again in a
-/// later frame replaces the previous callback. Once a canvas id is unmounted in
-/// every session, its painter closure is released on the next flush or free.
+/// `paint` coordinate space and calling context:
+/// - Called synchronously on the UI/main thread during the element's paint pass
+///   (after its background and inset shadows, before its border). Receives
+///   `(raster, x, y, w, h)` where `raster` is an `@kit.Raster` and `(x, y, w, h)`
+///   is the element rectangle in THAT raster's pixel coordinates (`Double`).
+/// - Always draw relative to `(x, y, w, h)` on the passed `raster`, never assume
+///   `(0, 0)` or page coordinates: inside transforms, filters, rounded clips or
+///   effect layers, `raster` can be an offscreen layer raster with its own
+///   origin and bounds.
+/// - Direct fast path (no rounded corners and `opacity >= 1`): `paint` draws
+///   straight onto the target `raster` after the element background. The
+///   runtime's C raster clip (partial-damage clip and ancestor overflow clips)
+///   constrains main-raster writes, but keep your drawing inside `(x, y, w, h)`.
+/// - Layer path (any non-zero corner radius or `opacity < 1`): `paint` draws
+///   into a cleared transparent pooled offscreen raster sized to the element's
+///   bounding box (with `x`/`y` shifted relative to that offscreen origin), and
+///   the runtime then composites it masked by the element's rounded corners and
+///   multiplied by its `opacity`.
+/// - `paint` is a paint callback and can run more than once for a single model
+///   state (partial damage or layered passes). Keep it pure with respect to
+///   model state: draw only from captured values and `(x, y, w, h)`, and do not
+///   call `tick`, `drain`, model mutators or `session.flush()` on the session
+///   being painted from inside `paint`. Avoid element `radius`/`opacity` when
+///   you want the direct on-raster path.
 ///
-/// Optional `rev` is a caller-supplied content revision: window partial damage
-/// marks the canvas dirty only when `rev` changed since the last window paint
-/// (or its geometry/style changed). Pass an integer computed from the values
-/// captured by `paint` (such as icon color/size or image path/zoom) so unrelated
-/// model updates do not dirty every canvas. When omitted, the revision advances
-/// on every view evaluation (conservative behavior). The painter closure is
-/// retained in the registry until unmounted (borrowed registration).
+/// `id` and painter registration lifetime:
+/// - `id` keys a process-global painter map (`g_canvas_painters`) and is also
+///   passed to `@html.canvas(id~, ...)` as the element `id`. Every call to
+///   `canvas(...)` during view evaluation replaces `g_canvas_painters[id]`
+///   immediately with the new closure. Use distinct `id`s across simultaneously
+///   mounted sessions: the painter map is global by `id` string, so two sessions
+///   using the same canvas `id` share/overwrite each other's painter.
+/// - Once a canvas `id` is no longer mounted in any session, its closure is
+///   pruned after the next canvas sync or session release (`free`). Global
+///   painter state is also cleared by `reset_runtime()`.
+///
+/// `rev` content revision and window partial damage:
+/// - Window partial damage snapshots `g_canvas_rev[id]` after window paint and
+///   later compares the current `g_canvas_rev[id]` against that snapshot; a
+///   canvas box is queued into damage only when its revision differs from the
+///   last window paint (or when its node box/style changed, it is newly
+///   mounted, another dirty box overlaps it, full invalidation triggered, etc.).
+///   Passing a stable `rev` derived from `paint`'s inputs (icon color/size,
+///   image path/zoom, content version) prevents unrelated model updates from
+///   dirtying icon/cover canvases on every view rebuild.
+/// - Omitting `rev` (`None`) assigns a fresh global counter on every `canvas()`
+///   call (`g_next_canvas_rev` increments and `g_canvas_epoch` bumps), so the
+///   canvas is conservatively marked dirty whenever the view re-evaluates
+///   (legacy auto-increment behavior). With `Some(rv)`, the stored revision
+///   becomes `rv` and `g_canvas_epoch` bumps only when `prev != Some(rv)`.
+/// - Important contract: `paint` is replaced immediately on registration, but
+///   unchanged `rev` suppresses canvas-only damage — so `rev` MUST change
+///   whenever `paint`'s visual output would change. Otherwise an old painted
+///   image can persist until another unrelated dirty rect happens to cover the
+///   canvas. Even a stable `rev` canvas is still repainted whenever it lies
+///   inside another damaged region, so `paint` must always draw complete output
+///   for its current captured inputs rather than doing incremental deltas.
+///
+/// `style`, `class`, `title`, `attrs` are forwarded to `@html.canvas` with no
+/// child nodes. Canvas painters run on the main/UI thread only.
+///
+/// Example:
+/// ```mbt nocheck
+/// let palette = Ref(0)
+/// let make_icon = fn(p : Int) -> Html {
+///   canvas(
+///     "toolbar-status-icon",
+///     fn(r : @kit.Raster, x : Double, y : Double, w : Double, h : Double) -> Unit {
+///       let shade : Double = if p == 0 { 0.2 } else { 0.9 }
+///       r.fill_rect(x, y, w, h, @kit.Rgba::rgb(shade, 0.4, 0.6))
+///     },
+///     style=@style.Style::new().width(24.0).height(24.0),
+///     rev=p, // change `rev` when palette (and thus paint output) changes
+///   )
+/// }
+/// let node = make_icon(palette.val)
+/// ignore(node)
+/// ```
 pub fn canvas(
   id : String,
   paint : (@kit.Raster, Double, Double, Double, Double) -> Unit,

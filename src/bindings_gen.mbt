@@ -18,7 +18,8 @@ fn node_handle_id(h : Node) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_node_owned(h : Node) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Node` box owns a live C object (released by `node_free` or the GC
+/// finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Node::is_owned(self : Node) -> Bool {
   ffi_node_owned(self)
 }
@@ -41,7 +42,8 @@ fn context_handle_id(h : Context) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_context_owned(h : Context) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Context` box owns a live C object (released by `context_free` or
+/// the GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Context::is_owned(self : Context) -> Bool {
   ffi_context_owned(self)
 }
@@ -64,7 +66,8 @@ fn window_handle_id(h : Window) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_window_owned(h : Window) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Window` box owns a live C object (released by `window_free` or
+/// the GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Window::is_owned(self : Window) -> Bool {
   ffi_window_owned(self)
 }
@@ -87,7 +90,8 @@ fn raster_handle_id(h : Raster) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_raster_owned(h : Raster) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Raster` box owns a live C object (released by `raster_free` or
+/// the GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Raster::is_owned(self : Raster) -> Bool {
   ffi_raster_owned(self)
 }
@@ -110,7 +114,8 @@ fn treeitem_handle_id(h : TreeItem) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_treeitem_owned(h : TreeItem) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `TreeItem` box owns a live C object (released by `tree_item_free`
+/// or the GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn TreeItem::is_owned(self : TreeItem) -> Bool {
   ffi_treeitem_owned(self)
 }
@@ -133,7 +138,8 @@ fn imbuf_handle_id(h : ImBuf) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_imbuf_owned(h : ImBuf) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `ImBuf` box owns a live C object (released by `imbuf_free` or the
+/// GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn ImBuf::is_owned(self : ImBuf) -> Bool {
   ffi_imbuf_owned(self)
 }
@@ -156,7 +162,8 @@ fn animframes_handle_id(h : AnimFrames) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_animframes_owned(h : AnimFrames) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `AnimFrames` box owns a live C object (released by `anim_free` or
+/// the GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn AnimFrames::is_owned(self : AnimFrames) -> Bool {
   ffi_animframes_owned(self)
 }
@@ -179,7 +186,8 @@ fn video_handle_id(h : Video) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_video_owned(h : Video) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Video` box owns a live C object (released by `video_free` or the
+/// GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Video::is_owned(self : Video) -> Bool {
   ffi_video_owned(self)
 }
@@ -202,7 +210,8 @@ fn sound_handle_id(h : Sound) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_sound_owned(h : Sound) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Sound` box owns a live C object (released by `sound_free` or the
+/// GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Sound::is_owned(self : Sound) -> Bool {
   ffi_sound_owned(self)
 }
@@ -225,7 +234,8 @@ fn tray_handle_id(h : Tray) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_tray_owned(h : Tray) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Tray` box owns a live C object (released by `tray_free` or the GC
+/// finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Tray::is_owned(self : Tray) -> Bool {
   ffi_tray_owned(self)
 }
@@ -248,7 +258,8 @@ fn motion_handle_id(h : Motion) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_motion_owned(h : Motion) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `Motion` box owns a live C object (released by `motion_release` or
+/// the GC finalizer). Borrowed boxes and already-freed boxes return `false`.
 pub fn Motion::is_owned(self : Motion) -> Bool {
   ffi_motion_owned(self)
 }
@@ -271,7 +282,8 @@ fn textrun_handle_id(h : TextRun) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_textrun_owned(h : TextRun) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `TextRun` box is marked as owning its resource. Borrowed and
+/// already-released boxes return `false`.
 pub fn TextRun::is_owned(self : TextRun) -> Bool {
   ffi_textrun_owned(self)
 }
@@ -294,2491 +306,8348 @@ fn gpusink_handle_id(h : GpuSink) -> UInt64 {
 #borrow(h)
 extern "c" fn ffi_gpusink_owned(h : GpuSink) -> Bool = "mb_handle_owned"
 ///|
-/// `true` while this handle owns its C object (its free function will release it).
+/// Returns `true` while this `GpuSink` box is marked as owning its resource. Borrowed and
+/// already-released boxes return `false`.
 pub fn GpuSink::is_owned(self : GpuSink) -> Bool {
   ffi_gpusink_owned(self)
 }
 
 
 ///|
+/// Perform a screen reader's request on a node of the last tree (req->id). Returns 1 when done.
+///
 /// C: `int BK_a11y_action(BKContext * ctx, const BKA11yRequest * req)`
 pub fn a11y_action(ctx : Context, req : A11yRequest) -> Int {
   ffi_BK_a11y_action(ctx, req)
 }
 
 ///|
+/// 1 when the kit was built with the "a11y" feature.
+///
 /// C: `int BK_a11y_supported(void)`
 pub fn a11y_supported() -> Int {
   ffi_BK_a11y_supported()
 }
 
 ///|
+/// 1 while a screen reader reads the context `node` is in: only then does a host need to keep
+/// its subtrees. When one starts, the root gets BK_EV_A11Y_TREE.
+///
 /// C: `int BK_a11y_wanted(const BKNode * node)`
 pub fn a11y_wanted(node : Node) -> Int {
   ffi_BK_a11y_wanted(node)
 }
 
 ///|
+/// Reports whether the shared GSAP/Motion animation engine currently has at least one unpaused
+/// motion in its running list. Hosts can use it to decide whether to keep scheduling animation
+/// frames or allow the loop to go idle.
+///
+/// Returns: 1 when at least one tracked motion is running and not paused, 0 otherwise (also 0
+/// in builds without the animation feature).
+///
+/// Checks the animation engine's own running motions, not kit panel-collapse animations or
+/// custom-node frame callbacks.
+///
+/// Paused motions do not count; the stub implementation in `anim_off.c` always returns 0 when
+/// BUI is built without `BUI_ANIM`.
+///
 /// C: `int BK_anim_active(void)`
 pub fn anim_active() -> Int {
   ffi_BK_anim_active()
 }
 
 ///|
+/// 1 when this build has the animation engine (feature `anim`).
+///
 /// C: `int BK_anim_available(void)`
 pub fn anim_available() -> Int {
   ffi_BK_anim_available()
 }
 
 ///|
+/// Free every motion and the pools (tests and exit; motions you hold become invalid).
+///
 /// C: `void BK_anim_exit(void)`
 pub fn anim_exit() -> Unit {
   ffi_BK_anim_exit()
 }
 
 ///|
+/// Queries who advances the global animation clock: returns 1 when a host drives ticking itself
+/// via `anim_tick`, and 0 when kit frames tick animations automatically inside `render` (the
+/// default). Use `anim_set_host_clock(on)` to switch modes so kit frames and a custom host loop
+/// do not both advance motions.
+///
+/// Returns: 1 when host-clock mode is enabled, 0 when kit frames tick the animation clock
+/// (default) or when the animation feature is compiled out.
+///
+/// Process-global flag (initially 0). When 0, `render` calls `BK_anim_tick(bk_time())` before
+/// drawing and `animating(ctx)` counts active global motions; when 1, the host must call
+/// `anim_tick(now)` itself (`now` in seconds, monotonically increasing) and `animating(ctx)`
+/// leaves global motions to the host.
+///
 /// C: `int BK_anim_host_clock(void)`
 pub fn anim_host_clock() -> Int {
   ffi_BK_anim_host_clock()
 }
 
 ///|
+/// Intrinsic size and loop count (0 = forever); returns the frame count.
+///
+/// - `r_w`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_h`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_loops`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `int BK_anim_info(const BKAnim * anim, int * r_w, int * r_h, int * r_loops)`
 pub fn anim_info(anim : AnimFrames, r_w : FixedArray[Int], r_h : FixedArray[Int], r_loops : FixedArray[Int]) -> Int {
   ffi_BK_anim_info(anim, r_w, r_h, r_loops)
 }
 
 ///|
+/// Stop and forget every motion of `obj` (it is going away), or with prop >= 0 just that one
+/// (found at once: per property is the fast way to forget a target).
+///
+/// - `obj`: raw C pointer address as `UInt64` (`0` for `NULL`)
+///
 /// C: `void BK_anim_kill_target(void * obj, int prop)`
 pub fn anim_kill_target(obj : UInt64, prop : Int) -> Unit {
   ffi_BK_anim_kill_target(obj, prop)
 }
 
 ///|
+/// The next frame (yours: BK_imbuf_free) and how long to show it; NULL on errors.
+///
+/// - `r_delay_ms`: output `FixedArray` that C writes into (pre-allocate enough elements for
+///   the result)
+///
+/// Returns a new owned `ImBuf?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `imbuf_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKImBuf * BK_anim_next(BKAnim * anim, int * r_delay_ms)`
 pub fn anim_next(anim : AnimFrames, r_delay_ms : FixedArray[Int]) -> ImBuf? {
   imbuf_opt(ffi_BK_anim_next(anim, r_delay_ms))
 }
 
 ///|
+/// Reports whether kit node `node` exposes animation property `prop` with `n` components per
+/// value, as tested by the kit-node animation target class (`BK_anim_node`). Property ids map
+/// to kit property keys: `BK_PROP_BACKGROUND_COLOR` maps to `"bg"` and other ids to
+/// `BK_anim_prop_name(prop)` (such as `"value"` or `"color"`). Returns `1` when supported and
+/// `0` otherwise.
+///
+/// - `node`: Kit node to probe. For scalar numeric properties this node is also used for the
+///   read-and-write-back check.
+/// - `prop`: Animation property id: a `BK_PROP_*` constant (for example `BK_PROP_VALUE`,
+///   `BK_PROP_COLOR`, `BK_PROP_BACKGROUND_COLOR`) or an id returned by `anim_prop(name)`. Ids
+///   with no property name (`prop <= 0` or an unknown interned id) return `0`.
+/// - `n`: Number of components per value. Pass `4` to probe a color property (uses
+///   `BK_get_color`, which only accepts keys `"color"`, `"value"` and `"bg"`); pass any other
+///   value (normally `1`) to probe a scalar numeric property.
+///
+/// Returns: `1` if the node has `prop` in the requested form, or `0` if not (also `0` when the
+/// library is built without the animation feature).
+///
+/// The numeric check writes the current value back through `BK_set_num`, which marks the node
+/// stale for layout and runs the normal setter (for example clamping or recording `default` on
+/// a first `"value"` write).
+///
+/// Transform and opacity properties such as `scale` or `opacity` are not kit node properties
+/// and report `0` on standard kit widgets; query support with `BK_set_num`'s return value in
+/// mind.
+///
 /// C: `int BK_anim_node_has(struct BKNode * node, int prop, int n)`
 pub fn anim_node_has(node : Node, prop : Int, n : Int) -> Int {
   ffi_BK_anim_node_has(node, prop, n)
 }
 
 ///|
+/// Opens an in-memory animated image (GIF or animated WebP depending on compiled codec
+/// features; AVIF or JPEG XL sequences when those optional codecs are enabled) as a
+/// caller-stepped animation decoder. Decoded frames are fitted within max_w x max_h pixels
+/// preserving aspect ratio (never upscaled beyond their intrinsic pixel size), and the caller
+/// drives playback one frame at a time with anim_next and its per-frame millisecond delays,
+/// looping according to the file's loop setting.
+///
+/// - `data`: Encoded animation file bytes. The data is copied into decoder-owned memory
+///   during the call, so data does not need to outlive it. Must be a supported animation
+///   format; still images and video files return None.
+/// - `len`: Number of bytes of data to read (size_t in C, UInt64 in MoonBit). Must be <=
+///   data.length(); normally pass data.length().to_uint64(). A length of 0 fails.
+/// - `max_w`: Maximum frame width in pixels for aspect-preserving fit. Values <= 0 (including
+///   the sentinel 0) leave width unconstrained up to the internal maximum side of 16384 px; a
+///   smaller positive value downscales frames proportionally.
+/// - `max_h`: Maximum frame height in pixels for aspect-preserving fit. Values <= 0
+///   (including the sentinel 0) leave height unconstrained up to 16384 px; max_w and max_h
+///   apply together (contain fit).
+///
+/// Returns: The opened animation decoder ready for stepping with anim_next on success, or None
+/// when the bytes are empty, not a supported animation, or fail decoder initialization.
+///
+/// Returns a new owned `AnimFrames?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `anim_free` when done, or let the GC finalizer release it.
+///
+/// Step frames with anim_next(anim, delay_ms) (delay_ms buffer of at least 1 Int receives
+/// display duration in milliseconds) and read output size, loop count (0 = loops forever) and
+/// frame count with anim_info. Step positions wrap around to the start on subsequent loops.
+///
+/// Codec support depends on build features: GIF and WebP have their own flags, and AVIF / JPEG
+/// XL sequence decoding is omitted from the default build profile.
+///
 /// C: `BKAnim * BK_anim_open(const void * data, size_t len, int max_w, int max_h)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let data : Bytes = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+/// match anim_open(data, data.length().to_uint64(), 0, 0) {
+///   Some(anim) => {
+///     let w : FixedArray[Int] = [0]
+///     let h : FixedArray[Int] = [0]
+///     let loops : FixedArray[Int] = [0]
+///     ignore(anim_info(anim, w, h, loops))
+///     let delay : FixedArray[Int] = [0]
+///     if anim_next(anim, delay) is Some(frame) {
+///       imbuf_free(frame)
+///     }
+///     anim_free(anim)
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn anim_open(data : Bytes, len : UInt64, max_w : Int, max_h : Int) -> AnimFrames? {
   animframes_opt(ffi_BK_anim_open(data, len, max_w, max_h))
 }
 
 ///|
+/// A value as text: "100", "100px", "50%", "2rem", "45deg", "0.5turn", "#f80", "#ff8800cc",
+/// "rgb(255 128 0 / 50%)", "hsl(...)", a CSS color name; "+=50" / "-=50" (relative: `r_rel` +1
+/// / -1). Returns the numbers read (1, or 4 for a color), 0 when it isn't a value.
+///
+/// - `r_value`: `FixedArray` with at least 4 elements
+/// - `r_unit`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_rel`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `int BK_anim_parse_value(const char * text, float * r_value, int * r_unit, int * r_rel)`
 pub fn anim_parse_value(text : String, r_value : FixedArray[Float], r_unit : FixedArray[Int], r_rel : FixedArray[Int]) -> Int {
   ffi_BK_anim_parse_value(text, r_value, r_unit, r_rel)
 }
 
 ///|
+/// A property's id by name (interned once; "scaleX", "scale-x" and "scale_x" are one id). The
+/// transform shorthands and the common ones have fixed ids (BK_PROP_*).
+///
 /// C: `int BK_anim_prop(const char * name)`
 pub fn anim_prop(name : String) -> Int {
   ffi_BK_anim_prop(name)
 }
 
 ///|
+/// Returns the canonical name string for an animation property ID. Fixed IDs return names such
+/// as "x", "scaleX", "backgroundColor" or "opacity", and interned IDs return the camelCase name
+/// stored when the property was first interned.
+///
+/// - `prop`: Animation property ID: a fixed `BK_PROP_*` value (`BK_PROP_X` = 1 through the
+///   last fixed property before `BK_PROP__FIXED`), or an interned ID returned by
+///   `anim_prop(name)`. IDs <= 0 and interned IDs >= `BK_PROP__FIXED` that have not been
+///   registered yet have no name.
+///
+/// Returns: The canonical property name string for `prop`.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Name lookup by text goes the other way through `anim_prop(name)`, which normalizes case and
+/// ignores `-` and `_` (so "scaleX", "scale-x" and "scale_x" map to one fixed ID) and interns
+/// unknown names with IDs starting at `BK_PROP__FIXED`.
+///
+/// Returns C `NULL` for an out-of-range or unregistered `prop`.
+///
 /// C: `const char * BK_anim_prop_name(int prop)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let prop = anim_prop("scaleX")
+/// let name = anim_prop_name(prop)
+/// ignore(name)
+/// ```
 pub fn anim_prop_name(prop : Int) -> String? {
   cstr_to_opt(ffi_BK_anim_prop_name(prop))
 }
 
 ///|
+/// Returns whether reduced-motion mode is currently enabled for the animation engine (`1`
+/// enabled, `0` disabled; disabled by default). When enabled at motion creation, layout and
+/// transform-like properties jump straight to their end values while opacity, colors and
+/// numeric `value` tracks still animate. The flag is set by `anim_set_reduced_motion` or by
+/// `set_animations(0)` (disabling animations turns reduced motion on).
+///
+/// Returns: 1 when reduced motion is enabled, 0 when disabled (or when the animation feature is
+/// compiled out).
+///
+/// Process-global flag; tracks capture their `instant` behavior when a motion's tracks are
+/// built (`G.reduced` is sampled in track setup), so set reduced motion before creating motions
+/// you want affected rather than toggling it mid-flight for existing ones.
+///
+/// For `BUI_ANIM`-enabled builds, non-color/non-opacity/non-value properties are treated as
+/// layout/transform-like and snap to progress 1.0; opacity, background color, color and value
+/// still animate.
+///
 /// C: `int BK_anim_reduced_motion(void)`
 pub fn anim_reduced_motion() -> Int {
   ffi_BK_anim_reduced_motion()
 }
 
 ///|
+/// Who ticks the clock: the kit's frames (BK_render, with the kit's clock; the default), or
+/// (on) a host with a clock of its own that calls BK_anim_tick itself (Rust's windows, whose
+/// headless clock is virtual): two clocks would fight.
+///
 /// C: `void BK_anim_set_host_clock(int on)`
 pub fn anim_set_host_clock(on : Int) -> Unit {
   ffi_BK_anim_set_host_clock(on)
 }
 
 ///|
+/// GSAP's lagSmoothing: a frame later than `threshold` seconds counts as `adjusted` (0.5,
+/// 0.033), so a stall doesn't jump animations to their end; threshold 0 turns it off.
+///
 /// C: `void BK_anim_set_lag_smoothing(double threshold, double adjusted)`
 pub fn anim_set_lag_smoothing(threshold : Double, adjusted : Double) -> Unit {
   ffi_BK_anim_set_lag_smoothing(threshold, adjusted)
 }
 
 ///|
+/// Reduced motion (Motion's reducedMotion "always", the OS setting): transforms and layout jump
+/// to their end; opacity and colors still animate.
+///
 /// C: `void BK_anim_set_reduced_motion(int on)`
 pub fn anim_set_reduced_motion(on : Int) -> Unit {
   ffi_BK_anim_set_reduced_motion(on)
 }
 
 ///|
+/// Every motion's speed (GSAP's globalTimeline.timeScale).
+///
 /// C: `void BK_anim_set_time_scale(double scale)`
 pub fn anim_set_time_scale(scale : Double) -> Unit {
   ffi_BK_anim_set_time_scale(scale)
 }
 
 ///|
+/// The clock: every motion advances to `now` (seconds, any origin, increasing). Returns 1 while
+/// something is still animating. Hosts call it once per frame before drawing; a second call
+/// with the same `now` does nothing.
+///
 /// C: `int BK_anim_tick(double now)`
 pub fn anim_tick(now : Double) -> Int {
   ffi_BK_anim_tick(now)
 }
 
 ///|
+/// -- animation (panel open/close) While BK_animating() is non-zero the host should keep
+/// rendering frames.
+///
 /// C: `int BK_animating(BKContext * ctx)`
 pub fn animating(ctx : Context) -> Int {
   ffi_BK_animating(ctx)
 }
 
 ///|
+/// Closes an `"area"` node inside a `"screen"` node by merging its rectangle into the
+/// best-aligned neighboring area that shares at least part of an edge with it. That neighbor
+/// absorbs the closed area's space (overhanging parts are trimmed and closed along with it),
+/// the closing area emits a `BK_EV_AREA` event with `b = BK_AREA_CLOSE` before being detached
+/// from the screen, and the screen then schedules relayout, redraw, and its layout-changed
+/// notification (`BK_EV_CHANGE`, plus `BK_AREA_NEW` if trimming created new areas).
+///
+/// 0: no neighbor to take its place
+///
+/// - `area`: The `"area"` node to close. It must belong to a `"screen"` node, have valid
+///   screen geometry, and not already be closing.
+///
+/// Returns: Non-zero (1) when the area was closed and its space merged into a neighbor, or 0
+/// when `area` is not a closeable area on a screen or has no neighbor to take its place.
+///
+/// The closing area receives `BK_EV_AREA` with `b = BK_AREA_CLOSE` and `a` set to its child
+/// index before removal (unless the area was created and closed within the same edit before the
+/// host heard of it).
+///
+/// After detachment, an area that had no host reference set with `BK_node_set_ref` is freed
+/// immediately by the kit; an area with a non-zero host `ref` is left detached for the host to
+/// free.
+///
 /// C: `int BK_area_close(BKNode * area)`
 pub fn area_close(area : Node) -> Int {
   ffi_BK_area_close(area)
 }
 
 ///|
+/// Moves `area` beside `target` (taking `factor` of it) or into its place (BK_DOCK_CENTER).
+///
 /// C: `int BK_area_dock(BKNode * area, BKNode * target, BKDock where, float factor)`
 pub fn area_dock(area : Node, target : Node, where_ : Int, factor : Float) -> Int {
   ffi_BK_area_dock(area, target, where_, factor)
 }
 
 ///|
+/// `gone` joins into `keep`, neighbors along an edge (trimming what overhangs). 0: not
+/// neighbors.
+///
 /// C: `int BK_area_join(BKNode * keep, BKNode * gone)`
 pub fn area_join(keep : Node, gone : Node) -> Int {
   ffi_BK_area_join(keep, gone)
 }
 
 ///|
+/// Splits `area` at `factor` (0..1, from the left or bottom): the new area (the side past 0.5)
+/// or NULL when the area is too small, or when its BK_AREA_NEW handler closed it.
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
 /// C: `BKNode * BK_area_split(BKNode * area, BKScreenAxis axis, float factor)`
 pub fn area_split(area : Node, axis : Int, factor : Float) -> Node? {
   node_opt(ffi_BK_area_split(area, axis, factor))
 }
 
 ///|
+/// Swaps the positions of two areas on the same Blender-style screen layout, exchanging their
+/// screen vertices (`v1..v4`) and bounding rectangles while keeping each area node and its
+/// contents. Triggers a screen relayout and notifies the host of the screen change. Returns `1`
+/// on success and `0` when the swap cannot be performed.
+///
+/// - `a`: First area node on a screen (an `"area"` node belonging to a screen with valid
+///   screen vertices).
+/// - `b`: Second area node on the same screen as `a`.
+///
+/// Returns: `1` if the two areas swapped places, `0` if the swap was rejected (nothing is
+/// changed).
+///
+/// Returns `0` without changing anything when `a == b`, when either node is not an open area on
+/// a screen, or when the two areas belong to different screens.
+///
 /// C: `int BK_area_swap(BKNode * a, BKNode * b)`
 pub fn area_swap(a : Node, b : Node) -> Int {
   ffi_BK_area_swap(a, b)
 }
 
 ///|
+/// Registers a keyboard shortcut on a context so that a matching key press emits `BK_EV_CALL`
+/// to the context's `BKHost.emit` callback (with `node` = NULL, `ref` = the binding's `ref`,
+/// `a` = 0, and `b` = 0) and consumes the key. Bindings are checked in registration order only
+/// after earlier stages of `BK_key` dispatch leave the key unhandled: IME composition,
+/// `"events"` nodes that mark the key taken, an active modal or open popups, a focused widget's
+/// key handler, and hovered-widget or ancestor key handlers all take precedence over context
+/// bindings.
+///
+/// "ctrl+s" -> BK_EV_CALL
+///
+/// - `ctx`: Context that owns and dispatches the shortcut binding.
+/// - `combo`: Shortcut string of `+`-separated modifiers and a keysym, such as `"ctrl+s"`,
+///   `"ctrl+shift+z"`, or `"alt+F4"`. Recognized modifier prefixes (lowercase) are `"ctrl"`,
+///   `"shift"`, and `"alt"`; the text after the last `+` is the keysym, matched
+///   case-insensitively (for example `"s"`, `"Return"`, `"Escape"`). A trailing `+` is
+///   treated as a literal `+` key, as in `"ctrl++"`. The Shift, Ctrl, and Alt modifier bits
+///   must match exactly (no extra Shift/Ctrl/Alt held).
+/// - `ref_`: Opaque host reference value (a pointer-sized token, `UInt64` in MoonBit) passed
+///   back to `BKHost.emit` when the shortcut fires. When reference hooks are installed with
+///   `BK_set_ref_hooks` and `ref` is non-NULL, it is retained on registration and released
+///   when `ctx` is freed.
+///
+/// A context holds at most 64 bindings (`BK_MAX_KEYS`); calls made once the table is full do
+/// nothing.
+///
+/// There is no kit function to remove an individual binding; the first registered binding that
+/// matches a key press wins. Bindings do not fire while a widget holds keyboard focus
+/// (`ctx->focus`) or a modal/popup is active.
+///
 /// C: `void BK_bind(BKContext * ctx, const char * combo, void * ref)`
 pub fn bind(ctx : Context, combo : String, ref_ : UInt64) -> Unit {
   ffi_BK_bind(ctx, combo, ref_)
 }
 
 ///|
+/// Delivers raw mouse button input to ctx for host bindings (Tk's <Button-2>, <Button-3>,
+/// <ButtonRelease-3>): forward events to nodes with the "events" property enabled, with special
+/// middle/right-button handling for custom nodes and draggable/grabbed widgets. It is not the
+/// general left-click path: button 1 only emits raw BK_EV_PRESS / BK_EV_RELEASE to an "events"
+/// node under (x, y) and does not click ordinary buttons.
+///
+/// - `ctx`: Input context receiving the mouse event.
+/// - `x`: Pointer x coordinate in window/context pixels (the coordinate space of hit_at and
+///   motion).
+/// - `y`: Pointer y coordinate in window/context pixels.
+/// - `button`: Button number: 1 = left, 2 = middle, 3 = right.
+/// - `release`: 0 for a button press, non-zero (typically 1) for a button release.
+/// - `mods`: Modifier bitmask of BK_SHIFT (1), BK_CTRL (2), BK_ALT (4), optionally combined
+///   with held-button bits BK_BUTTON1 (8), BK_BUTTON2 (16), BK_BUTTON3 (32); pass 0 for no
+///   modifiers. C ORs in BK_BUTTON2 or BK_BUTTON3 itself when button is 2 or 3.
+///
+/// Returns: 1 when the event was consumed (custom extra-button handler, middle-button press on
+/// a drag-capable widget, matching button release from a grab, or delivery to an "events"
+/// node), 0 when it was not handled or forwarded.
+///
+/// For normal widget clicks, drags and releases (button 1 included), call press(ctx, x, y,
+/// mods) and release(ctx, x, y, mods) instead.
+///
+/// The fallback raw-event path does not update ctx->pointer_x / ctx->pointer_y or hover state;
+/// pair with motion(ctx, x, y, mods) when the pointer also moves.
+///
 /// C: `int BK_button(BKContext * ctx, int x, int y, int button, int release, int mods)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("column").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// let r = raster_create(200, 80).unwrap()
+/// ignore(render(ctx, r, 200, 80, 1))
+/// let pressed = button(ctx, 10, 10, 2, 0, 0)
+/// let released = button(ctx, 10, 10, 2, 1, 0)
+/// ignore(pressed + released)
+/// raster_free(r)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn button(ctx : Context, x : Int, y : Int, button : Int, release : Int, mods : Int) -> Int {
   ffi_BK_button(ctx, x, y, button, release, mods)
 }
 
 ///|
+/// The host lost the pointer mid-press (a lost pointer capture, a dialog): Blender's
+/// EVT_BUT_CANCEL. The pressed widget's interaction is cancelled whether it was dragged or not
+/// (a dragged value goes back, as with Escape), a modal ends, and the press ends where the
+/// pointer last was, with no click and no BK_EV_RELEASE. Every touch contact down is cancelled
+/// too (BK_TOUCH_CANCEL): the window hosts do all of this when the window loses the focus.
+///
 /// C: `int BK_cancel(BKContext * ctx, int mods)`
 pub fn cancel(ctx : Context, mods : Int) -> Int {
   ffi_BK_cancel(ctx, mods)
 }
 
 ///|
+/// Appends a copy of item to the end of a "canvas" node's display list without looking up or
+/// checking item->id. Unlike canvas_set_item, it never replaces an existing item with the same
+/// id: duplicate ids are kept and all items draw in list order (later items on top). Marks the
+/// new item's bounding box dirty for partial redraw, or damages the whole canvas when bounds
+/// are unknown or accumulated damage exceeds half the canvas area.
+///
+/// - `canvas`: Target "canvas" node (for example from node_new("canvas")). C checks n->cls ==
+///   &bk_cls_canvas and silently returns without adding anything for other node classes.
+/// - `item`: Item descriptor to append. C copies scalar fields, the ncoords floats from
+///   coords, text, effect floats (only for BK_ITEM_EFFECT and BK_ITEM_PASS), and raw rgba
+///   pixels into canvas-owned storage before returning, so those source buffers need not
+///   outlive the call. family (when non-NULL) and image imbuf / video pointers are borrowed
+///   without retain and must outlive the item on the canvas; src image sources are retained
+///   through the kit image source reference.
+///
+/// Ids are not made unique: id-based lookup resolves to the first item in list order with that
+/// id, while canvas_delete(id) loops canvas_find and removes every item with that id. The terse
+/// trailing header comment on BK_canvas_truncate ("append, ids not checked") belongs in meaning
+/// to this append function.
+///
+/// In MoonBit, root CanvasItem::new() leaves pointer fields (coords, text, rgba, etc.) NULL and
+/// they have no generated setters: never set ncoords > 0 and call canvas_add_item directly on
+/// such a box (C memcpy would read from a NULL coords pointer). To supply coordinates, text or
+/// images from MoonBit, call canvas_apply_item(canvas, 1, 0, item, coords=..., ...), which
+/// binds those pointers and calls BK_canvas_add_item (mode 1).
+///
 /// C: `void BK_canvas_add_item(BKNode * canvas, const BKCanvasItem * item)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let canvas = node_new("canvas").unwrap()
+/// let item = CanvasItem::new()
+/// item.set_id(1)
+/// item.set_type(BK_ITEM_RECT)
+/// item.set_fill(3, 1.0)
+/// canvas_add_item(canvas, item)
+/// ignore(canvas_count(canvas))
+/// node_free(canvas)
+/// ```
 pub fn canvas_add_item(canvas : Node, item : CanvasItem) -> Unit {
   ffi_BK_canvas_add_item(canvas, item)
 }
 
 ///|
+/// Returns how many items are currently stored in a canvas node's display list. Use it to size
+/// loops or check whether a canvas still holds items after deletions or truncation.
+///
+/// - `canvas`: Handle of a `canvas` node (for example from `node_new("canvas")`). C reads the
+///   node's canvas-private `ext` structure without checking its class, so passing any other
+///   node type is invalid.
+///
+/// Returns: Number of items currently in the canvas display list (0 when empty).
+///
+/// The count is the number of list entries, independent of item `id` values:
+/// `canvas_delete`/`canvas_raise` address items by `id`, while `canvas_truncate` drops entries
+/// by position.
+///
 /// C: `int BK_canvas_count(BKNode * canvas)`
 pub fn canvas_count(canvas : Node) -> Int {
   ffi_BK_canvas_count(canvas)
 }
 
 ///|
+/// id < 0: all
+///
 /// C: `void BK_canvas_delete(BKNode * canvas, int id)`
 pub fn canvas_delete(canvas : Node, id : Int) -> Unit {
   ffi_BK_canvas_delete(canvas, id)
 }
 
 ///|
+/// Immediate-mode hosts that rebuild the whole list each frame: overwrite the item at `index`
+/// (index == count appends), reusing its buffers, then call BK_canvas_truncate with the new
+/// count (drops the rest). Only items that changed are redrawn.
+///
 /// C: `void BK_canvas_put_item(BKNode * canvas, int index, const BKCanvasItem * item)`
 pub fn canvas_put_item(canvas : Node, index : Int, item : CanvasItem) -> Unit {
   ffi_BK_canvas_put_item(canvas, index, item)
 }
 
 ///|
+/// Moves the first canvas item with the given id to the top (end of the display list, drawn
+/// last) or to the bottom (start of the display list, drawn first) among the items of a
+/// "canvas" node. Items are painted in list order, so the item's stacking order changes while
+/// its geometry and id stay the same. If no item has that id, nothing is moved or marked dirty.
+///
+/// - `canvas`: Target "canvas" node. Unlike canvas_add_item, C uses CANVAS(n) (casting n->ext
+///   to CanvasData) without checking n->cls, so passing a node of another class causes
+///   invalid memory access.
+/// - `id`: Id of the item to move. When duplicate ids exist (possible with canvas_add_item),
+///   the matching entry found by canvas_find (first in list order after index rebuild) is
+///   moved; unknown ids are a no-op.
+/// - `to_top`: Direction flag (Int, not Bool, in root @bui): non-zero (e.g. 1) moves the item
+///   to index n - 1 (top of the stack, painted last); 0 moves it to index 0 (bottom of the
+///   stack, painted first).
+///
+/// Once a matching id is found, C removes and reinserts the item unconditionally (even if it is
+/// already at the target end) and sets d->idx_valid = false so the id hash index is rebuilt on
+/// next lookup.
+///
+/// C marks only the moved item's new bounding box dirty via canvas_damage (not an explicit
+/// union with its previous box); call node_invalidate(canvas) if you need a full repaint after
+/// reordering overlapping items.
+///
 /// C: `void BK_canvas_raise(BKNode * canvas, int id, int to_top)`
 pub fn canvas_raise(canvas : Node, id : Int, to_top : Int) -> Unit {
   ffi_BK_canvas_raise(canvas, id, to_top)
 }
 
 ///|
+/// Inserts or replaces an item in a `"canvas"` node's display list, matching existing items by
+/// `item->id`. If an item with that `id` is already present, it is replaced in its current list
+/// position and both its old and new regions are marked dirty for redraw; otherwise the new
+/// item is appended to the end of the list. Items are painted in list order.
+///
+/// insert or replace by id
+///
+/// - `canvas`: Target `"canvas"` node (`BK_node_new("canvas")`). Nodes of other types are
+///   ignored.
+/// - `item`: Item descriptor to store on the canvas. Its `id` field controls lookup and
+///   replacement; the canvas copies the item's descriptor and data.
+///
+/// Use `BK_canvas_add_item` to append without checking `id` (for rebuilding a whole list), or
+/// `BK_canvas_put_item` with index-based `BK_canvas_truncate` for immediate-mode hosts that
+/// rebuild the display list each frame and want unchanged slots left untouched.
+///
 /// C: `void BK_canvas_set_item(BKNode * canvas, const BKCanvasItem * item)`
 pub fn canvas_set_item(canvas : Node, item : CanvasItem) -> Unit {
   ffi_BK_canvas_set_item(canvas, item)
 }
 
 ///|
+/// Reduces a `"canvas"` node's display list to at most `count` items by removing and freeing
+/// the items at indices `count` through the end, and marks their screen regions dirty so they
+/// are cleared on the next redraw. Items at indices `0` through `count - 1` are kept in their
+/// existing order. It is designed to follow a series of `BK_canvas_put_item` calls when an
+/// immediate-mode host rebuilds the whole item list each frame.
+///
+/// append, ids not checked
+///
+/// - `canvas`: Target `"canvas"` node. Nodes of other types are ignored.
+/// - `count`: Number of items from the start of the list to keep. Clamped to `0 ..
+///   current_count`: values less than 0 behave as 0 (removes every item), and values greater
+///   than or equal to the current count leave the list unchanged.
+///
+/// The terse trailing comment `append, ids not checked` on this line in the header belongs in
+/// meaning to `BK_canvas_add_item`; `BK_canvas_truncate` never appends items and only drops
+/// items past `count`.
+///
 /// C: `void BK_canvas_truncate(BKNode * canvas, int count)`
 pub fn canvas_truncate(canvas : Node, count : Int) -> Unit {
   ffi_BK_canvas_truncate(canvas, count)
 }
 
 ///|
+/// Sets the clipboard text to a UTF-8 string. C updates the process-global fallback clipboard
+/// buffer (g_clipboard) and, when ctx has a host.clipboard_set callback (installed by native
+/// window backends and embedders), calls it with host.data and the text to update the system or
+/// host clipboard. C copies the string into its own storage before returning.
+///
+/// - `ctx`: Context whose host clipboard_set callback (and host.data) should receive the
+///   text. In C a NULL ctx still updates the fallback buffer without calling a host; the
+///   MoonBit wrapper skips the call entirely if the Context handle box has already been
+///   freed.
+/// - `text`: UTF-8 text to place on the clipboard. The binding converts it to a temporary
+///   NUL-terminated UTF-8 C string (mb_str_dup) and C copies it with bk_set_text, freeing the
+///   temporary after the call, so the MoonBit string need not stay alive afterwards. Empty
+///   text sets an empty clipboard.
+///
+/// Without a host clipboard_get callback, clipboard_get(ctx) reads from the same process-global
+/// fallback string (or returns "" when empty), which is shared across contexts in the process.
+///
+/// Use on the UI/main thread when ctx belongs to a native window so platform clipboard
+/// ownership rules (for example Win32 clipboard open/close on that thread) are respected.
+///
 /// C: `void BK_clipboard_set(BKContext * ctx, const char * text)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("column").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// clipboard_set(ctx, "Copied from BUI")
+/// let text = clipboard_get(ctx)
+/// ignore(text)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn clipboard_set(ctx : Context, text : String) -> Unit {
   ffi_BK_clipboard_set(ctx, text)
 }
 
 ///|
+/// Closes and destroys every popup currently in the context's popup stack (menus, pie menus,
+/// popovers and nested submenus), popping from the top (most recently opened / innermost) until
+/// ctx->npopups reaches 0. For each popup it invalidates the popup's area, clears context
+/// references pointing into it (hover, grab, keyboard focus/active text edit, multi-select,
+/// animations, undo steps, touch and accessibility state), preserves popover panel bodies by
+/// detaching them back to their owner, and invalidates the owner node. Requests a host redraw
+/// via bk_ctx_request.
+///
+/// - `ctx`: Context whose open popups should all be closed. Acts only on entries in ctx's
+///   popup stack and runs synchronously on the caller (use the UI thread, like other context
+///   input/structure calls).
+///
+/// Does not close a standalone modal node (ctx->modal) through the modal close path, and does
+/// not set ctx->layout_dirty (bk_close_popups_after leaves layout flags unchanged); popups
+/// owned by another popup are also cleaned up as their owner closes.
+///
+/// Calls bk_ctx_request(ctx) even when there were no open popups, so a host with a request
+/// callback is still asked for a frame. context_free calls BK_close_popups automatically first.
+///
 /// C: `void BK_close_popups(BKContext * ctx)`
 pub fn close_popups(ctx : Context) -> Unit {
   ffi_BK_close_popups(ctx)
 }
 
 ///|
+/// The window is now w x h: lays out and reports the geometry (BK_EV_CONFIGURE) without
+/// drawing, so a host whose handlers rebuild the tree does that before the first draw at the
+/// new size. Returns 1 when the size changed. BK_render does the same, so calling this is
+/// optional.
+///
 /// C: `int BK_configure(BKContext * ctx, int w, int h)`
 pub fn configure(ctx : Context, w : Int, h : Int) -> Int {
   ffi_BK_configure(ctx, w, h)
 }
 
 ///|
+/// The host object this context was given (BKHost.data), or NULL after the host detached. A
+/// host that draws its own widgets into the kit finds its own object back this way: the kit
+/// calls back with no other handle.
+///
+/// Raw pointer address as `UInt64` (`0` when C returns `NULL`).
+///
 /// C: `void * BK_context_host_data(BKContext * ctx)`
 pub fn context_host_data(ctx : Context) -> UInt64 {
   ffi_BK_context_host_data(ctx)
 }
 
 ///|
+/// Dispatches a context-menu (right-button) press at window position `(x, y)` into context
+/// `ctx`, as triggered by a right-click, keyboard menu key or touch long-press. It may cancel
+/// an active drag, let a right-button editor take the press, dismiss an active modal dialog,
+/// commit the current text edit, close popups, or open the target widget's context menu at `(x,
+/// y)` if one is available. Returns non-zero when handled.
+///
+/// - `ctx`: UI context (`Context`) receiving the input; must be on its active thread (main/UI
+///   thread, like `press` or `motion`).
+/// - `x`: Pointer x coordinate in window (client) pixels, in the same coordinate space as
+///   `press`, `release` and `motion`.
+/// - `y`: Pointer y coordinate in window (client) pixels, measured downward from the top of
+///   the window content area.
+/// - `mods`: Modifier-key bitmask combining `BK_SHIFT` (1), `BK_CTRL` (2) and `BK_ALT` (4);
+///   pass `0` when no modifier keys are held. Hosts do not pass `BK_FROM_TOUCH` (the kit sets
+///   that bit internally on touch-generated events).
+///
+/// Returns: Non-zero (1 on the standard menu-open, drag-cancel and modal-dismiss paths) when
+/// the context-menu input was handled; a call that opens no menu popup still commonly returns
+/// 1.
+///
+/// Opening a menu is only one outcome: if a widget drag is in progress it is cancelled (like
+/// Escape), and if a modal dialog is active it is ended instead. Use `popup_count(ctx)`
+/// before/after to tell whether a menu popup opened.
+///
+/// When a context menu opens, it is pushed onto the context's popup stack as a menu node and
+/// can be inspected with `popup(ctx, popup_count(ctx) - 1)`, `menu_row_count` and
+/// `menu_row_rect`. Dispatch input on the main/UI thread.
+///
 /// C: `int BK_context_menu(BKContext * ctx, int x, int y, int mods)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("column").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// let handled = context_menu(ctx, 20, 20, 0)
+/// ignore(handled)
+/// close_popups(ctx)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn context_menu(ctx : Context, x : Int, y : Int, mods : Int) -> Int {
   ffi_BK_context_menu(ctx, x, y, mods)
 }
 
 ///|
+/// -- context
+///
+/// Returns a new owned `Context?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `context_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKContext * BK_context_new(BKNode * root)`
 pub fn context_new(root : Node) -> Context? {
   context_opt(ffi_BK_context_new(root))
 }
 
 ///|
+/// Returns the context's main content root node (ctx->root), i.e. the root node supplied to
+/// context_new(root). This is the root of the context's laid-out content tree, separate from
+/// the optional fixed top header bar installed with context_set_header.
+///
+/// - `ctx`: Context whose main root node to read. Must be a live context handle.
+///
+/// Returns: The context's main content root node (`ctx->root`).
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// The root node tree is not freed by context_free: C only clears root->ctx_root and frees the
+/// context, so free the context before freeing the root with node_free.
+///
+/// C returns NULL (None in MoonBit) when the context was created with a NULL root or after the
+/// root node was freed with node_free, which resets ctx->root to NULL. Never returns the fixed
+/// header set by context_set_header.
+///
 /// C: `BKNode * BK_context_root(BKContext * ctx)`
 pub fn context_root(ctx : Context) -> Node? {
   node_opt(ffi_BK_context_root(ctx))
 }
 
 ///|
+/// The binding's own pointer, stored and returned as it is. A native window replaces
+/// BKHost.data with its own pointer (the window), so a binding that needs its object back from
+/// a callback keeps it here: the kit never reads or frees it. NULL by default, and the binding
+/// clears it before freeing.
+///
+/// - `user`: raw C pointer address as `UInt64` (`0` for `NULL`)
+///
 /// C: `void BK_context_set_user(BKContext * ctx, void * user)`
 pub fn context_set_user(ctx : Context, user : UInt64) -> Unit {
   ffi_BK_context_set_user(ctx, user)
 }
 
 ///|
+/// Returns the user pointer previously stored on `ctx` with `BK_context_set_user`, delivered in
+/// MoonBit as a raw pointer integer `UInt64`. Unlike `BKHost.data` (which native window hosts
+/// overwrite with their own window pointer), the kit never reads, dereferences, retains or
+/// frees this user slot.
+///
+/// - `ctx`: Context whose user pointer slot is read.
+///
+/// Returns: The stored user pointer cast to `UInt64`, or `0` when unset (and when `ctx` is null
+/// on the C side).
+///
 /// C: `void * BK_context_user(BKContext * ctx)`
 pub fn context_user(ctx : Context) -> UInt64 {
   ffi_BK_context_user(ctx)
 }
 
 ///|
+/// Introspection (tests, tools).
+///
 /// C: `int BK_cursor(BKContext * ctx)`
 pub fn cursor(ctx : Context) -> Int {
   ffi_BK_cursor(ctx)
 }
 
 ///|
+/// Returns the number of control points stored on one channel of a "curve" node. Each channel
+/// holds up to 64 points (CURVE_MAX_PTS); a freshly created "curve" node starts with 2 identity
+/// points (0, 0) and (1, 1) on every channel slot.
+///
+/// - `curve`: Curve widget node. Must have type "curve" (created with node_new("curve")); C
+///   dereferences curve-private data without checking the node class.
+/// - `channel`: Zero-based channel index into the curve's four point arrays, clamped by C to
+///   0..3. When "channels" is set to 4 for RGB curves, 0 is the combined curve and 1, 2, 3
+///   are red, green and blue; a single-channel curve (default "channels" = 1) uses channel 0.
+///
+/// Returns: Number of control points on the selected channel (0..64; 2 by default before
+/// curve_set).
+///
+/// Read a point with curve_get(curve, channel, i, xy_buf) (xy_buf of at least 2 floats) and
+/// replace all points of a channel with curve_set(curve, channel, xy_pairs, n), which also
+/// resets selection and invalidates the widget.
+///
 /// C: `int BK_curve_count(BKNode * curve, int channel)`
 pub fn curve_count(curve : Node, channel : Int) -> Int {
   ffi_BK_curve_count(curve, channel)
 }
 
 ///|
+/// Evaluates a curve widget's interpolation curve for one channel at horizontal position `x`
+/// using a monotone cubic Hermite (Fritsch-Carlson style) spline through the sorted control
+/// points. Values of `x` before the first point or after the last point clamp to the first or
+/// last point's y value.
+///
+/// - `curve`: Handle of a `curve` node. C casts `node->ext` to `CurveData` without checking
+///   the class, so `curve` must be a curve node.
+/// - `channel`: Curve channel index; C clamps it to `0..3` (`BK_CLAMP(channel, 0, 3)`). New
+///   curve nodes start with 1 active channel (`channel = 0`), while all four channel slots
+///   hold default points.
+/// - `x`: Horizontal input coordinate in the curve's coordinate space (points are placed and
+///   mapped with normalized `0.0..1.0` x/y, with x mapped across the widget width). Outside
+///   the sorted points' x span it clamps to the nearest end value.
+///
+/// Returns: Interpolated y value of the selected channel at `x` (or `x` itself only if the
+/// channel had zero points).
+///
+/// Control points are sorted by x before evaluation; points with duplicate/near-equal x use a
+/// 1e-9 minimum denominator, and flat segments flatten adjacent tangents.
+///
+/// Pass curve point pairs via `curve_set(curve, channel, xy, n)` where `xy` holds `2 * n`
+/// floats.
+///
 /// C: `float BK_curve_evaluate(BKNode * curve, int channel, float x)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let curve = node_new("curve").unwrap()
+/// let xy : FixedArray[Float] = [0.0, 0.0, 1.0, 0.5]
+/// curve_set(curve, 0, xy, 2)
+/// let y = curve_evaluate(curve, 0, 0.25)
+/// ignore(y)
+/// node_free(curve)
+/// ```
 pub fn curve_evaluate(curve : Node, channel : Int, x : Float) -> Float {
   ffi_BK_curve_evaluate(curve, channel, x)
 }
 
 ///|
+/// Reads the `(x, y)` coordinates of control point `i` on curve channel `channel` of a
+/// curve-mapping widget into `r_xy`. Curve coordinates are floats (default curve points are
+/// `(0, 0)` and `(1, 1)`, typically in `0.0..1.0`); `channel` is clamped to `0..3` and an
+/// out-of-range point index leaves `r_xy` unchanged.
+///
+/// - `curve`: A `"curve"` node created with `node_new("curve")` (the C function reads the
+///   curve class's internal `ext` data directly and does not support other node classes).
+/// - `channel`: Curve channel index; C clamps it to `0..3`. By default `channels` is 1 so
+///   only channel 0 is used for display; setting `"channels"` to 2..4 enables multiple
+///   channels (drawn with white/red/green/blue colors for indices 0..3).
+/// - `i`: 0-based index of the control point in channel `channel`. Must satisfy `0 <= i <
+///   curve_count(curve, channel)` to read a point; otherwise `r_xy` is left untouched.
+/// - `r_xy`: Output `FixedArray[Float]` with at least 2 elements. On a valid `i`, C writes
+///   `r_xy[0] = x` and `r_xy[1] = y` (two floats); on an out-of-range `i` nothing is written.
+///
+/// `i` indexes the channel's stored point array (`curve_set` copies `xy` pairs in the order
+/// given, without sorting or clamping them); use `curve_count(curve, channel)` first because
+/// there is no error return.
+///
+/// Evaluation via `curve_evaluate(curve, channel, x)` sorts points by x internally and
+/// interpolates monotonically (Fritsch-Carlson), so `curve_get` order need not match sorted
+/// evaluation order.
+///
 /// C: `void BK_curve_get(BKNode * curve, int channel, int i, float * r_xy)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let curve = node_new("curve").unwrap()
+/// let pts : FixedArray[Float] = [0.0, 0.0, 0.5, 1.0, 1.0, 0.5]
+/// curve_set(curve, 0, pts, 3)
+/// let xy : FixedArray[Float] = [0.0, 0.0]
+/// curve_get(curve, 0, 1, xy)
+/// ignore(xy[0] + xy[1])
+/// node_free(curve)
+/// ```
 pub fn curve_get(curve : Node, channel : Int, i : Int, r_xy : FixedArray[Float]) -> Unit {
   ffi_BK_curve_get(curve, channel, i, r_xy)
 }
 
 ///|
+/// Replaces all control points of one channel on a `"curve"` widget node with `n` `(x, y)`
+/// points and redraws the widget. Points are stored as given, sorted by `x` during evaluation
+/// and interpolated with Fritsch-Carlson monotone cubic tangents (smooth and non-overshooting,
+/// like Blender's auto-clamped handles). At most 64 points are stored (`CURVE_MAX_PTS`).
+///
+/// - `curve`: A `"curve"` node (`node_new("curve")`); the C function casts `n->ext` to curve
+///   data without checking the node class.
+/// - `channel`: Curve channel index; clamped by C to `0..3` (`0` is the combined curve and
+///   `1..3` the red, green and blue channels). How many channels are shown is controlled by
+///   the numeric property `"channels"` (`1..4`, default `1`).
+/// - `xy`: `FixedArray[Float]` of `(x, y)` pairs in normalized curve space (typically
+///   `0.0..1.0`), 2 floats per point. Must contain at least `2 * min(n, 64)` floats (pass at
+///   least `2 * n` floats for `0 <= n <= 64`).
+/// - `n`: Number of points in `xy`. Must be non-negative (`n >= 0`); values above `64` are
+///   truncated to `64` points.
+///
+/// Resets the selected point to `-1` and redraws, but does not emit a change event
+/// (`BK_EV_CHANGE`). Points are not required to be sorted on input because evaluation sorts a
+/// copy by `x`.
+///
 /// C: `void BK_curve_set(BKNode * curve, int channel, const float (*)[2] xy, int n)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let curve = node_new("curve").unwrap()
+/// let xy : FixedArray[Float] = [0.0, 0.0, 0.5, 0.8, 1.0, 1.0]
+/// curve_set(curve, 0, xy, 3)
+/// let y = curve_evaluate(curve, 0, 0.5)
+/// ignore(y)
+/// node_free(curve)
+/// ```
 pub fn curve_set(curve : Node, channel : Int, xy : FixedArray[Float], n : Int) -> Unit {
   ffi_BK_curve_set(curve, channel, xy, n)
 }
 
 ///|
+/// Returns the opaque data pointer attached to a "custom" node by C BK_custom_set, exposed in
+/// MoonBit as its raw unsigned 64-bit address. Returns 0UL when no data is attached, after
+/// custom_forget(node), or when node is not a "custom" node. This is the custom-callback
+/// context token, not the node's general host reference (node_ref).
+///
+/// - `node`: Node to query. Safe to pass any node type: non-custom nodes return 0UL.
+///
+/// Returns: The custom callback data pointer value as a UInt64 address, or 0UL when none is
+/// attached.
+///
+/// The root-package custom_set(node, ops) binding stores node_addr(node) (the C BKNode*
+/// address) as the data token, so custom_data(node) equals node_addr(node) for nodes with
+/// callbacks attached via custom_set.
+///
+/// Treat the result as an integer token or address, not a managed MoonBit object reference or a
+/// general-purpose pointer to dereference.
+///
 /// C: `void * BK_custom_data(BKNode * node)`
 pub fn custom_data(node : Node) -> UInt64 {
   ffi_BK_custom_data(node)
 }
 
 ///|
+/// Checks whether a custom widget node is the keyboard-focus node of the context it belongs to.
+/// Useful for custom controls that draw their own focus ring or respond to keys only while
+/// focused.
+///
+/// - `node`: Node to test. Only custom nodes (`BK_IS_CUSTOM`) can report focus; non-custom
+///   nodes always return 0.
+///
+/// Returns: 1 when `node` is a custom node attached to a context and that context's focus
+/// pointer equals `node`, 0 otherwise.
+///
+/// Also returns 0 for detached custom nodes because `bk_ctx(node)` is then null.
+///
+/// This tests kit-level focus (`ctx->focus`) of the custom node itself, not inner child or DOM
+/// focus.
+///
 /// C: `int BK_custom_has_focus(BKNode * node)`
 pub fn custom_has_focus(node : Node) -> Int {
   ffi_BK_custom_has_focus(node)
 }
 
 ///|
+/// Ask for a `frame` call: ms <= 0 at the next render (requested right away; from inside a
+/// frame: the next display frame), else in about `ms` milliseconds (through BKHost.schedule;
+/// headless loops get it at the first BK_render after the time passed).
+///
 /// C: `void BK_custom_request_frame(BKNode * node, int ms)`
 pub fn custom_request_frame(node : Node, ms : Int) -> Unit {
   ffi_BK_custom_request_frame(node, ms)
 }
 
 ///|
+/// Pointer shape over the node (BK_CURSOR_*), applied right away when hovered.
+///
 /// C: `void BK_custom_set_cursor(BKNode * node, int cursor)`
 pub fn custom_set_cursor(node : Node, cursor : Int) -> Unit {
   ffi_BK_custom_set_cursor(node, cursor)
 }
 
 ///|
+/// What a finger that lands on the node does: BK_TOUCH_MODE_* (BK_TOUCH_MODE_SCROLL by
+/// default).
+///
 /// C: `void BK_custom_set_touch(BKNode * node, int mode)`
 pub fn custom_set_touch(node : Node, mode : Int) -> Unit {
   ffi_BK_custom_set_touch(node, mode)
 }
 
 ///|
+/// Draws one Blender-style widget (`w.kind` in `BK_WIDGET_*`) described by `w` directly into
+/// raster `r` using the active theme and UI font, without requiring a `BKContext` or node tree.
+/// Coordinates in `rect`, `clip` and `text_rect` are raster pixels at the current UI scale
+/// (`BK_scale()`). Use it to draw native-looking Blender controls inside custom painting or
+/// another toolkit's rendering.
+///
+/// - `r`: Target `Raster` to draw into. Drawing respects `w.clip` (when `x1 > x0`) and the
+///   raster's own clip; if called outside `render`, drawing is clipped to the full raster
+///   bounds and restored afterwards.
+/// - `w`: `WidgetDraw` handle describing the widget: set `kind` (`BK_WIDGET_*`), `rect`
+///   (`set_rect(0..3, v)` = x, y, w, h), `corners` (`BK_CORNERS_ALL` = 15 for a standalone
+///   widget), `state` (`BK_WS_*` bitmask such as `BK_WS_HOVER`, `BK_WS_SELECTED`,
+///   `BK_WS_DISABLED`, `BK_WS_OPEN`), `align` (`-1` widget default, `0` left, `1` center, `2`
+///   right), `value` (slider/progress factor or arrow direction), `color`/`aux` (4 floats via
+///   `set_color(i, v)`/`set_aux(i, v)`), and `text`/`text2` via `set_text`/`set_text2` or
+///   `draw_widget_strings`.
+///
+/// `WidgetDraw::new()` zero-initializes every field: `corners` is 0 (all corners square) unless
+/// you set it, and for `BK_WIDGET_LABEL` text color comes from `color` where `color[3] < 0`
+/// selects theme text color while alpha 0 draws transparent text.
+///
+/// `draw_widget_strings(r, w, text, text2)` calls `draw_widget` on a stack copy whose
+/// `text`/`text2` strings are valid only for the duration of the call, avoiding retained C
+/// string allocations in `w` (`w`'s numeric fields still supply geometry/state).
+///
 /// C: `void BK_draw_widget(BuiRaster * r, const BKWidgetDraw * w)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(120, 32).unwrap()
+/// let w = WidgetDraw::new()
+/// w.set_kind(BK_WIDGET_BUTTON)
+/// w.set_corners(BK_CORNERS_ALL)
+/// w.set_align(-1)
+/// w.set_rect(0, 4.0)
+/// w.set_rect(1, 4.0)
+/// w.set_rect(2, 112.0)
+/// w.set_rect(3, 24.0)
+/// draw_widget_strings(r, w, "OK", "")
+/// raster_free(r)
+/// ```
 pub fn draw_widget(r : Raster, w : WidgetDraw) -> Unit {
   ffi_BK_draw_widget(r, w)
 }
 
 ///|
+/// Motion's array form, and CSS's cubic-bezier().
+///
 /// C: `BKEase BK_ease_bezier(float x1, float y1, float x2, float y2)`
 pub fn ease_bezier(x1 : Float, y1 : Float, x2 : Float, y2 : Float) -> Ease {
   ffi_BK_ease_bezier(x1, y1, x2, y2)
 }
 
 ///|
+/// The eased value of `t` (0 .. 1; outside it, the curve goes on).
+///
 /// C: `float BK_ease_eval(const BKEase * e, float t)`
 pub fn ease_eval(e : Ease, t : Float) -> Float {
   ffi_BK_ease_eval(e, t)
 }
 
 ///|
+/// Every ease by name (GSAP, Motion, CSS and Blender spellings; case doesn't matter): GSAP:
+/// none, power0..4, quad, cubic, quart, quint, strong, sine, expo, circ, back(overshoot),
+/// elastic(amplitude, period), bounce, with .in / .out / .inOut (alone: .out), the old
+/// Power2.easeOut and .config(...) forms, steps(n), slow(ratio, power, yoyo), rough({...}),
+/// expoScale(start, end, ease), wiggle(n, type) (CustomWiggle), customBounce(strength),
+/// registered names Motion: linear, easeIn, easeOut, easeInOut, circIn/Out/InOut,
+/// backIn/Out/InOut, anticipate CSS: ease, ease-in, ease-out, ease-in-out, step-start,
+/// step-end, steps(n, jump-start|jump-end|jump-none|jump-both|start|end), cubic-bezier(x1, y1,
+/// x2, y2), linear(0, 0.25 75%, 1) Blender: constant, linear, bezier (its default keyframe
+/// ease), and its easing types (sine .. elastic) with .in / .out / .inOut Returns 1, or 0 for a
+/// name it doesn't know, a malformed one, or a full ease pool (`r_ease` then linear). The same
+/// curve parsed again reuses its table.
+///
 /// C: `int BK_ease_parse(const char * name, BKEase * r_ease)`
 pub fn ease_parse(name : String, r_ease : Ease) -> Int {
   ffi_BK_ease_parse(name, r_ease)
 }
 
 ///|
+/// GSAP's CustomEase: an SVG path ("M0,0 C0.2,0.8 0.4,1 1,1"), normalized to 0..1.
+///
 /// C: `int BK_ease_path(const char * svg_path, BKEase * r_ease)`
 pub fn ease_path(svg_path : String, r_ease : Ease) -> Int {
   ffi_BK_ease_path(svg_path, r_ease)
 }
 
 ///|
+/// Builds a `BKEase` easing function from a table of `n` `(x, y)` points and writes it into
+/// `r_ease`. The resulting ease is piecewise-linear: evaluation (`ease_eval`) finds the segment
+/// containing `t` by binary search and linearly interpolates `y`, clamping to the first/last
+/// `y` outside the first/last `x`. Tables are interned in a global pool (`BK_EASE_POOL_MAX` =
+/// 65535 tables), so identical point arrays share one table.
+///
+/// - `xy`: `FixedArray[Float]` of `(x, y)` pairs (`xy[2*i]` = x, `xy[2*i+1]` = y) with length
+///   at least `2 * n`. All `2 * n` values must be finite (NaN/infinity fails); intended for
+///   `x` running from `0` to `1` and `y` curve values. C forces `x` non-decreasing (`x[i]` is
+///   raised to `x[i-1]` if smaller).
+/// - `n`: Number of points. Must be at least `2`; fewer than `2` points fails with `0`.
+/// - `r_ease`: Output `Ease` box to receive the resulting `BKEase` (for example
+///   `Ease::new()`). C always writes to this struct: the table ease on success, a linear ease
+///   on failure.
+///
+/// Returns: `1` on success and `r_ease` filled with the table ease; `0` on failure (`n < 2`,
+/// null `xy`, non-finite coordinate, or full 65535-entry pool), leaving `r_ease` set to a
+/// linear ease (or zeroed when built without animation).
+///
+/// Pooled tables are shared globally and freed at animation teardown (`anim_exit`), which also
+/// bumps the pool generation: older table eases from before `anim_exit` then evaluate as plain
+/// linear (`t`) until rebuilt.
+///
+/// When built without `BUI_ANIM` (`anim_available() == 0`), C zeroes `r_ease` and returns `0`.
+///
 /// C: `int BK_ease_points(const float (*)[2] xy, int n, BKEase * r_ease)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let xy : FixedArray[Float] = [0.0, 0.0, 0.3, 0.0, 0.7, 1.0, 1.0, 1.0]
+/// let e = Ease::new()
+/// if ease_points(xy, 4, e) != 0 {
+///   let y = ease_eval(e, 0.5)
+///   ignore(y)
+/// }
+/// ```
 pub fn ease_points(xy : FixedArray[Float], n : Int, r_ease : Ease) -> Int {
   ffi_BK_ease_points(xy, n, r_ease)
 }
 
 ///|
+/// A name for an ease (CustomEase.create, gsap.registerEase): BK_ease_parse finds it.
+///
 /// C: `int BK_ease_register(const char * name, const BKEase * e)`
 pub fn ease_register(name : String, e : Ease) -> Int {
   ffi_BK_ease_register(name, e)
 }
 
 ///|
+/// Evaluate Blender-style number input ("2*pi", "1/3 + 2^2"): Blender's BLI_expr_pylike_eval (+
+/// - * / // % ** ^, comparisons, and/or/not, x if c else y, pi e tau, min max sin cos sqrt
+/// atan2 floor ...).
+///
+/// - `r_value`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `int BK_eval_number(const char * expr, double * r_value)`
 pub fn eval_number(expr : String, r_value : FixedArray[Double]) -> Int {
   ffi_BK_eval_number(expr, r_value)
 }
 
 ///|
+/// Returns the node currently holding text-editing keyboard focus in ctx (ctx->focus), or None
+/// when no field is being edited. Use it to find where keyboard keys, IME input and paste
+/// operations are delivered.
+///
+/// - `ctx`: Input context to inspect.
+///
+/// Returns: The currently focused text-editing node, or None when keyboard focus is not in an
+/// editable node.
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// In kit's context model ctx->focus tracks text-editing nodes (textarea, or activated
+/// text/search/number fields) rather than every control you can click; use hover(ctx) for the
+/// node under the pointer and focus_node(ctx, node) to focus or blur (with None) a text field
+/// programmatically.
+///
 /// C: `BKNode * BK_focus(BKContext * ctx)`
 pub fn focus(ctx : Context) -> Node? {
   node_opt(ffi_BK_focus(ctx))
 }
 
 ///|
+/// Returns the global UI text size in typographic points (not pixels). This is the unscaled
+/// point setting set by `BK_set_font_size` or a theme; default is 11.0 points.
+///
+/// Returns: Current UI font size in points.
+///
+/// `BK_set_font_size` clamps stored points to `6.0..48.0` and resets cached measurements;
+/// themes may also set this size.
+///
+/// The raster em size in pixels is derived separately as `floor(points * ui_scale * text_scale
+/// + 0.5)` (`bk_font_size`), and browser-look controls keep their own 13.33 px text size.
+///
 /// C: `float BK_font_size_points(void)`
+///
+/// Example:
+/// ```mbt nocheck
+/// set_font_size(12.0)
+/// let points = font_size_points()
+/// ignore(points)
+/// ```
 pub fn font_size_points() -> Float {
   ffi_BK_font_size_points()
 }
 
 ///|
-/// C: `void BK_frame_grid_weight(BKNode * frame, int column_axis, int index, double weight, int minsize)`
+/// Frame grid weights (Tk columnconfigure / Qt setColumnStretch).
+///
+/// C: `void BK_frame_grid_weight(BKNode * frame, int column_axis, int index, double weight, int
+/// minsize)`
 pub fn frame_grid_weight(frame : Node, column_axis : Int, index : Int, weight : Double, minsize : Int) -> Unit {
   ffi_BK_frame_grid_weight(frame, column_axis, index, weight, minsize)
 }
 
 ///|
+/// Reads a numeric geometry-manager option for child node `child` used by the Tk-style `pack`,
+/// `grid` and `place` managers (`BK_GEOM_*`). Returns `0.0` if no geometry options have been
+/// set on the node yet or if `key` is not one of the keys this getter supports.
+///
+/// - `child`: Child node (`BKNode`) whose geometry settings to read. Does not trigger layout.
+/// - `key`: Option name. The only keys read back are `"manager"`, `"side"`, `"fill"`,
+///   `"expand"`, `"anchor"`, `"row"`, `"column"`, `"rowspan"`, `"columnspan"`, `"sticky"`,
+///   `"reqwidth"` and `"reqheight"`. Any other key returns `0.0`.
+///
+/// Returns: Stored option value as a Double (`reqwidth`/`reqheight` in pixels,
+/// manager/anchor/fill/etc. as their integer codes), or `0.0` when unset or for an unsupported
+/// `key`.
+///
+/// `geom_get` is asymmetric with `geom_set`: `geom_set` also accepts `"padx0"`, `"padx1"`,
+/// `"pady0"`, `"pady1"`, `"ipadx"`, `"ipady"`, `"x"`, `"y"`, `"relx"`, `"rely"`, `"width"`,
+/// `"height"`, `"relwidth"`, `"relheight"` and clip keys, but `geom_get` returns `0.0` for all
+/// of them.
+///
+/// Until any `geom_set`/`geom_set_manager` call allocates the node's geometry block, even
+/// defaults such as `"rowspan"` return `0.0`; once created, `rowspan` and `columnspan` default
+/// to 1 (and are kept >= 1 by `geom_set`).
+///
 /// C: `double BK_geom_get(const BKNode * child, const char * key)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let child = node_new("label").unwrap()
+/// geom_set(child, "row", 2.0)
+/// geom_set(child, "reqwidth", 120.0)
+/// let row = geom_get(child, "row")
+/// ignore(row)
+/// node_free(child)
+/// ```
 pub fn geom_get(child : Node, key : String) -> Double {
   ffi_BK_geom_get(child, key)
 }
 
 ///|
+/// Returns which Tk-style geometry manager is assigned to `child`: `BK_GEOM_NONE` (`0`),
+/// `BK_GEOM_PACK` (`1`), `BK_GEOM_GRID` (`2`) or `BK_GEOM_PLACE` (`3`). Returns `BK_GEOM_NONE`
+/// when no geometry record has been allocated for the node.
+///
+/// - `child`: The child node whose geometry manager is queried (managers are stored per
+///   child, not on the parent frame).
+///
+/// Returns: One of the `BK_GEOM_*` constants (`BK_GEOM_NONE` = `0`, `BK_GEOM_PACK` = `1`,
+/// `BK_GEOM_GRID` = `2`, `BK_GEOM_PLACE` = `3`).
+///
+/// Set the manager with `geom_set_manager(child, manager)`. Inside a `"frame"` using Tk layout,
+/// children with `BK_GEOM_NONE` are unmanaged and laid out at `0x0` size.
+///
+/// Setting geometry options alone via `geom_set(child, key, value)` allocates the geometry
+/// record without changing `manager` (it stays `BK_GEOM_NONE` until set).
+///
 /// C: `int BK_geom_manager(const BKNode * child)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("frame").unwrap()
+/// let child = node_new("button").unwrap()
+/// ignore(node_add(root, child, -1))
+/// geom_set_manager(child, BK_GEOM_PACK)
+/// let m = geom_manager(child)
+/// ignore(m)
+/// node_free(root)
+/// ```
 pub fn geom_manager(child : Node) -> Int {
   ffi_BK_geom_manager(child)
 }
 
 ///|
+/// Sets one named geometry-manager option on child for Tk-style pack, grid or place layout
+/// (used by geometry-managed containers such as "frame") and schedules a relayout when the
+/// stored value changes. Choose the layout manager first with geom_set_manager using
+/// BK_GEOM_PACK, BK_GEOM_GRID or BK_GEOM_PLACE.
+///
+/// - `child`: Child node whose geometry options are updated (must have a parent container
+///   that applies its geometry manager).
+/// - `key`: Option name. pack: "side" (0 top, 1 bottom, 2 left, 3 right), "fill" (1 x, 2 y, 3
+///   both), "expand", "anchor" (BK_ANCHOR_* bits), "padx0", "padx1", "pady0", "pady1",
+///   "ipadx", "ipady". grid: "row", "column", "rowspan", "columnspan" (clamped >= 1),
+///   "sticky" (BK_ANCHOR_N/S/W/E bits) plus pads. place: "x", "y", "width", "height" (pixels)
+///   and "relx", "rely", "relwidth", "relheight" (fractions of parent size, added to their
+///   pixel counterparts). Any manager: "reqwidth" / "reqheight" override natural size. Also
+///   supports "clipx", "clipy", "clipw", "cliph", "noclip" and "reset_place". Unknown keys
+///   are ignored.
+/// - `value`: Numeric value. Integer options (side, fill, expand, anchor, pads,
+///   row/column/rowspan/columnspan, sticky, reqwidth/reqheight, clip*) are converted with
+///   floor(value + 0.5); place x, y, width, height and rel* keys store floating-point values
+///   (width/height also mark an explicit size as set). Ignored for "reset_place" (clears
+///   place offsets/sizes) and "noclip" (disables custom clip).
+///
+/// Setting geometry is deferred: only a relayout is marked dirty, so run render(ctx, r, w, h,
+/// full) or another layout pass before reading updated coordinates with node_rect.
+///
+/// geom_get reads back only a subset of keys (manager, side, fill, expand, anchor, row, column,
+/// rowspan, columnspan, sticky, reqwidth, reqheight) and returns 0.0 for other keys such as "x"
+/// or "relx".
+///
 /// C: `void BK_geom_set(BKNode * child, const char * key, double value)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let frame = node_new("frame").unwrap()
+/// let child = node_new("button").unwrap()
+/// ignore(node_add(frame, child, -1))
+/// geom_set_manager(child, BK_GEOM_PLACE)
+/// geom_set(child, "relx", 0.25)
+/// geom_set(child, "x", 4.0)
+/// geom_set(child, "width", 80.0)
+/// geom_set(child, "height", 24.0)
+/// geom_set(child, "reqwidth", 100.0)
+/// ignore(geom_get(child, "reqwidth"))
+/// node_free(frame)
+/// ```
 pub fn geom_set(child : Node, key : String, value : Double) -> Unit {
   ffi_BK_geom_set(child, key, value)
 }
 
 ///|
+/// Assigns the Tk-style geometry manager a parent layout container uses to place `child`, then
+/// marks layout dirty (`bk_relayout`). Managed geometry applies to children of geometry-managed
+/// containers such as `frame` nodes (Tk pack/grid/place and Qt layouts).
+///
+/// - `child`: Child node whose geometry settings are updated.
+/// - `manager`: Manager selector: `BK_GEOM_NONE` (0, unmanaged; inside a frame arrange
+///   unmanaged children get 0x0 size and are not drawn), `BK_GEOM_PACK` (1), `BK_GEOM_GRID`
+///   (2), or `BK_GEOM_PLACE` (3). C stores the integer as given; use one of these constants.
+///   Configure manager-specific options afterwards with `geom_set`.
+///
+/// Manager keys differ: `pack` uses `side`, `fill`, `expand`, `anchor` and pads; `grid` uses
+/// `row`, `column`, `rowspan`, `columnspan`, `sticky` (`BK_ANCHOR_*` bits) and pads; `place`
+/// uses `x`, `y`, `relx`, `rely`, `width`, `height`, `relwidth`, `relheight`, `anchor`.
+/// `reqwidth`/`reqheight` work for any manager.
+///
+/// Setting the manager does not reparent `child`; attach it with `node_add` first so its parent
+/// container arranges it.
+///
 /// C: `void BK_geom_set_manager(BKNode * child, int manager)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let frame = node_new("frame").unwrap()
+/// let child = node_new("button").unwrap()
+/// ignore(node_add(frame, child, -1))
+/// geom_set_manager(child, BK_GEOM_GRID)
+/// geom_set(child, "row", 0.0)
+/// geom_set(child, "column", 1.0)
+/// node_remove(frame, child)
+/// node_free(child)
+/// node_free(frame)
+/// ```
 pub fn geom_set_manager(child : Node, manager : Int) -> Unit {
   ffi_BK_geom_set_manager(child, manager)
 }
 
 ///|
+/// Reads a node's stored 4-component float color into `r_rgba` for key `"color"`, `"value"` or
+/// `"bg"` (all three read the same internal `n->color` slot). Returns 1 and fills `r_rgba` for
+/// those keys, or returns 0 and leaves `r_rgba` unchanged for any other key.
+///
+/// - `node`: Node (`BKNode`) whose stored color field to read. Reads the node's own color
+///   field rather than theme palette colors.
+/// - `key`: Color property name: `"color"` or `"value"` (primary color / value color) or
+///   `"bg"` (background color of frames and canvases). Any other string returns 0.
+/// - `r_rgba`: Output `FixedArray[Float]` with at least 4 elements. Written with `[r, g, b,
+///   a]` floats (`0.0..1.0` for clamped color properties, raw values for unclamped `bg` or
+///   signed components on `normal` nodes) only when the return value is 1.
+///
+/// Returns: 1 if `key` was `"color"`, `"value"` or `"bg"` and `r_rgba` was filled, 0 otherwise
+/// (with `r_rgba` left unmodified).
+///
+/// Properties such as `"text_color"` are write-only here and cannot be read with `get_color`;
+/// use `theme_color(key, r_rgba)` to read colors from the active theme palette instead.
+///
+/// Because all three recognized keys alias `n->color`, setting `"bg"` also changes what
+/// `get_color(node, "color", ...)` reads.
+///
 /// C: `int BK_get_color(BKNode * node, const char * key, float * r_rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let node = node_new("panel").unwrap()
+/// ignore(set_color(node, "bg", FixedArray::make(4, 0.25)))
+/// let rgba : FixedArray[Float] = [0.0, 0.0, 0.0, 0.0]
+/// let ok = get_color(node, "bg", rgba)
+/// ignore(ok)
+/// ignore(rgba[3])
+/// node_free(node)
+/// ```
 pub fn get_color(node : Node, key : String, r_rgba : FixedArray[Float]) -> Int {
   ffi_BK_get_color(node, key, r_rgba)
 }
 
 ///|
+/// Reads a numeric property `key` from `node` by name, returning its `Double` value. Queries
+/// the node's class getter first, then region properties, boolean flag properties (returned as
+/// `1.0` or `0.0`) and common keys such as `"value"`, `"min"`, `"max"`, `"step"`, `"default"`,
+/// `"factor"`, `"weight"`, `"scroll"`, `"current"`, `"height"` and `"radius"`. Returns `0.0`
+/// when the key is unknown or has no numeric value on that node.
+///
+/// - `node`: Node to read the numeric property from.
+/// - `key`: Property name, for example `"value"`, `"min"`, `"max"`, `"step"`, `"factor"`,
+///   `"current"` or a boolean flag key like `"enabled"`, `"visible"` or `"collapsed"`
+///   (booleans read back as `1.0` or `0.0`). Units depend on the key and widget.
+///
+/// Returns: The property's numeric value as `Double` (booleans as `1.0`/`0.0`), or `0.0` when
+/// the key is unsupported/unknown.
+///
+/// An unknown key and a property genuinely holding `0.0` are indistinguishable here; `set_num`
+/// returns `0` for unknown keys if you need to probe support.
+///
+/// For `"tabs"`, `"sidetabs"` and `"sidebar"` nodes, `"value"` returns the selected index
+/// `current`. `"radius"` returns `-1` when no explicit radius is set.
+///
 /// C: `double BK_get_num(BKNode * node, const char * key)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let slider = node_new("slider").unwrap()
+/// ignore(set_num(slider, "value", 0.5))
+/// let v = get_num(slider, "value")
+/// let max_v = get_num(slider, "max")
+/// ignore(v)
+/// ignore(max_v)
+/// node_free(slider)
+/// ```
 pub fn get_num(node : Node, key : String) -> Double {
   ffi_BK_get_num(node, key)
 }
 
 ///|
+/// Reads a string property of node by name, returning UTF-8 text such as a control's
+/// text/value, title, label, active edit text or formatted number display. Keys with built-in
+/// fallback storage return an empty string when unset, and unknown keys also return an empty
+/// string rather than failing.
+///
+/// - `node`: Node whose string property to read.
+/// - `key`: Property key. Common general keys: "text", "value" (for "textarea", the full
+///   multi-line text), "title", "label", "description", "edit" (in-progress text-edit buffer
+///   text), "display" (number field text as drawn), and "type" (node class name). Widget
+///   classes and screen regions may handle additional keys.
+///
+/// Returns: The string value associated with key, or an empty string when unset or
+/// unrecognized.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Offsets used by textarea editing and selection functions are UTF-8 byte indices into the
+/// string returned for "value", not character indices.
+///
 /// C: `const char * BK_get_str(BKNode * node, const char * key)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let label = node_new("label").unwrap()
+/// ignore(set_str(label, "text", "Status: ready"))
+/// match get_str(label, "text") {
+///   Some(text) => ignore(text.length())
+///   None => ()
+/// }
+/// node_free(label)
+/// ```
 pub fn get_str(node : Node, key : String) -> String? {
   cstr_to_opt(ffi_BK_get_str(node, key))
 }
 
 ///|
+/// Grid view preview colors (alpha 0 = use the item's icon).
+///
+/// - `colors`: `FixedArray` with 4 elements per item (at least `4 * n` elements for `n`
+///   items)
+///
 /// C: `void BK_gridview_set_colors(BKNode * grid, const float (*)[4] colors, int n)`
 pub fn gridview_set_colors(grid : Node, colors : FixedArray[Float], n : Int) -> Unit {
   ffi_BK_gridview_set_colors(grid, colors, n)
 }
 
 ///|
+/// Copies channel histogram bin data into a histogram widget and invalidates it for redraw. The
+/// widget draws `n` bins per channel with heights clamped to `0.0..1.0` of the widget height.
+///
+/// - `hist`: Handle of a `histogram` node. C accesses `HistData` through `node->ext` without
+///   a class check, so `hist` must be a histogram node.
+/// - `bins`: `FixedArray[Float]` of interleaved bin heights laid out bin-major: element `i *
+///   active_channels + ch` is channel `ch` of bin `i` (verified by draw indexing `bins[i *
+///   h->channels + ch]`). Must contain at least `n * clamp(channels, 1, 3)` elements when `n
+///   > 0`; values are stored unclamped and clamped to `0..1` at draw time.
+/// - `n`: Number of bins (columns) per channel. Pass a non-negative count; `hist` stores `n`
+///   as given and only draws curves when `n >= 2`. Do not pass negative `n` (allocation/copy
+///   sizes derive from `count * channels`).
+/// - `channels`: Requested channel count; C clamps this to `1..3` and stores the clamped
+///   value. Values outside `1..3` are clamped before computing the element count copied from
+///   `bins`.
+///
+/// C allocates an internal buffer and `memcpy`s the bins into it, so the caller's `FixedArray`
+/// is not retained and can be reused immediately.
+///
+/// With 3 active channels each channel gets its own channel color; with 1 or 2 channels all
+/// curves use the neutral color (`g_channel_colors[0]`).
+///
 /// C: `void BK_histogram_set(BKNode * hist, const float * bins, int n, int channels)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let hist = node_new("histogram").unwrap()
+/// let bins : FixedArray[Float] = [0.1, 0.4, 0.9, 0.6, 0.3, 0.2, 0.5, 0.7]
+/// histogram_set(hist, bins, 4, 2)
+/// node_free(hist)
+/// ```
 pub fn histogram_set(hist : Node, bins : FixedArray[Float], n : Int, channels : Int) -> Unit {
   ffi_BK_histogram_set(hist, bins, n, channels)
 }
 
 ///|
+/// The interactive node under (x, y) in window pixels (ui_but_find_mouse_over): the top popup
+/// first, then the header and the root. NULL over nothing. A pie answers for the whole window.
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
 /// C: `BKNode * BK_hit_at(BKContext * ctx, int x, int y)`
 pub fn hit_at(ctx : Context, x : Int, y : Int) -> Node? {
   node_opt(ffi_BK_hit_at(ctx, x, y))
 }
 
 ///|
+/// Returns the node currently hovered by the pointer in context `ctx` according to the kit's
+/// last pointer hit test, or `None` when nothing is hovered. Intended for introspection, tests
+/// and debugging tools rather than per-pixel polling.
+///
+/// - `ctx`: UI context (`Context`) whose hover state to inspect.
+///
+/// Returns: The node currently under the pointer according to the last hit test, when one is
+/// hovered.
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// `ctx->hover` is updated by pointer input functions (`motion`, `press`, `release`) from
+/// hit-testing their coordinates, not by querying the OS cursor position directly; it is `None`
+/// before any pointer enters a widget, when the last hit test hit no node, or after a touch
+/// gesture finishes (touch leaves no hover behind).
+///
+/// The returned node belongs to the context's tree (a borrowed handle): later UI edits that
+/// remove or free the node invalidate that pointer. For keyboard focus rather than pointer
+/// hover use `focus(ctx)`.
+///
 /// C: `BKNode * BK_hover(BKContext * ctx)`
 pub fn hover(ctx : Context) -> Node? {
   node_opt(ffi_BK_hover(ctx))
 }
 
 ///|
+/// Returns the number of entries in BUI's built-in vector icon definition table excluding slot
+/// 0 (bk_icon_def_count - 1, which is 120 in this snapshot). These non-zero definitions have
+/// contiguous IDs 1 through icon_count() inclusive for icon_name(id); this is not the total
+/// number of distinct icon names that icon_id(name) can resolve.
+///
+/// Returns: The count of non-zero built-in vector icon definitions (`bk_icon_def_count - 1`,
+/// 120 in this snapshot).
+///
+/// Icon ID 0 means no icon (icon_name(0) returns ""). Blender's SVG icons live at separate IDs
+/// starting at 4096 (BK_SVG_BASE + index), and icon_id(name) checks SVG names before the
+/// built-in table, so an icon name present in both resolves to its >= 4096 SVG ID rather than a
+/// 1..icon_count() table ID.
+///
+/// For a complete listing of every icon name (Blender SVG icons followed by BUI-only names),
+/// use icon_list_count() with icon_list_name(i) for indices 0 <= i < icon_list_count().
+///
 /// C: `int BK_icon_count(void)`
 pub fn icon_count() -> Int {
   ffi_BK_icon_count()
 }
 
 ///|
+/// Looks up an icon's numeric identifier from its name, matching case-sensitively against
+/// Blender's built-in SVG icon names and then BUI's additional vector icon names. Blender SVG
+/// icons take precedence on a name match. The returned identifier can be passed to APIs that
+/// take an icon id (such as `BK_icon_name` or tree item icon arguments).
+///
+/// 0 when unknown
+///
+/// - `name`: Exact icon name string (for example `"BLENDER"` or a Blender icon name from
+///   `BK_icon_list_name`). Matching is case-sensitive.
+///
+/// Returns: The icon's non-zero identifier (ids starting at 1 for BUI's vector icon table
+/// entries, or `4096 + index` for Blender's SVG icons), or 0 when `name` is NULL, empty, or
+/// unknown.
+///
 /// C: `int BK_icon_id(const char * name)`
 pub fn icon_id(name : String) -> Int {
   ffi_BK_icon_id(name)
 }
 
 ///|
+/// Every icon name (Blender's SVG icons, then BUI-only ones), for listings.
+///
 /// C: `int BK_icon_list_count(void)`
 pub fn icon_list_count() -> Int {
   ffi_BK_icon_list_count()
 }
 
 ///|
+/// Returns the icon name at zero-based listing index `i` in the icon listing (`0 ..<
+/// icon_list_count()`). The listing enumerates Blender's built-in SVG icons first, followed by
+/// BUI's own vector icons that are not already in the SVG set, and is intended for icon pickers
+/// and listings. Returns `""` for an out-of-range index.
+///
+/// - `i`: Zero-based index into the icon listing, in `0 ..< icon_list_count()`. This is a
+///   listing index, not an icon id from `icon_id`.
+///
+/// Returns: The icon's name string (static storage in C), or `""` when `i < 0` or `i >=
+/// icon_list_count()`.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Do not pass `i` as an icon id to `icon_name` or node `"icon"` numbers; instead convert the
+/// returned name with `icon_id(name)` to get the id used by node properties.
+///
 /// C: `const char * BK_icon_list_name(int i)`
 pub fn icon_list_name(i : Int) -> String? {
   cstr_to_opt(ffi_BK_icon_list_name(i))
 }
 
 ///|
+/// Returns the name of an icon from its numeric icon ID, or an empty string when the ID is not
+/// a known icon. Useful for resolving icon IDs stored on nodes, menu specs or tree items back
+/// to their string names.
+///
+/// - `id`: Numeric icon ID. Built-in vector icons use IDs 1 .. icon_count(), and Blender SVG
+///   icons use IDs starting at BK_SVG_BASE (4096) plus their SVG index; IDs <= 0 and
+///   out-of-range IDs yield "". Obtain IDs with icon_id(name) rather than hardcoding numbers.
+///
+/// Returns: The icon's name, or an empty string when id is not a valid icon ID.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// id is not a dense list index: icon_name(0) returns "" while icon_list_name(0) returns the
+/// first icon's name. To enumerate every icon use icon_list_name(i) with 0 <= i <
+/// icon_list_count(); icon_id(name) maps a name back to an ID (0 when unknown).
+///
 /// C: `const char * BK_icon_name(int id)`
+///
+/// Example:
+/// ```mbt nocheck
+/// match icon_name(1) {
+///   Some(name) => {
+///     let roundtrip = icon_id(name)
+///     ignore(roundtrip)
+///   }
+///   None => ()
+/// }
+/// ignore(icon_name(0))
+/// ```
 pub fn icon_name(id : Int) -> String? {
   cstr_to_opt(ffi_BK_icon_name(id))
 }
 
 ///|
+/// Clears the shared decoded-image cache by dropping every settled cache entry, freeing the
+/// stored pixel buffers and removing those entries from the cache and its LRU list. Entries
+/// that still have a decode request queued or running on the worker threads are skipped and
+/// remain until their decode settles. Sources drawn again later are decoded again from their
+/// source (file path or data), since this only clears cached results and does not stop the
+/// loader.
+///
+/// drops every settled entry
+///
+/// Unlike `BK_image_exit`, this call does not stop or join the loader threads and does not
+/// clear decode statistics; `BK_image_exit` itself calls `BK_image_clear_cache` after draining
+/// and cancelling requests.
+///
 /// C: `void BK_image_clear_cache(void)`
 pub fn image_clear_cache() -> Unit {
   ffi_BK_image_clear_cache()
 }
 
 ///|
+/// joins the workers, frees the cache
+///
 /// C: `void BK_image_exit(void)`
 pub fn image_exit() -> Unit {
   ffi_BK_image_exit()
 }
 
 ///|
+/// Returns the lowercase name string of a compiled-in image file format code from the
+/// `BK_IMAGE_*` enum family (for example `"png"` for `BK_IMAGE_PNG` or `"jpeg"` for
+/// `BK_IMAGE_JPEG`). Format codes are the values stored in `BKImageInfo.format` and returned by
+/// `BK_imbuf_format`. Unknown codes, `BK_IMAGE_NONE`, `BK_IMAGE_VIDEO` (a movie frame rather
+/// than a file format), and formats not compiled into this build have no entry and return NULL.
+///
+/// "png", NULL for unknown
+///
+/// - `format`: Image format code from the `BK_IMAGE_*` enum (such as `BK_IMAGE_PNG`,
+///   `BK_IMAGE_JPEG`, `BK_IMAGE_GIF`, `BK_IMAGE_BMP`, `BK_IMAGE_SVG`).
+///
+/// Returns: The lowercase format name string for a known, compiled-in `BK_IMAGE_*` file format
+/// code.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
 /// C: `const char * BK_image_format_name(int format)`
 pub fn image_format_name(format : Int) -> String? {
   cstr_to_opt(ffi_BK_image_format_name(format))
 }
 
 ///|
+/// Intrinsic size of a source from its header (read once): layout without pixels.
+///
 /// C: `int BK_image_info(const char * src, BKImageInfo * r_info)`
 pub fn image_info(src : String, r_info : ImageInfo) -> Int {
   ffi_BK_image_info(src, r_info)
 }
 
 ///|
+/// Collects finished decode results from the background image loader's completion queue and
+/// hands them to the shared image cache on the calling thread (normally the UI thread),
+/// installing decoded image buffers, updating intrinsic size info and statistics, and marking
+/// the screen rectangles of interested nodes dirty for redraw. Kit window hosts already call
+/// this when woken by the default loader notification (`BK_window_wake`) and at the start of
+/// `BK_render`; hosts with their own event loop call it after installing a notify callback with
+/// `BK_image_set_notify` or on their own loop turns. UI-thread API for cache state.
+///
+/// hands finished decodes to the cache; returns how many
+///
+/// Returns: The number of finished decode results handed to live cache entries during this call
+/// (0 when no new results were pending).
+///
 /// C: `int BK_image_poll(void)`
 pub fn image_poll() -> Int {
   ffi_BK_image_poll()
 }
 
 ///|
+/// Decode ahead (lower priority than what is drawn): rows a list will show next.
+///
 /// C: `void BK_image_prefetch(const char * src, int w, int h, int fit)`
 pub fn image_prefetch(src : String, w : Int, h : Int, fit : Int) -> Unit {
   ffi_BK_image_prefetch(src, w, h, fit)
 }
 
 ///|
+/// Header only (no pixels): 0 when the data is not an image BUI reads.
+///
 /// C: `int BK_image_probe(const void * data, size_t len, BKImageInfo * r_info)`
 pub fn image_probe(data : Bytes, len : UInt64, r_info : ImageInfo) -> Int {
   ffi_BK_image_probe(data, len, r_info)
 }
 
 ///|
+/// Reads only image header metadata from a file without decoding pixels, writing the result
+/// into `r_info`. Use it to obtain intrinsic dimensions, format, frame count and vector/ratio
+/// flags before loading an image.
+///
+/// - `path`: UTF-8 file path to an image file. Missing, unreadable, or empty files fail and
+///   return 0.
+/// - `r_info`: Reusable boxed `ImageInfo` value handle (create with `ImageInfo::new()`). C
+///   fills a `BKImageInfo` and copies it into `*r_info`: `format` (`BK_IMAGE_*`, `0` =
+///   `BK_IMAGE_NONE`), `width`/`height` (shown dimensions after EXIF orientation, subject to
+///   CSS-like `flags` for SVG), `frames` (at least 1 on success), and `flags` (bitmask of
+///   `BK_IMAGE_INFO_VECTOR`, `BK_IMAGE_INFO_NO_WIDTH`, `BK_IMAGE_INFO_NO_HEIGHT`,
+///   `BK_IMAGE_INFO_NO_RATIO`). `r_info` is overwritten even on failure, so only trust its
+///   fields when the return value is 1.
+///
+/// Returns: 1 when a supported image header with valid dimensions (`1..BK_IMB_MAX_SIDE`) was
+/// parsed, 0 otherwise.
+///
+/// Reads up to the first 64 KiB first and, if probing fails on a file that large, retries with
+/// the whole file (for JPEGs with large EXIF/ICC segments). Files larger than 2 GiB are
+/// rejected by the reader.
+///
+/// Only formats compiled into this BUI build probe as images (for example EXR/AVIF/JXL are
+/// absent in the default profile); `image_format_name(info.get_format())` maps a format code to
+/// its short name.
+///
 /// C: `int BK_image_probe_file(const char * path, BKImageInfo * r_info)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let info = ImageInfo::new()
+/// let ok = image_probe_file("assets/logo.png", info)
+/// if ok != 0 {
+///   ignore(info.get_width())
+///   ignore(info.get_height())
+/// }
+/// ```
 pub fn image_probe_file(path : String, r_info : ImageInfo) -> Int {
   ffi_BK_image_probe_file(path, r_info)
 }
 
 ///|
+/// Sets the pixel-memory budget of the shared image cache in bytes (default 256 MiB, i.e.
+/// `(size_t)256 << 20` = 268,435,456 bytes). The budget limits the decoded pixel bytes tracked
+/// in `BKImageStats.bytes`; least-recently-used cache entries are evicted at the start of frame
+/// maintenance while cached bytes exceed the budget (or the entry count exceeds 65,536),
+/// skipping entries used in the current or immediately previous frame generation and entries
+/// with an active decode. Calling this setter only updates the budget value; eviction happens
+/// on subsequent cache maintenance passes.
+///
+/// - `bytes`: Pixel memory budget in bytes (`size_t`, passed as `UInt64` in MoonBit). Setting
+///   a smaller value reduces future cache residency; setting 0 asks eviction to drop
+///   everything not protected by recent frame use.
+///
 /// C: `void BK_image_set_budget(size_t bytes)`
 pub fn image_set_budget(bytes : UInt64) -> Unit {
   ffi_BK_image_set_budget(bytes)
 }
 
 ///|
+/// 0 = cores - 1, at most 4; before the first request
+///
 /// C: `void BK_image_set_threads(int n)`
 pub fn image_set_threads(n : Int) -> Unit {
   ffi_BK_image_set_threads(n)
 }
 
 ///|
+/// Writes a snapshot of the shared image decode cache and loader statistics into the caller's
+/// ImageStats struct box. C overwrites every field of *r_stats in place with current cache byte
+/// totals, budget and counts, live pending decode count, cumulative event counters, and total
+/// worker decode time in milliseconds.
+///
+/// - `r_stats`: Boxed ImageStats struct (create one with ImageStats::new(), which allocates a
+///   zero-initialized GC-managed box). C writes all fields of *r_stats directly: bytes
+///   (UInt64, decoded pixel bytes currently held in the cache), budget (UInt64, cache byte
+///   budget, default 256 MiB = 268435456 bytes unless changed with image_set_budget), entries
+///   (Int, cached entries), pending (Int, decodes queued or currently running, read live via
+///   bk_loader_pending), decoded, failed, cancelled, evicted (Int counters since process
+///   start or the last image_exit), and decode_ms (Double, time workers spent decoding in
+///   milliseconds, computed as decode_s * 1000.0). Read them back with getters such as
+///   r_stats.get_bytes(), r_stats.get_entries() and r_stats.get_decode_ms().
+///
+/// Per BUI_kit.h, the image cache and loader are UI-thread APIs (synchronous decodes are the
+/// part that may run on any thread); call image_stats from the UI/main thread.
+///
+/// r_stats is a reusable output box: C fully overwrites it on each call, so pass the same
+/// ImageStats box again on later frames to avoid allocating a new box every poll.
+///
 /// C: `void BK_image_stats(BKImageStats * r_stats)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let stats = ImageStats::new()
+/// image_stats(stats)
+/// ignore(stats.get_bytes())
+/// ignore(stats.get_entries())
+/// ignore(stats.get_decode_ms())
+/// ```
 pub fn image_stats(r_stats : ImageStats) -> Unit {
   ffi_BK_image_stats(r_stats)
 }
 
 ///|
+/// Decode (any thread). max_w/max_h: fit within, never upscaled; 0 = no limit. NULL on failure.
+/// Free with BK_imbuf_free.
+///
+/// Returns a new owned `ImBuf?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `imbuf_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKImBuf * BK_imbuf_decode(const void * data, size_t len, int max_w, int max_h)`
 pub fn imbuf_decode(data : Bytes, len : UInt64, max_w : Int, max_h : Int) -> ImBuf? {
   imbuf_opt(ffi_BK_imbuf_decode(data, len, max_w, max_h))
 }
 
 ///|
-/// C: `BKImBuf * BK_imbuf_decode_frame(const void * data, size_t len, int frame, int max_w, int max_h)`
+/// Frame `frame` alone (GIF / animated WebP decode up to it; stills: frame 0).
+///
+/// Returns a new owned `ImBuf?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `imbuf_free` when done, or let the GC finalizer release it.
+///
+/// C: `BKImBuf * BK_imbuf_decode_frame(const void * data, size_t len, int frame, int max_w, int
+/// max_h)`
 pub fn imbuf_decode_frame(data : Bytes, len : UInt64, frame : Int, max_w : Int, max_h : Int) -> ImBuf? {
   imbuf_opt(ffi_BK_imbuf_decode_frame(data, len, frame, max_w, max_h))
 }
 
 ///|
+/// ms; 0 for stills
+///
 /// C: `int BK_imbuf_delay(const BKImBuf * ib, int frame)`
 pub fn imbuf_delay(ib : ImBuf, frame : Int) -> Int {
   ffi_BK_imbuf_delay(ib, frame)
 }
 
 ///|
+/// Returns the source image format code (ib->ftype, a BK_IMAGE_* enum value) recorded on an
+/// image buffer, or BK_IMAGE_NONE (0) when ib is NULL. This identifies the format the pixels
+/// were decoded from (or video-frame origin), not the in-memory pixel layout.
+///
+/// - `ib`: Image buffer handle (ImBuf) to inspect. Returns BK_IMAGE_NONE (0) when the
+///   underlying BKImBuf* is NULL; the MoonBit wrapper also returns 0 if the handle box has
+///   been freed.
+///
+/// Returns: Source format code from the BK_IMAGE_* enum (BK_IMAGE_NONE = 0, BK_IMAGE_PNG = 1,
+/// BK_IMAGE_JPEG = 2, BK_IMAGE_WEBP = 3, BK_IMAGE_GIF = 4, through BK_IMAGE_HEIC, plus
+/// BK_IMAGE_VIDEO for video-stream frames).
+///
+/// Buffers constructed from raw pixels with imbuf_from_rgba or imbuf_from_argb never set ftype
+/// (imb_alloc zeroes it), so imbuf_format returns BK_IMAGE_NONE (0) for them even though they
+/// hold valid pixels. Pixels in an ImBuf are stored internally as premultiplied 0xAARRGGBB
+/// (BUI_PIXMAP_ARGB bitmap frames); use imbuf_pixels or imbuf_rgba to read pixels.
+///
+/// Pass a file format code to image_format_name(fmt) to get its short name string (returns None
+/// when fmt has no entry in the decoder file-type table, as for BK_IMAGE_NONE).
+///
 /// C: `int BK_imbuf_format(const BKImBuf * ib)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let rgba = Bytes::make(16, b'0')
+/// match imbuf_from_rgba(rgba, 2, 2, 8) {
+///   Some(ib) => {
+///     let fmt = imbuf_format(ib)
+///     ignore(fmt == BK_IMAGE_NONE)
+///     imbuf_free(ib)
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn imbuf_format(ib : ImBuf) -> Int {
   ffi_BK_imbuf_format(ib)
 }
 
 ///|
+/// premultiplied
+///
+/// Returns a new owned `ImBuf?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `imbuf_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKImBuf * BK_imbuf_from_argb(const uint32_t * argb, int w, int h)`
 pub fn imbuf_from_argb(argb : Bytes, w : Int, h : Int) -> ImBuf? {
   imbuf_opt(ffi_BK_imbuf_from_argb(argb, w, h))
 }
 
 ///|
+/// Creates a new single-frame `BKImBuf` image buffer by copying a `w` by `h` pixel block from a
+/// straight (unpremultiplied) RGBA byte array and converting it to BUI's internal premultiplied
+/// `0xAARRGGBB` pixel format. The source bytes are copied during the call and are not
+/// referenced afterwards. Use `BK_imbuf_from_argb` instead when the source pixels are already
+/// premultiplied `uint32_t` ARGB words.
+///
+/// straight RGBA
+///
+/// - `rgba`: Source pixel bytes with 4 bytes per pixel in R, G, B, A order and straight
+///   alpha. Must point to at least `h` rows readable with `stride` bytes between row starts.
+/// - `w`: Image width in pixels. Must be between 1 and 16,384 (`BK_IMB_MAX_SIDE`) inclusive.
+/// - `h`: Image height in pixels. Must be between 1 and 16,384 (`BK_IMB_MAX_SIDE`) inclusive.
+/// - `stride`: Number of bytes from the start of one row to the start of the next row in
+///   `rgba` (must be at least `w * 4` for fully readable rows). When `stride <= 0` (including
+///   0), rows are assumed tightly packed at `w * 4` bytes each.
+///
+/// Returns: A new single-frame image buffer containing the premultiplied pixel copy.
+///
+/// Returns a new owned `ImBuf?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `imbuf_free` when done, or let the GC finalizer release it.
+///
+/// Creation returns NULL when `rgba` is NULL, when `w` or `h` is outside `1..16384`, when `w *
+/// h` exceeds the kit's maximum pixel budget (`2^28` pixels), or when memory allocation fails.
+///
 /// C: `BKImBuf * BK_imbuf_from_rgba(const unsigned char * rgba, int w, int h, int stride)`
 pub fn imbuf_from_rgba(rgba : Bytes, w : Int, h : Int, stride : Int) -> ImBuf? {
   imbuf_opt(ffi_BK_imbuf_from_rgba(rgba, w, h, stride))
 }
 
 ///|
+/// Synchronously reads and decodes an image file at `path` into a new `ImBuf` pixel buffer,
+/// preserving aspect ratio inside `max_w` x `max_h` and never enlarging smaller images. Uses
+/// BUI's built-in decoders (PNG, JPEG, WebP, GIF, BMP, TGA, QOI, HDR, PNM, SVG, TIFF and
+/// optional codecs enabled in the build) and loads the first frame of multi-frame files.
+///
+/// - `path`: UTF-8 filesystem path of the image file to read (file bytes are read completely
+///   and then decoded synchronously).
+/// - `max_w`: Maximum decoded width in pixels. `0` (or a negative value) leaves width
+///   unconstrained (when `max_h > 0`, width is capped only by the decoder's internal maximum
+///   side limit).
+/// - `max_h`: Maximum decoded height in pixels. `0` (or a negative value) leaves height
+///   unconstrained; pass `0` for one axis to constrain only the other axis.
+///
+/// Returns: The decoded image buffer when the file was read and decoded successfully.
+///
+/// Returns a new owned `ImBuf?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `imbuf_free` when done, or let the GC finalizer release it.
+///
+/// Blocks the calling thread for file I/O plus decode and downscale. Decoding itself is
+/// thread-safe (header marks decode 'any thread'), so background threads may call it, whereas
+/// `node_set_image_source` uses the kit's asynchronous background decode cache instead.
+///
+/// Decoded pixels are premultiplied 32-bit `0xAARRGGBB` frames: query dimensions and frame
+/// count with `imbuf_size`, format with `imbuf_format`, and read pixels with `imbuf_pixels` or
+/// `imbuf_rgba`.
+///
 /// C: `BKImBuf * BK_imbuf_load(const char * path, int max_w, int max_h)`
+///
+/// Example:
+/// ```mbt nocheck
+/// match imbuf_load("icon.png", 256, 256) {
+///   Some(ib) => {
+///     let w : FixedArray[Int] = [0]
+///     let h : FixedArray[Int] = [0]
+///     ignore(imbuf_size(ib, w, h))
+///     ignore(w[0])
+///     imbuf_free(ib)
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn imbuf_load(path : String, max_w : Int, max_h : Int) -> ImBuf? {
   imbuf_opt(ffi_BK_imbuf_load(path, max_w, max_h))
 }
 
 ///|
+/// 0 = forever
+///
 /// C: `int BK_imbuf_loops(const BKImBuf * ib)`
 pub fn imbuf_loops(ib : ImBuf) -> Int {
   ffi_BK_imbuf_loops(ib)
 }
 
 ///|
+/// straight RGBA, w*h*4
+///
+/// - `dst`: output `Bytes` buffer that C writes into (must be large enough for the expected
+///   result)
+///
 /// C: `int BK_imbuf_rgba(const BKImBuf * ib, int frame, unsigned char * dst)`
 pub fn imbuf_rgba(ib : ImBuf, frame : Int, dst : Bytes) -> Int {
   ffi_BK_imbuf_rgba(ib, frame, dst)
 }
 
 ///|
+/// Queries an image buffer's pixel width, pixel height, and frame count. The width and height
+/// in pixels are written into the `r_w` and `r_h` out-pointers (each skipped in C when passed
+/// as NULL), and the number of frames is returned. Still images have 1 frame; animated images
+/// store their frame count in `frames`.
+///
+/// returns the frame count
+///
+/// - `ib`: Image buffer (`BKImBuf`) to inspect.
+/// - `r_w`: Out-buffer receiving 1 `int`: the width in pixels (written as 0 if `ib` is NULL).
+///   Pass a `FixedArray[Int]` with at least 1 element.
+/// - `r_h`: Out-buffer receiving 1 `int`: the height in pixels (written as 0 if `ib` is
+///   NULL). Pass a `FixedArray[Int]` with at least 1 element.
+///
+/// Returns: The number of frames in the image buffer (at least 1 for a valid `BKImBuf`, 0 when
+/// `ib` is NULL).
+///
 /// C: `int BK_imbuf_size(const BKImBuf * ib, int * r_w, int * r_h)`
 pub fn imbuf_size(ib : ImBuf, r_w : FixedArray[Int], r_h : FixedArray[Int]) -> Int {
   ffi_BK_imbuf_size(ib, r_w, r_h)
 }
 
 ///|
+/// A BUI_texture_* (RGBA) holding a frame, for Dear ImGui and textured meshes; free with
+/// BUI_texture_free. 0 on failure.
+///
 /// C: `int BK_imbuf_texture(const BKImBuf * ib, int frame)`
 pub fn imbuf_texture(ib : ImBuf, frame : Int) -> Int {
   ffi_BK_imbuf_texture(ib, frame)
 }
 
 ///|
+/// Replaces texture `tex` (same size) with a frame: an animation's next one.
+///
 /// C: `int BK_imbuf_texture_update(const BKImBuf * ib, int frame, int tex)`
 pub fn imbuf_texture_update(ib : ImBuf, frame : Int, tex : Int) -> Int {
   ffi_BK_imbuf_texture_update(ib, frame, tex)
 }
 
 ///|
+/// Non-zero while a composition is in progress (a host should not treat keys as shortcuts).
+///
 /// C: `int BK_ime_composing(BKContext * ctx)`
 pub fn ime_composing(ctx : Context) -> Int {
   ffi_BK_ime_composing(ctx)
 }
 
 ///|
+/// Delivers an input-method (IME) composition event from a window host to the context's
+/// currently focused text-editing node. Updates in-progress composition text and
+/// underline/clause state, and inserts committed text through the normal key/undo/change path.
+/// Returns `1` when the event was handled, `0` when no IME-capable text field is focused or
+/// `type` is invalid.
+///
+/// - `ctx`: Context whose currently focused node receives the IME event.
+/// - `type_`: IME event type constant: `BK_IME_COMPOSITION_START` (`0`, begins a composition
+///   and deletes the current text selection), `BK_IME_COMPOSITION` (`1`, updates composition
+///   text and/or commits `result`) or `BK_IME_COMPOSITION_END` (`2`, ends composition and
+///   clears pending composite text). Any other value returns `0`. (Parameter named `type` in
+///   C, `type_` in the MoonBit signature.)
+/// - `e`: IME event payload box (`ImeEvent::new()`). `ImeEvent` fields: `result` (committed
+///   UTF-8 text, empty/NULL = none), `composite` (in-progress UTF-8 text, `""` = none),
+///   `cursor_pos` (caret byte offset in `composite`, `-1` = none), `sel_start`/`sel_end`
+///   (converting clause byte offsets in `composite`, `-1` = none). Set strings with
+///   `e.set_result(...)` / `e.set_composite(...)` before calling.
+///
+/// Returns: `1` if the event was applied to the focused editable node and that node was
+/// invalidated, or `0` if ignored (no IME-capable focused field, unsupported `type`, or invalid
+/// handle).
+///
+/// The focused node must accept IME input: an active text edit (not masked/password,
+/// `"number"`, `"slider"` or `"hotkey"`) or a `"textarea"`; otherwise C returns `0` without
+/// using `e`.
+///
+/// `e.set_result` and `e.set_composite` allocate C strings that stay owned by slots on the box
+/// without freeing earlier ones; for repeated per-frame composition updates, the sibling helper
+/// `ime_event_strings(ctx, type_, e, result, composite)` copies strings only for the duration
+/// of the call.
+///
 /// C: `int BK_ime_event(BKContext * ctx, int type, const BKImeEvent * e)`
 pub fn ime_event(ctx : Context, type_ : Int, e : ImeEvent) -> Int {
   ffi_BK_ime_event(ctx, type_, e)
 }
 
 ///|
+/// Fills `state`; returns non-zero when enabled, restart or the position changed since the last
+/// call, which is the only time the host has anything to tell the platform.
+///
 /// C: `int BK_ime_state(BKContext * ctx, BKImeState * state)`
 pub fn ime_state(ctx : Context, state : ImeState) -> Int {
   ffi_BK_ime_state(ctx, state)
 }
 
 ///|
+/// Creates an Inertia parameter value for Motion-style inertia (deceleration) animation,
+/// initialized with the given initial velocity and Motion's default decay coefficients.
+/// Defaults are power 0.8, time_constant 0.325 seconds, min 1.0 and max -1.0 (min > max means
+/// unbounded), bounce_stiffness 500, bounce_damping 10 and rest_delta 0.5.
+///
+/// - `velocity`: Initial velocity in property units per second (sign gives direction of
+///   drift; 0.0 gives no initial motion).
+///
+/// Returns: An Inertia parameter struct initialized with Motion's defaults and the given
+/// initial velocity.
+///
+/// Customize bounds with inertia.set_min(...) and inertia.set_max(...) (min <= max enables
+/// bounce springs at bounds) and pass it to a motion via MotionVars::set_inertia(vars,
+/// inertia).
+///
+/// When built without animation support (BUI_ANIM off, anim_available() == 0), all fields
+/// except velocity are returned as 0.0.
+///
 /// C: `BKInertia BK_inertia_default(float velocity)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let inertia = inertia_default(240.0)
+/// inertia.set_power(0.6)
+/// inertia.set_min(0.0)
+/// inertia.set_max(500.0)
+/// ignore(inertia.get_velocity())
+/// ignore(inertia.get_time_constant())
+/// ```
 pub fn inertia_default(velocity : Float) -> Inertia {
   ffi_BK_inertia_default(velocity)
 }
 
 ///|
+/// Injects a key press (text and/or keysym) into a kit context, routing it through IME
+/// composition checks, raw `events` bindings, modal handling, focused widget, open popups,
+/// bubbling node handlers, context hotkey bindings and Ctrl+Z/Ctrl+Y undo/redo. Also drives
+/// key-triggered widget state and text entry; key release is separate (`BK_key_release`).
+///
+/// - `ctx`: Kit `Context` handle receiving the key event; must be valid and non-null.
+/// - `text`: UTF-8 text produced by the key (`"a"`, `" "`, or committed IME text), or `""`
+///   when the key types no text (such as `Return`, arrows, or Ctrl chords). Control
+///   characters should not be passed as `text`.
+/// - `keysym`: X11-style keysym name string such as `"Return"`, `"Escape"`, `"BackSpace"`,
+///   `"Tab"`, `"Left"`, `"space"`, `"F1"` or `"a"`; pass `""` when there is no keysym (for
+///   example pure IME text commits).
+/// - `mods`: Modifier bitmask: `BK_SHIFT` (1), `BK_CTRL` (2), `BK_ALT` (4), optionally
+///   combined with `BK_BUTTON*` button-state bits (shortcut matching itself compares only
+///   `BK_SHIFT | BK_CTRL | BK_ALT`). Do not pass `BK_FROM_TOUCH` (64), which the kit sets
+///   itself for touch-generated events.
+///
+/// Returns: 1 when the key was handled (so the host should treat it as consumed), 0 when
+/// nothing handled it.
+///
+/// A binding's raw `BK_EV_KEY` callback can call `BK_key_taken(ctx)` during `BK_key` to force
+/// return 1 and stop further dispatch. Keyboard event coordinates and fallback start position
+/// use the context's last known pointer position (`ctx->pointer_x`, `ctx->pointer_y`).
+///
+/// An active IME composition swallows typed `text` and `Escape` and returns 1; an active modal
+/// consumes keys (Escape ends the modal); unhandled keys return 0 so hosts can act on them (for
+/// example Back finishing an Android activity).
+///
 /// C: `int BK_key(BKContext * ctx, const char * text, const char * keysym, int mods)`
 pub fn key(ctx : Context, text : String, keysym : String, mods : Int) -> Int {
   ffi_BK_key(ctx, text, keysym, mods)
 }
 
 ///|
+/// Raw-only input for host bindings (Tk's <KeyRelease>, <Button-2>, <ButtonRelease-3>):
+/// forwarded to "events" nodes, no widget behavior.
+///
 /// C: `int BK_key_release(BKContext * ctx, const char * keysym, int mods)`
 pub fn key_release(ctx : Context, keysym : String, mods : Int) -> Int {
   ffi_BK_key_release(ctx, keysym, mods)
 }
 
 ///|
+/// Called by a binding while it handles a key's raw event (BK_EV_KEY) when it acted on the key:
+/// BK_key then returns 1 and no widget or shortcut sees the key. A host acts on a key BK_key
+/// returned 0 for (Android's Back key finishes the activity).
+///
 /// C: `void BK_key_taken(BKContext * ctx)`
 pub fn key_taken(ctx : Context) -> Unit {
   ffi_BK_key_taken(ctx)
 }
 
 ///|
+/// A trackpad pinch (GHOST_kTrackpadEventMagnify, Blender's MOUSEZOOM) about x, y: `delta` is
+/// the scale change since the last one (0.1 = 10% larger). The node editor zooms; custom nodes
+/// get BK_CUSTOM_MAGNIFY and "events" nodes BK_EV_GESTURE.
+///
 /// C: `int BK_magnify(BKContext * ctx, int x, int y, float delta, int mods)`
 pub fn magnify(ctx : Context, x : Int, y : Int, delta : Float, mods : Int) -> Int {
   ffi_BK_magnify(ctx, x, y, delta, mods)
 }
 
 ///|
+/// Menu popups: visible rows and their rects.
+///
 /// C: `int BK_menu_row_count(BKNode * menu)`
 pub fn menu_row_count(menu : Node) -> Int {
   ffi_BK_menu_row_count(menu)
 }
 
 ///|
+/// Writes the window-pixel rectangle `[x, y, width, height]` of row `i` of a menu popup into
+/// `r_rect`. Coordinates are absolute window coordinates (offset by the menu's own position),
+/// covering standard list-style menus (`"menu"`) and radial pie menus (`"pie"`).
+///
+/// - `menu`: A menu popup node (`"menu"` or `"pie"`), such as a node returned by `popup(ctx,
+///   j)` while a menu is open.
+/// - `i`: 0-based index into the menu's currently visible rows (see `menu_row_count(menu)`).
+///   Rows include separators, and when a menu is filtered by a search query only matching
+///   items are counted.
+/// - `r_rect`: Output `FixedArray[Int]` with at least 4 elements; C writes `r_rect[0] = x`,
+///   `r_rect[1] = y`, `r_rect[2] = width` and `r_rect[3] = height` in window pixels.
+///
+/// For a standard menu row beyond the visible row count, `menu_row_geom` writes height 0 and
+/// `y` at the end of the list, so only rely on rects for `0 <= i < menu_row_count(menu)` (no
+/// status code is returned).
+///
+/// Positions depend on the menu having been placed and laid out: call after `render` (or window
+/// layout) and re-read after moving, resizing, or filtering the menu.
+///
 /// C: `void BK_menu_row_rect(BKNode * menu, int i, int * r_rect)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("column").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// let items = [MenuEntry::new(text="Open"), MenuEntry::new(text="Quit")]
+/// open_menu(ctx, None, items, top_count=2, at_x=10, at_y=10)
+/// let buf = raster_create(320, 200).unwrap()
+/// ignore(render(ctx, buf, 320, 200, 1))
+/// match popup(ctx, 0) {
+///   Some(menu) => {
+///     let rect : FixedArray[Int] = [0, 0, 0, 0]
+///     menu_row_rect(menu, 0, rect)
+///     ignore(rect[2])
+///   }
+///   None => ()
+/// }
+/// raster_free(buf)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn menu_row_rect(menu : Node, i : Int, r_rect : FixedArray[Int]) -> Unit {
   ffi_BK_menu_row_rect(menu, i, r_rect)
 }
 
 ///|
+/// Returns the label text of visible row `i` in a menu or pie menu node. Row indices match the
+/// menu's current visible item list: when a menu search query is active, the filtered visible
+/// rows are indexed, otherwise all menu items. Returns `""` when `i` is out of range.
+///
+/// - `menu`: A `"menu"` or `"pie"` popup node (such as one returned by `popup(ctx, i)`). C
+///   casts `menu->ext` to internal menu data without a class check, so do not pass other node
+///   types.
+/// - `i`: Zero-based visible row index, valid for `0 <= i < menu_row_count(menu)`.
+///
+/// Returns: The row's text string; C returns `""` when `i` is out of range, and separator rows
+/// may return `"-"` or empty/NULL text depending on how the separator item was specified.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// `menu_row_count(menu)` returns the row count for the same current (possibly search-filtered)
+/// list, and `menu_row_rect(menu, i, ...)` gives that row's rectangle.
+///
 /// C: `const char * BK_menu_row_text(BKNode * menu, int i)`
 pub fn menu_row_text(menu : Node, i : Int) -> String? {
   cstr_to_opt(ffi_BK_menu_row_text(menu, i))
 }
 
 ///|
+/// Reports whether ctx has an active modal tool capturing input (ctx->modal != NULL), such as
+/// the color eyedropper or a screen-area modal operator. While active, pointer and keyboard
+/// events are routed to that tool instead of normal widget handling, and Escape ends the modal
+/// operation.
+///
+/// - `ctx`: Input context to inspect.
+///
+/// Returns: 1 when a modal tool is active, 0 otherwise.
+///
+/// Distinct from popup menus (popup_count(ctx) > 0) and text-field editing focus (focus(ctx) !=
+/// None); neither sets ctx->modal.
+///
 /// C: `int BK_modal_active(BKContext * ctx)`
 pub fn modal_active(ctx : Context) -> Int {
   ffi_BK_modal_active(ctx)
 }
 
 ///|
+/// Injects pointer movement into a kit context at window coordinates `(x, y)`, updating hover,
+/// drag state, custom-node move events, tooltips and cursor shape. Call it from the host
+/// window's mouse-move / pointer-move handler.
+///
+/// - `ctx`: Kit `Context` handle receiving the motion event.
+/// - `x`: Pointer x position in context window/client pixels (same coordinate space as
+///   `BK_press`/`BK_release` and `node_rect`). Passing a far-off negative coordinate (window
+///   hosts use `-100000`) signals pointer leave.
+/// - `y`: Pointer y position in context window/client pixels. Far-off negative values (such
+///   as `-100000`) are treated as pointer leave.
+/// - `mods`: Modifier and held-button bitmask using `BK_SHIFT` (1), `BK_CTRL` (2), `BK_ALT`
+///   (4) and `BK_BUTTON1`/`BK_BUTTON2`/`BK_BUTTON3` (8/16/32) for held mouse buttons. Hosts
+///   never pass `BK_FROM_TOUCH` (64).
+///
+/// Returns: Non-zero when something changed (hover, tooltip, cursor, drag, region scroll alpha,
+/// or custom grabbed motion dispatch), 0 when nothing changed.
+///
+/// While a non-custom widget is grabbed, motion must move past a drag threshold of `max(3,
+/// floor(0.15 * widget_unit))` pixels from the press point before drag callbacks fire.
+///
+/// When pointer leave is reported while a custom node is grabbed (`x` or `y` <= -50000), the
+/// event is ignored and the last position is kept. Wraps pointer warps triggered by the kit
+/// itself are skipped at the warped target coordinates.
+///
 /// C: `int BK_motion(BKContext * ctx, int x, int y, int mods)`
 pub fn motion(ctx : Context, x : Int, y : Int, mods : Int) -> Int {
   ffi_BK_motion(ctx, x, y, mods)
 }
 
 ///|
+/// A repeat count from a number of any size: < 0 or infinity is -1 (forever), NaN is 0, and a
+/// count is at most BK_MOTION_MAX_REPEAT.
+///
 /// C: `int BK_motion_clamp_repeat(double repeat)`
 pub fn motion_clamp_repeat(repeat : Double) -> Int {
   ffi_BK_motion_clamp_repeat(repeat)
 }
 
 ///|
+/// Immediately jumps a motion to its end state and pauses it there (equivalent to Motion's
+/// `complete()`). It seeks to the motion's total duration including repeats and repeat delays —
+/// or to a single iteration's duration when the motion repeats forever — renders that state
+/// synchronously, and sets its paused flag so playback does not continue past the end. Does
+/// nothing when `m` is NULL or the motion has been killed with `BK_motion_kill`.
+///
+/// to its end now (Motion's complete)
+///
+/// - `m`: Motion to complete (a tween or timeline created with `BK_tween` or `BK_timeline`).
+///
+/// After this call `BK_motion_paused(m)` is non-zero and `BK_motion_is_active(m)` reflects a
+/// paused motion at its end time. Use `BK_motion_restart` to play it again from the beginning.
+///
 /// C: `void BK_motion_complete(BKMotion * m)`
 pub fn motion_complete(m : Motion) -> Unit {
   ffi_BK_motion_complete(m)
 }
 
 ///|
+/// Returns the duration of a single iteration of a motion in seconds, excluding repeat delays
+/// and repeat counts (the motion's base duration `dur`, unaffected by its time scale). Use
+/// `BK_motion_total_duration` to include repeats and repeat delays across the whole motion.
+///
+/// one iteration
+///
+/// - `m`: Motion to query.
+///
+/// Returns: Duration of one iteration in seconds, or 0.0 when `m` is NULL (or the motion has
+/// zero duration).
+///
 /// C: `double BK_motion_duration(const BKMotion * m)`
 pub fn motion_duration(m : Motion) -> Double {
   ffi_BK_motion_duration(m)
 }
 
 ///|
+/// Reports whether a motion is currently attached to a parent timeline (including the global
+/// root timeline), not paused, not killed, and within its playback duration on its parent
+/// clock. Computes live local time from the parent's current time rather than the last rendered
+/// frame, so it reflects whether the motion is actively progressing at this instant.
+///
+/// - `m`: Motion handle to test. Returns 0 when m is NULL (or when the handle box has already
+///   been released/freed in the binding).
+///
+/// Returns: 1 when m is non-NULL, attached to a parent (m->parent != NULL), not paused and not
+/// killed, and its current local time t satisfies 0.0 <= t < BK_motion_total_duration(m);
+/// otherwise 0.
+///
+/// Motions created paused and never started, or removed/killed and detached from their
+/// timeline, have m->parent == NULL and report 0. Local positions before time 0 (negative t)
+/// and at or past total duration also report 0.
+///
+/// For infinite-repeat motions (repeat < 0 with non-zero cycle duration) total duration is
+/// NEVER (1e300), so they remain active once t >= 0 until paused, killed or detached. In a
+/// build compiled without BUI_ANIM (anim_off.c) this always returns 0.
+///
 /// C: `int BK_motion_is_active(const BKMotion * m)`
 pub fn motion_is_active(m : Motion) -> Int {
   ffi_BK_motion_is_active(m)
 }
 
 ///|
+/// stopped where it is, out of its timeline
+///
 /// C: `void BK_motion_kill(BKMotion * m)`
 pub fn motion_kill(m : Motion) -> Unit {
   ffi_BK_motion_kill(m)
 }
 
 ///|
+/// Pauses motion `m` at its current position in its own local timeline without resetting
+/// progress or changing its direction. While paused, animation ticks leave the motion's values
+/// where they are until `motion_resume` continues from the paused position (or `motion_play`
+/// continues forward / unpauses).
+///
+/// - `m`: Motion to pause (`Motion` handle from `tween_node`, `timeline`, etc.). No-op if the
+///   handle no longer wraps a live motion.
+///
+/// `pause` re-anchors the motion to the current parent clock before setting its paused flag, so
+/// the pause point reflects current parent time even if no tick ran at that exact instant;
+/// `motion_resume` re-anchors back to parent time so playback continues without a jump.
+///
+/// `BK_anim_active()` returns 0 when every running motion is paused, even though the paused
+/// motions are still alive; use `motion_paused(m)` to query one motion. Is a no-op when the
+/// animation feature is disabled in the C build (`anim_available() == 0`).
+///
 /// C: `void BK_motion_pause(BKMotion * m)`
 pub fn motion_pause(m : Motion) -> Unit {
   ffi_BK_motion_pause(m)
 }
 
 ///|
+/// Reports whether motion `m` is currently paused (`m->paused` flag). A paused motion does not
+/// advance with the clock until resumed with `play`, `resume`, `restart` or `reverse`.
+///
+/// - `m`: Motion handle to query (for example returned by `timeline(...)` or a tween
+///   constructor).
+///
+/// Returns: `1` if the motion is paused, `0` if not paused (or `m` is null, or built without
+/// animation).
+///
 /// C: `int BK_motion_paused(const BKMotion * m)`
 pub fn motion_paused(m : Motion) -> Int {
   ffi_BK_motion_paused(m)
 }
 
 ///|
+/// Controls (GSAP's). Time is the motion's own (seconds, without repeats unless "total").
+///
 /// C: `void BK_motion_play(BKMotion * m)`
 pub fn motion_play(m : Motion) -> Unit {
   ffi_BK_motion_play(m)
 }
 
 ///|
+/// Returns the unitless fractional progress within the motion's current iteration:
+/// iteration-local time in seconds (BK_motion_time(m)) divided by one-iteration duration in
+/// seconds (m->dur). Normally in 0.0 .. 1.0, including yoyo mirroring on odd iterations and
+/// endpoint holds during repeat_delay; it is not progress across all repeats and is not
+/// measured in seconds.
+///
+/// - `m`: Motion handle to read. Progress is computed from the stored total local time m->t
+///   (seconds) and one-iteration duration m->dur (seconds).
+///
+/// Returns: Current-iteration progress fraction (BK_motion_time(m) / m->dur when m is non-NULL
+/// and m->dur > 0.0; otherwise 1.0 returned by C, and 0.0 from the MoonBit wrapper if the
+/// handle box itself is already freed).
+///
+/// Reads stored m->t, which advances on animation ticks and is updated immediately by seeks
+/// (BK_motion_seek, set_progress, set_total_progress), rather than extrapolating the live clock
+/// itself.
+///
+/// For an open timeline (m->open, set when a child repeats forever), iteration_time returns
+/// total local time T without folding it into m->dur, so the ratio can exceed 1.0. When
+/// BUI_ANIM is compiled out, anim_off.c returns 1.0.
+///
 /// C: `double BK_motion_progress(const BKMotion * m)`
 pub fn motion_progress(m : Motion) -> Double {
   ffi_BK_motion_progress(m)
 }
 
 ///|
+/// Restarts a tween or timeline from the beginning and unpauses it in the forward direction.
+/// Seeks to total time 0.0 and renders the initial values immediately, clears the reversed and
+/// paused flags, resets the internal started flag (so start events can fire again on next
+/// advance) and wakes the animation host.
+///
+/// - `m`: Motion handle to restart (tween or timeline).
+///
+/// Does nothing on a motion that was killed with motion_kill (a killed motion stays killed).
+/// Unlike motion_play or motion_resume, which continue from the current time, restart always
+/// jumps back to time 0.
+///
 /// C: `void BK_motion_restart(BKMotion * m)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let target = node_new("panel").unwrap()
+/// let track = Track::new()
+/// track.set_prop(BK_PROP_X)
+/// track.set_n(1)
+/// track.set_nkeys(2)
+/// let tracks : FixedArray[Track] = [track]
+/// let values : FixedArray[Float] = [0.0, 100.0]
+/// let times : FixedArray[Float] = [0.0, 1.0]
+/// let eases : FixedArray[Ease] = []
+/// let flags : FixedArray[Int] = []
+/// let vars = motion_vars_default()
+/// vars.set_duration(0.5)
+/// let m = tween_node(target, tracks, values, times, eases, flags, flags, 0, 0, 0, vars, None).unwrap()
+/// ignore(motion_seek(m, 0.25))
+/// motion_reverse(m)
+/// ignore(motion_reversed(m))
+/// motion_restart(m)
+/// ignore(motion_total_time(m))
+/// motion_kill(m)
+/// motion_release(m)
+/// node_free(target)
+/// ```
 pub fn motion_restart(m : Motion) -> Unit {
   ffi_BK_motion_restart(m)
 }
 
 ///|
+/// Resumes a paused motion from the exact time where it was paused, preserving its current
+/// playback direction (`reversed` is left unchanged, unlike `BK_motion_play` which clears
+/// `reversed`). Re-attaches an unplaced motion to the root timeline and wakes the animation
+/// clock.
+///
+/// - `m`: `Motion` handle to resume. C checks that `m` is non-null, currently `paused`, and
+///   not `killed` before doing anything.
+///
+/// No-op if the motion is not paused, has been killed (`motion_kill`), is already playing, or
+/// is null; a motion that was killed stays killed.
+///
+/// Unlike `motion_play`, resume does not reset direction and is intended to continue a
+/// `motion_pause` (or initially-paused vars) run.
+///
 /// C: `void BK_motion_resume(BKMotion * m)`
 pub fn motion_resume(m : Motion) -> Unit {
   ffi_BK_motion_resume(m)
 }
 
 ///|
+/// Increments the raw C reference count of the motion underlying handle `m` by one
+/// (`m->refs++`), so the `BKMotion` object is not freed by other owners releasing their
+/// references. At the C level each `BK_motion_retain` is balanced by one `BK_motion_release` on
+/// a raw `BKMotion*` pointer.
+///
+/// - `m`: Motion whose underlying C `BKMotion` reference count to increment. A null or
+///   already-released handle pointer is a no-op.
+///
+/// In this MoonBit package `@bui`, `motion_retain(m)` calls `BK_motion_retain` directly on the
+/// pointer and does NOT create a new box or mark any box owned, whereas `motion_release(m)`
+/// only acts on an owned box (drops that box's own reference and nulls the box out). Calling
+/// `motion_retain(m)` then `motion_release(m)` on the same box therefore consumes the box's
+/// base reference and leaks the extra C reference.
+///
+/// In MoonBit prefer `motion_retain_new_box(m)` to get a separate owned `Motion?` handle
+/// wrapping one extra reference (safe on borrowed motions too, and released by `motion_release`
+/// or its GC finalizer), or use `@kit`'s `Motion::retain`/`Motion::release` which wrap that
+/// helper. Use raw `motion_retain` only if you are managing raw C refcounts yourself.
+///
 /// C: `void BK_motion_retain(BKMotion * m)`
 pub fn motion_retain(m : Motion) -> Unit {
   ffi_BK_motion_retain(m)
 }
 
 ///|
+/// Toggles the playback direction of motion `m` (`m->reversed` is flipped), clears its paused
+/// flag so it plays immediately, re-anchors its timing and wakes the animation clock. Time is
+/// in seconds on the motion's own clock. Despite the C name, calling it twice restores the
+/// original direction.
+///
+/// - `m`: Motion to reverse or reverse-back. A motion previously killed with `motion_kill`
+///   stays killed: this call is then a no-op.
+///
+/// Unlike `motion_play` (which always sets forward, unpaused playback), `motion_reverse` flips
+/// `reversed` (`motion_reversed` reads the current flag).
+///
+/// When built without `BUI_ANIM` (`anim_available() == 0`), this function does nothing.
+///
 /// C: `void BK_motion_reverse(BKMotion * m)`
 pub fn motion_reverse(m : Motion) -> Unit {
   ffi_BK_motion_reverse(m)
 }
 
 ///|
+/// Reads a motion's reversed direction flag (m->reversed). This reports the direction flag
+/// itself, not the sign of time or time scale.
+///
+/// - `m`: Motion handle to inspect.
+///
+/// Returns: 1 when the motion is flagged reversed, 0 when forward (also 0 for a null motion).
+///
+/// Toggle direction with motion_reverse(m), which flips this flag and unpauses the motion;
+/// motion_restart(m) resets it to forward (0). Time scale (motion_time_scale) must stay
+/// positive and is independent of this flag.
+///
 /// C: `int BK_motion_reversed(const BKMotion * m)`
 pub fn motion_reversed(m : Motion) -> Int {
   ffi_BK_motion_reversed(m)
 }
 
 ///|
+/// A motion that was killed stays killed: play, resume, reverse and the seeks do nothing to it.
+/// The seeks (and the time scale) return 0, changing nothing, for a NaN or infinity.
+///
 /// C: `int BK_motion_seek(BKMotion * m, double time)`
 pub fn motion_seek(m : Motion, time : Double) -> Int {
   ffi_BK_motion_seek(m, time)
 }
 
 ///|
+/// Seeks a motion to a fractional progress within its current iteration and renders that state
+/// immediately, without changing which iteration of the motion it is on. `progress` is
+/// interpreted in `0.0 .. 1.0` of one iteration's duration (`BK_motion_duration`), matching the
+/// scale read back by `BK_motion_progress`; values outside `0..1` are clamped to that range. On
+/// odd-numbered iterations of a `yoyo` motion, the seek position within the iteration is
+/// mirrored (`dur - progress * dur`) so that `BK_motion_progress` still reports `progress`
+/// while the timeline moves in the reverse direction.
+///
+/// - `m`: Motion to seek.
+/// - `progress`: Progress within the current iteration as a fraction in `0.0 .. 1.0` (values
+///   outside this range are clamped). Must be finite.
+///
+/// Returns: 0 when `progress` is NaN or infinite (nothing is changed); otherwise 1 (including a
+/// no-op when `m` is NULL or already killed).
+///
 /// C: `int BK_motion_set_progress(BKMotion * m, double progress)`
 pub fn motion_set_progress(m : Motion, progress : Double) -> Int {
   ffi_BK_motion_set_progress(m, progress)
 }
 
 ///|
+/// Sets a motion's playback speed multiplier (`time_scale`): 1.0 is normal speed, 2.0 is twice
+/// as fast, 0.5 is half speed. Setting a positive finite scale re-anchors the motion at its
+/// current local time so position does not jump, caps the scale at 1e300, and re-measures a
+/// containing timeline.
+///
+/// - `m`: `Motion` handle whose speed multiplier is changed. Pass a live motion handle.
+/// - `scale`: Speed multiplier as a finite positive `Double` (`> 0.0`) to take effect. Values
+///   are capped at `1e300`. NaN and infinities are rejected; finite values `<= 0.0` are
+///   silently ignored without changing the scale.
+///
+/// Returns: 0 when `scale` is NaN or infinite (nothing changes); 1 for every finite `scale`,
+/// including `scale <= 0.0` where no change is made.
+///
+/// Do not rely on the return value alone to detect a non-positive scale taking effect: `scale
+/// == 0.0` returns 1 but leaves the previous scale untouched. To pause instead, use
+/// `motion_pause`.
+///
+/// This sets one motion's own `time_scale`; the global engine speed is separate
+/// (`BK_anim_set_time_scale`).
+///
 /// C: `int BK_motion_set_time_scale(BKMotion * m, double scale)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let m = timeline(motion_vars_default()).unwrap()
+/// ignore(motion_set_time_scale(m, 2.0))
+/// motion_kill(m)
+/// motion_release(m)
+/// ```
 pub fn motion_set_time_scale(m : Motion, scale : Double) -> Int {
   ffi_BK_motion_set_time_scale(m, scale)
 }
 
 ///|
+/// Seeks a motion to a fractional position of its total duration (covering all repeats and
+/// repeat delays) and renders that state immediately. progress is a dimensionless fraction in
+/// 0.0 .. 1.0 (clamped), not seconds: C converts it to seconds and calls BK_motion_seek, which
+/// clamps to [0, total_duration], reanchors the local time at the current parent time, and
+/// calls render(..., true) without changing play/pause or reversed state.
+///
+/// - `m`: Motion to seek. Must be a valid Motion handle (the MoonBit wrapper returns 0
+///   without calling C if the handle box is already freed). Killed motions are left
+///   unchanged.
+/// - `progress`: Unitless fraction of total duration in 0.0 .. 1.0: values below 0 clamp to 0
+///   and values above 1 clamp to 1. Must be finite (NaN or +/-infinity rejects the call and
+///   returns 0). For infinite repeats (total duration >= NEVER = 1e300), C scales by one
+///   iteration's duration m->dur instead of the infinite total, mapping progress onto 0 ..
+///   m->dur seconds.
+///
+/// Returns: 1 when progress is finite (seek applied, or C no-op success for a killed or NULL
+/// motion); 0 when progress is NaN or +/-infinity (nothing is changed) or when the MoonBit
+/// handle box is already freed.
+///
+/// For finite repeats total duration is BK_motion_total_duration(m) = dur * (repeat + 1) +
+/// repeat_delay * repeat seconds. Seeks update m->t and render tracks immediately, so
+/// motion_time and motion_progress reflect the new position right away.
+///
+/// Does not unpause or revive a killed motion: a paused motion stays paused at the new position
+/// and a killed motion stays killed. When BUI_ANIM is disabled (anim_off.c), returns 1 for
+/// finite progress and 0 for NaN/infinity without animating.
+///
 /// C: `int BK_motion_set_total_progress(BKMotion * m, double progress)`
 pub fn motion_set_total_progress(m : Motion, progress : Double) -> Int {
   ffi_BK_motion_set_total_progress(m, progress)
 }
 
 ///|
+/// Returns the motion's current local time within its current iteration, in seconds (in `0.0 ..
+/// motion_duration(m)`), i.e. excluding time spent in previous repeats and repeat delays. Use
+/// `motion_total_time(m)` for elapsed local time across all repeats and delays, or
+/// `motion_progress(m)` for the normalized fraction of one iteration.
+///
+/// - `m`: Motion to query (`const BKMotion*` handle).
+///
+/// Returns: Current iteration-local time in seconds (`0..duration`, or unwrapped local time for
+/// an open-ended motion; `0.0` when the animation feature is compiled out).
+///
+/// Computed as `T - iter * (duration + repeat_delay)` clamped to `duration` and mirrored
+/// (`duration - t`) on odd iterations when `yoyo` is enabled; during a repeat delay the
+/// iteration time sits at `duration`.
+///
+/// Time is the motion's own local timeline time (already scaled by parent timeline placement),
+/// independent of the global engine clock's origin. Compare with `motion_total_time(m)`
+/// (`m->t`) and `motion_duration(m)` (one iteration's duration in seconds).
+///
 /// C: `double BK_motion_time(const BKMotion * m)`
 pub fn motion_time(m : Motion) -> Double {
   ffi_BK_motion_time(m)
 }
 
 ///|
+/// Returns the playback speed multiplier (`time_scale`) of motion `m`: `1.0` is normal speed,
+/// `2.0` is double speed, and `0.5` is half speed. Set it with `motion_set_time_scale(m,
+/// scale)`.
+///
+/// - `m`: Motion whose time scale multiplier is read.
+///
+/// Returns: The motion's current time scale multiplier (`Double`); returns `1.0` when `m` is
+/// null or when built without `BUI_ANIM`.
+///
+/// `motion_set_time_scale` only applies finite scales strictly greater than `0.0`, so the
+/// stored multiplier stays positive.
+///
 /// C: `double BK_motion_time_scale(const BKMotion * m)`
 pub fn motion_time_scale(m : Motion) -> Double {
   ffi_BK_motion_time_scale(m)
 }
 
 ///|
+/// with repeats (-1 repeat: huge)
+///
 /// C: `double BK_motion_total_duration(const BKMotion * m)`
 pub fn motion_total_duration(m : Motion) -> Double {
   ffi_BK_motion_total_duration(m)
 }
 
 ///|
+/// Returns the motion's current total play time m->t in seconds, spanning all repeat iterations
+/// and repeat delays. Use it for global timeline position, total progress or seeking
+/// comparisons against motion_total_duration.
+///
+/// - `m`: Motion handle to read.
+///
+/// Returns: Total elapsed motion time in seconds (clamped to 0 .. motion_total_duration(m) when
+/// rendered; 0.0 for a null motion).
+///
+/// Contrast motion_time(m), which returns the time within the current iteration (0 ..
+/// motion_duration(m), yoyo-aware and clamped during repeat delays): motion_total_time keeps
+/// accumulating across repeats and repeat delays until total duration.
+///
 /// C: `double BK_motion_total_time(const BKMotion * m)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let target = node_new("panel").unwrap()
+/// let track = Track::new()
+/// track.set_prop(BK_PROP_X)
+/// track.set_n(1)
+/// track.set_nkeys(2)
+/// let tracks : FixedArray[Track] = [track]
+/// let values : FixedArray[Float] = [0.0, 50.0]
+/// let times : FixedArray[Float] = [0.0, 1.0]
+/// let eases : FixedArray[Ease] = []
+/// let flags : FixedArray[Int] = []
+/// let vars = motion_vars_default()
+/// vars.set_duration(0.5)
+/// vars.set_repeat(1)
+/// let m = tween_node(target, tracks, values, times, eases, flags, flags, 0, 0, 0, vars, None).unwrap()
+/// ignore(motion_seek(m, 0.75))
+/// let total_t = motion_total_time(m)
+/// let iter_t = motion_time(m)
+/// ignore(total_t - iter_t)
+/// motion_kill(m)
+/// motion_release(m)
+/// node_free(target)
+/// ```
 pub fn motion_total_time(m : Motion) -> Double {
   ffi_BK_motion_total_time(m)
 }
 
 ///|
+/// Normalizes `v` in place by that contract; 0 when a time or the time scale isn't finite.
+///
 /// C: `int BK_motion_vars_check(BKMotionVars * v)`
 pub fn motion_vars_check(v : MotionVars) -> Int {
   ffi_BK_motion_vars_check(v)
 }
 
 ///|
+/// Creates a `BKMotionVars` value pre-filled with GSAP-style default options for tween and
+/// timeline construction. Returns a boxed `MotionVars` handle in MoonBit whose fields can be
+/// adjusted with its `set_*` methods before passing it to a constructor.
+///
+/// Returns: A `MotionVars` struct with `duration = 0.5` seconds, `time_scale = 1.0`, `ease =
+/// power1.out`, `kind = BK_MOTION_TWEEN_KIND` (0), `overwrite = BK_OVERWRITE_AUTO` (1), default
+/// spring and inertia settings, and all other fields zero (`delay`, `repeat`, `repeat_delay`,
+/// `yoyo`, `paused`, `reversed`, `immediate`, `on`, `events`, `data`, `free_data`).
+///
+/// Spring and inertia motion kinds (`BK_MOTION_SPRING_KIND`, `BK_MOTION_INERTIA_KIND`) compute
+/// their own duration rather than using `duration`.
+///
+/// Tween/timeline creation validates and normalizes values (durations clamped to `0..1e9` s,
+/// `repeat` clamped to at most `BK_MOTION_MAX_REPEAT` with `-1` meaning forever, non-positive
+/// `time_scale` replaced by `1.0`); `motion_vars_check(vars)` reports 0 on NaN/infinity inputs.
+///
 /// C: `BKMotionVars BK_motion_vars_default(void)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let vars = motion_vars_default()
+/// vars.set_duration(0.8)
+/// vars.set_time_scale(1.0)
+/// ignore(motion_vars_check(vars))
+/// ```
 pub fn motion_vars_default() -> MotionVars {
   ffi_BK_motion_vars_default()
 }
 
 ///|
-/// C: `void BK_motion_vars_motion_defaults(int nkeys, int custom, double * r_duration, BKEase * r_ease)`
+/// Motion's defaults (getDefaultTransition, and its keyframes) for a motion of `nkeys`
+/// keyframes: 0.3 s (0.8 s for keyframes) and its bezier ease, or "easeInOut" when `custom` (a
+/// type or a duration was given). The bindings override them with what the user wrote.
+///
+/// - `r_duration`: output `FixedArray` that C writes into (pre-allocate enough elements for
+///   the result)
+///
+/// C: `void BK_motion_vars_motion_defaults(int nkeys, int custom, double * r_duration, BKEase *
+/// r_ease)`
 pub fn motion_vars_motion_defaults(nkeys : Int, custom : Int, r_duration : FixedArray[Double], r_ease : Ease) -> Unit {
   ffi_BK_motion_vars_motion_defaults(nkeys, custom, r_duration, r_ease)
 }
 
 ///|
+/// A property's velocity now (units per second): Motion hands it to the next motion.
+///
 /// C: `float BK_motion_velocity(const BKMotion * m, int prop)`
 pub fn motion_velocity(m : Motion, prop : Int) -> Float {
   ffi_BK_motion_velocity(m, prop)
 }
 
 ///|
+/// Returns non-zero (`1`) when context `ctx` has pending layout or drawing work that a call to
+/// `render` would process, and `0` when the context is clean. Host loops use it to avoid
+/// redrawing idle frames.
+///
+/// - `ctx`: UI context (`Context`) to test for pending layout or dirty rectangles.
+///
+/// Returns: 1 if layout, full redraw or at least one dirty rectangle is pending, 0 if the
+/// context is clean.
+///
+/// Checks `layout_dirty || full_dirty || ndirty > 0` and does not clear any of them; `render`
+/// performs layout and draws damaged regions. `configure(ctx, w, h)` also lays out without
+/// drawing when a host rebuilds its tree on resize.
+///
+/// Animation frames (motions, custom animation, touch fling) or pending image decodes may
+/// schedule further frames separately: kit hosts combine `needs_render` with `animating(ctx)`
+/// and window `want_frame` flags when deciding whether to request another frame.
+///
 /// C: `int BK_needs_render(BKContext * ctx)`
 pub fn needs_render(ctx : Context) -> Int {
   ffi_BK_needs_render(ctx)
 }
 
 ///|
+/// index -1: append. A child with a parent moves here. Returns 0 (and does nothing) when child
+/// is parent or one of its ancestors: the tree would be a cycle.
+///
 /// C: `int BK_node_add(BKNode * parent, BKNode * child, int index)`
 pub fn node_add(parent : Node, child : Node, index : Int) -> Int {
   ffi_BK_node_add(parent, child, index)
 }
 
 ///|
+/// Returns the node's borrowed-object reference (`n->bref`) as a raw pointer integer `UInt64`,
+/// previously set with `BK_node_set_borrowed_ref`. This slot is intended for host wrapper
+/// objects of C-owned nodes (such as panel bodies, popups or picker parts) so that host-side
+/// handler references stay alive for as long as the node holds them.
+///
+/// - `node`: Node whose borrowed reference slot is read.
+///
+/// Returns: The stored borrowed reference pointer cast to `UInt64`, or `0` when none is set.
+///
+/// `node_set_borrowed_ref` retains the new pointer through the kit's host retain callback (if
+/// installed) and releases the previous one; the node releases it when replaced or when the
+/// node is freed.
+///
+/// This differs from `node_ref`/`node_set_ref`, which store an unretained host pointer.
+///
 /// C: `void * BK_node_borrowed_ref(const BKNode * node)`
 pub fn node_borrowed_ref(node : Node) -> UInt64 {
   ffi_BK_node_borrowed_ref(node)
 }
 
 ///|
+/// Returns the i-th child of node in its current child order (0-based), or None when i is out
+/// of range. Use together with node_child_count(node) to walk a node's direct children.
+///
+/// - `node`: Parent node to inspect.
+/// - `i`: Zero-based child index. Valid values are 0 through node_child_count(node) - 1;
+///   negative values and indices >= node_child_count(node) return None.
+///
+/// Returns: The child node at index i, or None when i is outside the valid range.
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// Child indices shift after node_add, node_remove or node_move; do not cache an index across
+/// structural edits expecting it to refer to the same node.
+///
 /// C: `BKNode * BK_node_child(const BKNode * node, int i)`
 pub fn node_child(node : Node, i : Int) -> Node? {
   node_opt(ffi_BK_node_child(node, i))
 }
 
 ///|
+/// Returns the number of direct child nodes attached to `node`. Use it with `node_child` to
+/// iterate over immediate children.
+///
+/// - `node`: Non-null node handle to inspect. C dereferences `node` directly without a null
+///   check (the MoonBit `Node` parameter is non-null).
+///
+/// Returns: Number of direct children (`0` or greater); grandchildren are not included.
+///
+/// Valid child indices for `node_child(node, i)` are `0 <= i < node_child_count(node)`.
+/// Removing or adding children changes subsequent child indices.
+///
 /// C: `int BK_node_child_count(const BKNode * node)`
 pub fn node_child_count(node : Node) -> Int {
   ffi_BK_node_child_count(node)
 }
 
 ///|
+/// Clear the host-drawn marks of `node` and its descendants without calling them and without
+/// touching layout. A binding that owns a mark's callback object calls this before the kit
+/// frees a subtree whose surviving nodes would otherwise keep a pointer to that object.
+///
 /// C: `void BK_node_clear_marks(BKNode * node)`
 pub fn node_clear_marks(node : Node) -> Unit {
   ffi_BK_node_clear_marks(node)
 }
 
 ///|
+/// The context a node is shown in (NULL while detached).
+///
+/// Returns a borrowed `Context?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `context_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
 /// C: `BKContext * BK_node_context(const BKNode * node)`
 pub fn node_context(node : Node) -> Context? {
   context_opt(ffi_BK_node_context(node))
 }
 
 ///|
+/// Marks a node's current on-screen rectangle (expanded by its drawing margin, such as borders,
+/// shadows, or popup margins) as dirty in its context so that those pixels are repainted on the
+/// next frame, and requests a render from the host (`BKHost.request`) unless a custom frame
+/// callback is currently drawing. Overlapping dirty rectangles are merged within the kit's
+/// dirty-rectangle budget. This only schedules repainting: it does not recompute layout or
+/// natural sizes (use `BK_node_relayout` when a node's size or structure changed).
+///
+/// redraw
+///
+/// - `node`: Node whose screen area should be redrawn. Has no effect if the node is not
+///   attached to a context or its rectangle is empty.
+///
 /// C: `void BK_node_invalidate(BKNode * node)`
 pub fn node_invalidate(node : Node) -> Unit {
   ffi_BK_node_invalidate(node)
 }
 
 ///|
+/// Move a child to `index` among its parent's children (-1: last) without taking it out, so it
+/// keeps the keyboard focus and a text edit, which a remove and add would end. 0 when child is
+/// not parent's.
+///
 /// C: `int BK_node_move(BKNode * parent, BKNode * child, int index)`
 pub fn node_move(parent : Node, child : Node, index : Int) -> Int {
   ffi_BK_node_move(parent, child, index)
 }
 
 ///|
+/// Computes and writes the node's natural (preferred/requested) size in pixels into `r_size` as
+/// `[width, height]`, before layout assigns its actual rectangle. Combines the widget class's
+/// measurement (or HTML measurement) with font scale and explicit `reqwidth`/`reqheight`
+/// geometry overrides.
+///
+/// - `node`: Node to measure (any node class).
+/// - `r_size`: Output `FixedArray[Int]` with at least 2 elements; C writes natural width in
+///   pixels to `r_size[0]` and natural height in pixels to `r_size[1]`.
+///
+/// Results are cached per node until the global layout/measure epoch changes (`nat_gen` vs
+/// `g_epoch`), so repeated calls between style/text/layout changes return cached integers
+/// without re-measuring text.
+///
+/// Positive `"reqwidth"`/`"reqheight"` values set via `geom_set` override the measured
+/// width/height. Geometry manager padding such as `ipadx`/`ipady` is not included here
+/// (managers add it separately via `child_req`). Compare with `node_rect(node, r_rect)` which
+/// gives laid-out `[x, y, w, h]`.
+///
 /// C: `void BK_node_natural(BKNode * node, int * r_size)`
 pub fn node_natural(node : Node, r_size : FixedArray[Int]) -> Unit {
   ffi_BK_node_natural(node, r_size)
 }
 
 ///|
+/// Types: column row grid box panel tabs sidetabs scroll label separator progress button toggle
+/// checkbox decorator text search hotkey number slider dropdown enum swatch popover menubutton
+/// menubar list tree gridview ramp curve normal histogram radio textarea meter custom (see
+/// "custom nodes" below) screen area areaheader sidebar (see "screens, areas and regions"
+/// below)
+///
+/// Returns a new owned `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `node_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKNode * BK_node_new(const char * type)`
 pub fn node_new(type_ : String) -> Node? {
   node_opt(ffi_BK_node_new(type_))
 }
 
 ///|
+/// Returns the parent node of `node` in the kit node tree, or C `NULL` for a root or unparented
+/// node (`None` in MoonBit). Use with `node_child_count` and `node_child` to walk a kit node
+/// hierarchy.
+///
+/// - `node`: Node whose parent is queried.
+///
+/// Returns: The parent node of `node` (C `NULL` when there is no parent).
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// While open, a popup node's `parent` field is set to its owner node (or the context root if
+/// opened without an owner) rather than being linked as a regular layout child via `node_add`.
+///
 /// C: `BKNode * BK_node_parent(const BKNode * node)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let parent = node_new("column").unwrap()
+/// let child = node_new("button").unwrap()
+/// ignore(node_add(parent, child, -1))
+/// match node_parent(child) {
+///   Some(p) => {
+///     let count = node_child_count(p)
+///     ignore(count)
+///   }
+///   None => ()
+/// }
+/// node_free(parent)
+/// ```
 pub fn node_parent(node : Node) -> Node? {
   node_opt(ffi_BK_node_parent(node))
 }
 
 ///|
+/// Writes a node's last laid-out rectangle {x, y, w, h} as four integers into r_rect, in
+/// context pixel coordinates. The (x, y) origin matches context hit-testing and pointer events
+/// (window coordinates adjusted for header offset and content scroll), so freshly created or
+/// unarranged nodes still report (0, 0, 0, 0).
+///
+/// - `node`: Node whose laid-out rectangle to read.
+/// - `r_rect`: Output buffer: a FixedArray[Int] with at least 4 elements (len = 4). C always
+///   writes all four slots: r_rect[0] = x, r_rect[1] = y, r_rect[2] = width in pixels,
+///   r_rect[3] = height in pixels.
+///
+/// Geometry mutators (node_add, geom_set, etc.) only mark layout dirty; call render(ctx,
+/// raster, w, h, full) after changes to run the layout pass that updates node rectangles.
+///
 /// C: `void BK_node_rect(const BKNode * node, int * r_rect)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("frame").unwrap()
+/// let child = node_new("button").unwrap()
+/// ignore(node_add(root, child, -1))
+/// geom_set_manager(child, BK_GEOM_PLACE)
+/// geom_set(child, "x", 12.0)
+/// geom_set(child, "y", 8.0)
+/// geom_set(child, "width", 80.0)
+/// geom_set(child, "height", 24.0)
+/// let ctx = context_new(root).unwrap()
+/// let r = raster_create(200, 100).unwrap()
+/// ignore(render(ctx, r, 200, 100, 1))
+/// let rect : FixedArray[Int] = [0, 0, 0, 0]
+/// node_rect(child, rect)
+/// ignore(rect[2] + rect[3])
+/// raster_free(r)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn node_rect(node : Node, r_rect : FixedArray[Int]) -> Unit {
   ffi_BK_node_rect(node, r_rect)
 }
 
 ///|
+/// Returns the host reference value stored in the node's ref slot (n->ref, a void * pointer)
+/// previously set with node_set_ref, cast to a UInt64 integer. This is the plain host slot,
+/// distinct from the retained borrowed-reference slot n->bref read by node_borrowed_ref.
+///
+/// - `node`: Node whose ref slot is read. If the handle box or underlying BKNode* is
+///   invalid/freed, the binding's C wrapper returns 0 without calling C.
+///
+/// Returns: Raw `n->ref` value as a `UInt64` pointer/token integer (`0` when `n->ref` is NULL
+/// or the node handle is invalid).
+///
+/// BK_node_ref in C is only `return n->ref;`: it never calls bk_retain or bk_release and
+/// changes no reference count. BK_node_set_ref likewise stores n->ref = ref verbatim without
+/// retaining the new value or releasing an old one.
+///
+/// Reference-count hook calls on a child's ref happen separately during node tree
+/// attach/detach/parent teardown (via the C BK_set_ref_hooks callbacks). MoonBit's own stubs
+/// install mbx_ref_retain/mbx_ref_release, which only manage their internal MbRefRec records
+/// and ignore arbitrary user UInt64 tokens: an ordinary token returned by node_ref keeps no
+/// MoonBit object alive and is never freed by the kit.
+///
 /// C: `void * BK_node_ref(const BKNode * node)`
 pub fn node_ref(node : Node) -> UInt64 {
   ffi_BK_node_ref(node)
 }
 
 ///|
+/// size/structure changed
+///
 /// C: `void BK_node_relayout(BKNode * node)`
 pub fn node_relayout(node : Node) -> Unit {
   ffi_BK_node_relayout(node)
 }
 
 ///|
+/// Detaches `child` from `parent`'s direct children list without freeing the `BKNode`
+/// allocation. The child becomes parentless and can be re-added with `node_add` or freed with
+/// `node_free`.
+///
+/// - `parent`: Expected current parent node handle.
+/// - `child`: Child node to detach. Does nothing unless `child` is non-null and
+///   `child->parent == parent` (deeper descendants are not matched by passing an ancestor as
+///   `parent`).
+///
+/// When `child` is attached to a context, removal damages the vacated area, relayouts the
+/// parent, and calls `bk_forget`, which clears context hover, grab, keyboard focus and active
+/// text edit, modal, tooltip and undo/animation references pointing into the subtree.
+///
+/// It also releases the parent's retained host `ref` on the child (`bk_release(child->ref)`,
+/// paired with `BK_node_add`), invokes the parent class's `detach`/`detached` hooks if present,
+/// and leaves `child` allocated. For reordering inside the same parent while keeping focus and
+/// text editing, use `node_move` instead.
+///
 /// C: `void BK_node_remove(BKNode * parent, BKNode * child)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let parent = node_new("column").unwrap()
+/// let child = node_new("button").unwrap()
+/// ignore(node_add(parent, child, -1))
+/// node_remove(parent, child)
+/// ignore(node_child_count(parent))
+/// node_free(child)
+/// node_free(parent)
+/// ```
 pub fn node_remove(parent : Node, child : Node) -> Unit {
   ffi_BK_node_remove(parent, child)
 }
 
 ///|
+/// A borrowed wrapper for a C-owned node (a panel body, a popup, a picker part): retained by
+/// the node until it is freed, so host handlers stay reachable for the node's lifetime.
+///
+/// - `ref_`: raw C pointer address as `UInt64` (`0` for `NULL`)
+///
 /// C: `void BK_node_set_borrowed_ref(BKNode * node, void * ref)`
 pub fn node_set_borrowed_ref(node : Node, ref_ : UInt64) -> Unit {
   ffi_BK_node_set_borrowed_ref(node, ref_)
 }
 
 ///|
+/// Images on labels/buttons (drawn at their size) and "image" nodes (fitted): straight RGBA
+/// (copied), a borrowed BKImBuf, or a source decoded through the cache.
+///
 /// C: `void BK_node_set_image(BKNode * node, const unsigned char * rgba, int w, int h)`
 pub fn node_set_image(node : Node, rgba : Bytes, w : Int, h : Int) -> Unit {
   ffi_BK_node_set_image(node, rgba, w, h)
 }
 
 ///|
+/// Animated sources play (0, the default) or show frame n - 1 (n > 0: paused).
+///
 /// C: `void BK_node_set_image_frame(BKNode * node, int frame)`
 pub fn node_set_image_frame(node : Node, frame : Int) -> Unit {
   ffi_BK_node_set_image_frame(node, frame)
 }
 
 ///|
+/// Assigns an image file path `src` to a node and sets its object-fit mode `fit` (`BK_FIT_*`),
+/// with decoding handled asynchronously through the shared image cache. Passing an empty string
+/// `src = ""` clears the node's image source. Re-setting the identical path that is already set
+/// skips replacing the image reference (handy for immediate-mode hosts).
+///
+/// - `node`: Target node (`"image"` node, label, button or other image-bearing widget).
+/// - `src`: Image file path (UTF-8) used both to open the file and as the global cache key;
+///   the kit interns/copies it. Pass `""` to clear the image (the C helper also accepts NULL
+///   to clear).
+/// - `fit`: CSS-style object-fit mode: `BK_FIT_FILL` (0, stretch to fill box),
+///   `BK_FIT_CONTAIN` (1, fit inside preserving aspect ratio), `BK_FIT_COVER` (2, cover box
+///   preserving aspect ratio, cropping overflow), `BK_FIT_NONE` (3, intrinsic size without
+///   scaling) or `BK_FIT_SCALE_DOWN` (4, none when smaller, contain when larger).
+///
+/// Pixels are decoded on background workers through the image cache: immediately after calling,
+/// the image may still have no decoded size or pixels. Finished decodes are collected during
+/// `BK_render` (`BK_image_poll`) and invalidate nodes showing them, so keep pumping/rendering
+/// frames for the image to appear.
+///
+/// `fit` is applied when drawing `"image"` nodes into their box; labels and buttons with images
+/// draw the image centered at its intrinsic pixel size and ignore `n->image_fit`. For animated
+/// images use `node_set_image_frame` (0 = play, n > 0 = show frame n - 1 paused);
+/// `node_set_image` / `node_set_imbuf` replace a source with raw RGBA or an `ImBuf`.
+///
 /// C: `void BK_node_set_image_source(BKNode * node, const char * src, int fit)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let img = node_new("image").unwrap()
+/// node_set_image_source(img, "logo.png", BK_FIT_CONTAIN)
+/// node_set_image_source(img, "", BK_FIT_FILL)
+/// node_free(img)
+/// ```
 pub fn node_set_image_source(node : Node, src : String, fit : Int) -> Unit {
   ffi_BK_node_set_image_source(node, src, fit)
 }
 
 ///|
+/// Sets the image shown on `node` to an existing `BKImBuf` image buffer by borrowing it (no
+/// pixel copy and no `BKImBuf` retain), then relayouts and redraws the node. Labels and buttons
+/// draw the image centered at its intrinsic pixel size; `"image"` nodes draw it fitted into
+/// their node rectangle. Also replaces any previous image/source on the node.
+///
+/// - `node`: Target node (for example an `"image"`, `"label"` or `"button"` node).
+/// - `ib`: Image buffer (`ImBuf`) to display. C stores its address directly as a borrowed
+///   pointer; passing C `NULL` (not expressible with this non-null MoonBit parameter) clears
+///   the image.
+///
+/// The node does not keep `ib` alive or copy its pixels: keep `ib` unfreed until after the
+/// node's image is replaced or the node itself is freed (`bk_image_ref_clear` never frees a
+/// borrowed `BKImBuf`).
+///
+/// From MoonBit `ib` cannot be `None`/`NULL`; to clear the image via C's NULL/invalid-size
+/// branch, pass non-positive `w` or `h` (for example `0`) to the sibling setter
+/// `node_set_image(node, rgba, w, h)`, which clears the image ref when dimensions are not
+/// positive.
+///
 /// C: `void BK_node_set_imbuf(BKNode * node, const BKImBuf * ib)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let img = node_new("image").unwrap()
+/// let rgba = Bytes::make(4 * 4 * 4, b'\xff')
+/// match imbuf_from_rgba(rgba, 4, 4, 0) {
+///   Some(ib) => {
+///     node_set_imbuf(img, ib)
+///     node_free(img)
+///     imbuf_free(ib)
+///   }
+///   None => node_free(img)
+/// }
+/// ```
 pub fn node_set_imbuf(node : Node, ib : ImBuf) -> Unit {
   ffi_BK_node_set_imbuf(node, ib)
 }
 
 ///|
+/// Attaches an opaque host reference value to a node, overwriting any reference previously
+/// stored on that slot. The node stores the value as-is and does not call the
+/// `BK_set_ref_hooks` retain or release hooks on it; hosts retrieve it later with
+/// `BK_node_ref`. The kit also reads this slot for area nodes (for example to decide ownership
+/// when an area closes). To store a reference that the node retains and releases automatically,
+/// use `BK_node_set_borrowed_ref` instead.
+///
+/// host object (not retained)
+///
+/// - `node`: Node on which to store the reference value.
+/// - `ref_`: Host-defined reference value stored as `void *` (passed as `UInt64` in MoonBit,
+///   typically a pointer or registry token). Pass 0 to clear the slot. Not retained by this
+///   call.
+///
 /// C: `void BK_node_set_ref(BKNode * node, void * ref)`
 pub fn node_set_ref(node : Node, ref_ : UInt64) -> Unit {
   ffi_BK_node_set_ref(node, ref_)
 }
 
 ///|
+/// Shown on a "video" node (fitted, with its controls) or an "image" node; the node borrows it
+/// (free the video after the node lets go: set NULL).
+///
 /// C: `void BK_node_set_video(BKNode * node, BKVideo * v, int fit)`
 pub fn node_set_video(node : Node, v : Video, fit : Int) -> Unit {
   ffi_BK_node_set_video(node, v, fit)
 }
 
 ///|
+/// Returns the node's class/type name string, which is the same type name used to create it
+/// with node_new (for example "button", "text", "tree", "ramp" or "frame"). Useful in
+/// callbacks, hit-test results and borrowed handles when branching on node kind.
+///
+/// - `node`: Node whose type name to read.
+///
+/// Returns: The node's type name string (a non-empty static class name for valid nodes).
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Equivalent to get_str(node, "type"). Built-in types include column, row, grid, box, panel,
+/// tabs, sidetabs, scroll, label, button, toggle, checkbox, text, search, number, slider,
+/// dropdown, enum, list, tree, gridview, ramp, curve, normal, histogram, radio, textarea,
+/// meter, custom, frame and the screen/area types.
+///
 /// C: `const char * BK_node_type(const BKNode * node)`
 pub fn node_type(node : Node) -> String? {
   cstr_to_opt(ffi_BK_node_type(node))
 }
 
 ///|
+/// A desktop notification; `icon` as a tray icon's (NULL: the app's). Returns its id (> 0), 0
+/// when it cannot be shown. On Windows it is a tray icon's balloon: the first BKTray's, else an
+/// icon of its own that shows while the notification does.
+///
 /// C: `int BK_notify(const char * title, const char * body, const char * icon)`
 pub fn notify(title : String, body : String, icon : String) -> Int {
   ffi_BK_notify(title, body, icon)
 }
 
 ///|
+/// Color picker popup parts: "area", "strip", "tabs", "slider0".."slider2", "alpha", "hex",
+/// "dropper".
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
 /// C: `BKNode * BK_picker_part(BKNode * picker, const char * name)`
 pub fn picker_part(picker : Node, name : String) -> Node? {
   node_opt(ffi_BK_picker_part(picker, name))
 }
 
 ///|
+/// Returns the open popup node at index `i` in a context's popup list. Use it to inspect
+/// currently open menus, dropdown popups, or dialogs without searching the widget tree.
+///
+/// - `ctx`: `Context` handle whose popup stack is queried.
+/// - `i`: 0-based index into open popups; valid indices are `0 <= i < popup_count(ctx)`.
+///   Out-of-range indices (negative or >= count) return C `NULL`.
+///
+/// Returns: The popup node at index `i` in the context's popup list.
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// New popups are appended at the end of `ctx->popups`, and drawing iterates from index 0
+/// upward, so index 0 is the earliest/bottom-most popup and `popup_count(ctx) - 1` is the
+/// topmost popup (which also gets popup key handling).
+///
+/// Use `popup_count(ctx)` for the current count and `popup_owner(ctx, i)` for the popup's
+/// owner/parent node. Pair indices with the current count because closing popups shifts later
+/// indices down.
+///
 /// C: `BKNode * BK_popup(BKContext * ctx, int i)`
 pub fn popup(ctx : Context, i : Int) -> Node? {
   node_opt(ffi_BK_popup(ctx, i))
 }
 
 ///|
+/// Returns the number of popup nodes currently open on context `ctx`'s popup stack, such as
+/// pulldown/context menus, pie menus, dropdown select lists, color pickers and popover panels.
+/// Provides the valid index range `0 <= i < popup_count(ctx)` for `popup(ctx, i)` and
+/// `popup_owner(ctx, i)`. Returns 0 when no popups are open.
+///
+/// - `ctx`: UI context (`Context`) whose open popup stack to count.
+///
+/// Returns: Number of open popup nodes on the context's popup stack (0 when no popups are
+/// open).
+///
+/// Tooltips are tracked separately from this stack (`tip_shown`), so a visible tooltip does not
+/// increase `popup_count`; check `tooltip_visible(ctx)` for tooltips and `modal_active(ctx)`
+/// for modal state.
+///
+/// Indices are ordered bottom-to-top in opening order (`popup(ctx, popup_count(ctx) - 1)` is
+/// the topmost popup). Popups close on outside clicks, Escape or `close_popups(ctx)`.
+///
 /// C: `int BK_popup_count(BKContext * ctx)`
 pub fn popup_count(ctx : Context) -> Int {
   ffi_BK_popup_count(ctx)
 }
 
 ///|
+/// Returns the owner node that open popup number `i` in context `ctx` belongs to (the popup's
+/// `parent` link, set to its owner or to the context root when opened with no owner). Pairs
+/// with `popup_count` and `popup` when inspecting open popups and submenus.
+///
+/// - `ctx`: Context whose open popup stack is inspected.
+/// - `i`: Zero-based index into the open popup stack, valid for `0 <= i < popup_count(ctx)`
+///   (`0` is the outermost/bottom-most open popup; higher indices are popups opened above or
+///   inside it).
+///
+/// Returns: The owner/parent node of open popup `i` (C `NULL` when `i` is out of range).
+///
+/// Returns a borrowed `Node?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `node_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// Indices shift as popups open or close (opening a non-nested popup closes the existing popup
+/// stack first), so query by index rather than caching positions. Use `popup(ctx, i)` to get
+/// the popup node itself.
+///
 /// C: `BKNode * BK_popup_owner(BKContext * ctx, int i)`
 pub fn popup_owner(ctx : Context, i : Int) -> Node? {
   node_opt(ffi_BK_popup_owner(ctx, i))
 }
 
 ///|
+/// Input; each returns non-zero when something changed.
+///
 /// C: `int BK_press(BKContext * ctx, int x, int y, int mods)`
 pub fn press(ctx : Context, x : Int, y : Int, mods : Int) -> Int {
   ffi_BK_press(ctx, x, y, mods)
 }
 
 ///|
+/// Returns the zero-based index of the currently active (selected) color stop on a "ramp"
+/// widget. The active stop is highlighted in the ramp bar and is the stop modified by
+/// ramp_set_active_color and the "active_pos" property.
+///
+/// - `ramp`: Ramp widget node. Must be a node of type "ramp"; C accesses ramp-private storage
+///   directly without a class check.
+///
+/// Returns: Index of the active stop (0 on a new ramp; normally 0 .. ramp_count(ramp) - 1).
+///
+/// Select a stop with set_num(ramp, "active", i) (clamped to 0 .. ramp_count(ramp) - 1).
+/// Replacing all stops with ramp_set resets the active index to 0.
+///
 /// C: `int BK_ramp_active(BKNode * ramp)`
 pub fn ramp_active(ramp : Node) -> Int {
   ffi_BK_ramp_active(ramp)
 }
 
 ///|
+/// Color ramp / curve / histogram data.
+///
 /// C: `int BK_ramp_count(BKNode * ramp)`
 pub fn ramp_count(ramp : Node) -> Int {
   ffi_BK_ramp_count(ramp)
 }
 
 ///|
+/// Samples a color ramp widget at position `t` and writes the resulting RGBA color into
+/// `r_rgba`. Stops are sorted by position and interpolated according to the ramp's
+/// interpolation mode.
+///
+/// - `ramp`: Handle of a `ramp` node. C casts `node->ext` to `RampData` without a class
+///   check, so `ramp` must be a ramp node.
+/// - `t`: Position along the ramp, normally in `0.0..1.0` (matching stop positions set by
+///   `ramp_set`). Values at or below the first stop return the first stop's color; values at
+///   or above the last stop return the last stop's color.
+/// - `r_rgba`: Output `FixedArray[Float]` with at least 4 elements (`shape` length 4). C
+///   writes `[r, g, b, a]` floats (RGBA components in `0..1` matching `ramp_set`/`set_color`
+///   convention) into indices `0..3`, interpolating all four channels independently.
+///
+/// Interpolation mode selects between constant (previous stop color until the next stop),
+/// linear, and smoothstep (`f * f * (3 - 2 * f)` eased) blending.
+///
+/// If the ramp has zero stops (`ramp_count(ramp) == 0`), C writes opaque black `[0.0, 0.0, 0.0,
+/// 1.0]`.
+///
 /// C: `void BK_ramp_evaluate(BKNode * ramp, float t, float * r_rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ramp = node_new("ramp").unwrap()
+/// let rgba : FixedArray[Float] = [0.0, 0.0, 0.0, 1.0]
+/// ramp_evaluate(ramp, 0.5, rgba)
+/// ignore(rgba[0])
+/// node_free(ramp)
+/// ```
 pub fn ramp_evaluate(ramp : Node, t : Float, r_rgba : FixedArray[Float]) -> Unit {
   ffi_BK_ramp_evaluate(ramp, t, r_rgba)
 }
 
 ///|
+/// Reads one color stop from a `"ramp"` color-ramp node into `r_pos` and `r_rgba`. Positions
+/// are `0.0..1.0` along the ramp and colors are 4-component RGBA floats (typically `0.0..1.0`);
+/// a default ramp has two stops, black (alpha 1) at position 0 and white (alpha 1) at position
+/// 1.
+///
+/// - `ramp`: A `"ramp"` node (`node_new("ramp")`); C casts `ramp->ext` directly to its
+///   internal ramp data and requires a ramp node.
+/// - `i`: 0-based stop index. Must satisfy `0 <= i < ramp_count(ramp)` for a real read; for
+///   any out-of-range `i` neither output buffer is modified.
+/// - `r_pos`: Output `FixedArray[Float]` with at least 1 element; C writes the stop's
+///   position into `r_pos[0]` when `i` is valid.
+/// - `r_rgba`: Output `FixedArray[Float]` with at least 4 elements; C writes the stop's `[r,
+///   g, b, a]` color into `r_rgba[0..3]` when `i` is valid.
+///
+/// There is no return value or validity flag: out-of-range `i` silently leaves `r_pos` and
+/// `r_rgba` unchanged. Always check `ramp_count(ramp)` and initialize the buffers before
+/// calling if you rely on them after an unchecked index.
+///
+/// `i` indexes the stored stop order (for `ramp_set`, the exact order of the `pos` array, which
+/// `ramp_set` clamps to `0..1` without sorting; colors are copied as given). Ramp drawing and
+/// `ramp_evaluate` sort stops by position internally.
+///
 /// C: `void BK_ramp_get(BKNode * ramp, int i, float * r_pos, float * r_rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ramp = node_new("ramp").unwrap()
+/// let pos : FixedArray[Float] = [0.0]
+/// let rgba : FixedArray[Float] = [0.0, 0.0, 0.0, 1.0]
+/// let count = ramp_count(ramp)
+/// if count > 0 {
+///   ramp_get(ramp, 0, pos, rgba)
+/// }
+/// ignore(pos[0])
+/// ignore(rgba[3])
+/// node_free(ramp)
+/// ```
 pub fn ramp_get(ramp : Node, i : Int, r_pos : FixedArray[Float], r_rgba : FixedArray[Float]) -> Unit {
   ffi_BK_ramp_get(ramp, i, r_pos, r_rgba)
 }
 
 ///|
+/// Replaces all color stops of a `"ramp"` color-ramp widget node with `n` stops given by
+/// parallel position and RGBA arrays, then redraws the widget. Positions are clamped to
+/// `0.0..1.0` on store; at most 32 stops (`RAMP_MAX`) are stored. The active stop index is
+/// reset to `0`.
+///
+/// - `ramp`: A `"ramp"` node (`node_new("ramp")`); C casts `ramp->ext` to ramp data without
+///   checking the node class.
+/// - `pos`: `FixedArray[Float]` of stop positions in `0.0..1.0`, one float per stop. Must
+///   have at least `min(n, 32)` floats (at least `n` floats when `0 <= n <= 32`).
+/// - `rgba`: `FixedArray[Float]` of straight RGBA colors, 4 consecutive floats `[r, g, b, a]`
+///   per stop (each stop's 4 floats are copied unclamped with `memcpy`). Must have at least
+///   `4 * min(n, 32)` floats (`4 * n` floats for `0 <= n <= 32`).
+/// - `n`: Number of stops to copy. Must be non-negative (`n >= 0`); values above `32` are
+///   truncated to `32` stops. Passing `0` empties the ramp's stop list.
+///
+/// Stops need not be pre-sorted: positions are stored in input order and sorted indices are
+/// used for drawing and evaluation.
+///
+/// Only invalidates the widget to redraw; it does not emit `BK_EV_CHANGE`.
+///
 /// C: `void BK_ramp_set(BKNode * ramp, const float * pos, const float (*)[4] rgba, int n)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ramp = node_new("ramp").unwrap()
+/// let pos : FixedArray[Float] = [0.0, 1.0]
+/// let rgba : FixedArray[Float] = [
+///   0.1, 0.2, 0.8, 1.0,
+///   0.9, 0.8, 0.2, 1.0,
+/// ]
+/// ramp_set(ramp, pos, rgba, 2)
+/// let out : FixedArray[Float] = [0.0, 0.0, 0.0, 0.0]
+/// ramp_evaluate(ramp, 0.5, out)
+/// ignore(out[0])
+/// node_free(ramp)
+/// ```
 pub fn ramp_set(ramp : Node, pos : FixedArray[Float], rgba : FixedArray[Float], n : Int) -> Unit {
   ffi_BK_ramp_set(ramp, pos, rgba, n)
 }
 
 ///|
+/// Sets the RGBA color of the active color stop (index ramp_active(ramp)) on a "ramp" node and
+/// invalidates the widget for redraw, leaving the stop's position and the active index
+/// unchanged. Use it to push color-picker changes into a gradient/color ramp.
+///
+/// - `ramp`: Ramp widget node. Must be of type "ramp" (C dereferences ramp-private storage
+///   directly).
+/// - `rgba`: Four floats [r, g, b, a] in a FixedArray[Float] of at least 4 elements (len =
+///   4). Conventional range is 0.0..1.0 per channel; values are copied verbatim without
+///   clamping. If the ramp has zero stops, nothing is written.
+///
+/// This setter invalidates for painting only and does not emit BK_EV_CHANGE; interactive user
+/// edits on the widget emit BK_EV_CHANGE with the active stop index in the event's a field.
+///
 /// C: `void BK_ramp_set_active_color(BKNode * ramp, const float * rgba)`
 pub fn ramp_set_active_color(ramp : Node, rgba : FixedArray[Float]) -> Unit {
   ffi_BK_ramp_set_active_color(ramp, rgba)
 }
 
 ///|
+/// Clears the global in-memory menu-search recent-history cache used by Blender-style string
+/// search ranking. Items chosen from a short-query search normally get a ranking boost in
+/// subsequent searches; after clearing, that learned boost history is gone.
+///
+/// Also resets the cache's logical clock to 0. This is process-global state shared by menu
+/// searches.
+///
+/// Does not turn recent-search tracking off (use `recent_searches_enable(0)` to disable it) and
+/// does not delete any previously saved file on disk;
+/// `recent_searches_save`/`recent_searches_load` persist one item per line explicitly.
+///
 /// C: `void BK_recent_searches_clear(void)`
 pub fn recent_searches_clear() -> Unit {
   ffi_BK_recent_searches_clear()
 }
 
 ///|
+/// Menu search ranks with Blender's string search (word initials, typos); items chosen from a
+/// search rank first for short queries (Blender's recent searches). On by default, kept in
+/// memory; load/save use one line per item.
+///
 /// C: `void BK_recent_searches_enable(int enabled)`
 pub fn recent_searches_enable(enabled : Int) -> Unit {
   ffi_BK_recent_searches_enable(enabled)
 }
 
 ///|
+/// Replaces the process-global in-memory recent menu-search history with entries read from text
+/// file `path` (one search string per line, ordered oldest first so later lines are treated as
+/// more recently chosen). Recent searches boost previously selected menu items in Blender's
+/// fuzzy menu-search ranking.
+///
+/// - `path`: Path (UTF-8) of the plain-text file to read, in the one-entry-per-line format
+///   written by `recent_searches_save`.
+///
+/// Does nothing at all when recent searches are disabled via `recent_searches_enable(0)`
+/// (enabled by default). Otherwise the existing cache is cleared and its logical clock reset to
+/// 0 *before* opening the file, so a nonexistent or unreadable `path` still wipes the current
+/// in-memory recent list.
+///
+/// State is global to the process (shared by all contexts), held in memory only. Use
+/// `recent_searches_save(path)` to persist (written oldest-to-newest, skipped when empty) and
+/// `recent_searches_clear()` to clear.
+///
 /// C: `void BK_recent_searches_load(const char * path)`
 pub fn recent_searches_load(path : String) -> Unit {
   ffi_BK_recent_searches_load(path)
 }
 
 ///|
+/// Saves the global in-memory recent-search cache (items chosen from menu/search rankings) to
+/// the text file at `path`, one item per line in ascending order of selection time (least
+/// recently chosen of those recorded first, most recently chosen last). Overwrites an existing
+/// non-empty cache's file so `recent_searches_load` can restore it later.
+///
+/// - `path`: File path to write to. Parent directories must already exist; file open/write
+///   failures are silent because the function returns no status.
+///
+/// Does nothing when recent searches were disabled with `recent_searches_enable(0)` or when
+/// `path` is null in C. The recent-search cache is global to the process, shared across all
+/// contexts, not per-`Context`.
+///
+/// When the recent-search cache is empty, C returns without creating or truncating the file, so
+/// an older file on disk is left untouched even if the cache was cleared in memory.
+///
 /// C: `void BK_recent_searches_save(const char * path)`
 pub fn recent_searches_save(path : String) -> Unit {
   ffi_BK_recent_searches_save(path)
 }
 
 ///|
+/// Re-applies the next undone group of UI value edits in ctx (Blender's redo over numeric
+/// values, text and color widget edits). Every entry recorded under the same input interaction
+/// group is applied together in one step, updating widget values and emitting their change
+/// events without re-recording new undo entries.
+///
+/// - `ctx`: Input context whose per-context undo/redo stack is used.
+///
+/// Returns: 1 when a group of undone edits was redone, 0 when there was nothing to redo (redo
+/// position is at the end of the stack).
+///
+/// History entries are recorded only during kit input dispatch (ctx->in_input) via
+/// bk_undo_record, grouping same-widget edits from one interaction (and short typing bursts)
+/// into one step; performing a new recorded edit after an undo discards the redo tail.
+///
+/// Undo steps back with undo(ctx); undo_depth(ctx, r_redo) returns the current undo position
+/// and writes the available redo count into r_redo[0] (a buffer of at least 1 Int).
+///
 /// C: `int BK_redo(BKContext * ctx)`
 pub fn redo(ctx : Context) -> Int {
   ffi_BK_redo(ctx)
 }
 
 ///|
+/// Injects a pointer button release into a kit context at `(x, y)`, ending press/drag state on
+/// the grabbed widget, dispatching custom extra-button releases or modal releases, and updating
+/// hover and cursor. Use with `press` and `motion` when forwarding host mouse events.
+///
+/// - `ctx`: `Context` handle receiving the release; must be valid and non-null.
+/// - `x`: Pointer x position in context window/client pixels, in the same coordinate space as
+///   `press` and `motion`.
+/// - `y`: Pointer y position in context window/client pixels.
+/// - `mods`: Modifier and button-state bitmask (`BK_SHIFT` = 1, `BK_CTRL` = 2, `BK_ALT` = 4,
+///   plus `BK_BUTTON*` held-button bits). Shortcut matching uses
+///   `BK_SHIFT`/`BK_CTRL`/`BK_ALT`. Which mouse button a release belongs to is tracked
+///   internally (`ctx->press_button` for the primary grab, `ctx->next_button` for
+///   middle/right custom extra-button calls via `BK_button`).
+///
+/// Returns: Always 1 for a valid context (both `in_BK_release` and `end_press` return 1 on all
+/// paths).
+///
+/// Despite the generic input header comment ("non-zero when something changed"), `BK_release`
+/// returns 1 even if no widget was grabbed.
+///
+/// On release of a grabbed widget, `end_press` invokes its `release` handler, emits
+/// `BK_EV_RELEASE` if still grabbed, supports menu drag-release selection, restores pointer
+/// position through host `warp` after continuous (scrub) drags, and sets a skip flag so the
+/// next `motion` at that restored position is ignored. Runs inside `INPUT_ENTRY` and calls
+/// `bk_views_check(ctx)` afterwards.
+///
 /// C: `int BK_release(BKContext * ctx, int x, int y, int mods)`
 pub fn release(ctx : Context, x : Int, y : Int, mods : Int) -> Int {
   ffi_BK_release(ctx, x, y, mods)
 }
 
 ///|
+/// Render into `r` (w x h). Redraws only damaged regions unless `full`. Returns the number of
+/// redrawn regions (0 = nothing changed). The context keeps `r` as its last frame (the
+/// eyedropper picks colors from it): keep it alive until the next BK_render into another
+/// raster, or BK_context_free.
+///
 /// C: `int BK_render(BKContext * ctx, BuiRaster * r, int w, int h, int full)`
 pub fn render(ctx : Context, r : Raster, w : Int, h : Int, full : Int) -> Int {
   ffi_BK_render(ctx, r, w, h, full)
 }
 
 ///|
+/// A trackpad turn (GHOST_kTrackpadEventRotate, MOUSEROTATE) about x, y: degrees since the last
+/// one, > 0 counter-clockwise (as NSEvent.rotation).
+///
 /// C: `int BK_rotate(BKContext * ctx, int x, int y, float degrees, int mods)`
 pub fn rotate(ctx : Context, x : Int, y : Int, degrees : Float, mods : Int) -> Int {
   ffi_BK_rotate(ctx, x, y, degrees, mods)
 }
 
 ///|
+/// Returns the process-global UI resolution scale factor (bk_scale_fac), a unitless multiplier
+/// used to convert kit widget metrics to pixels. At the default scale 1.0 the base widget unit
+/// (BK_unit / unit()) is 20 px and the DPI basis is 72; set_scale clamps stored scale values to
+/// 0.5 .. 4.0.
+///
+/// Returns: Current global UI scale factor as a `Float` (initial value `1.0`, clamped to `0.5
+/// .. 4.0` by `set_scale`).
+///
+/// Shared globally across all contexts, not stored per context. BK_set_scale also calls
+/// bk_measure_reset to bump the natural-size measurement epoch so cached widget sizes are
+/// re-measured.
+///
+/// Native window creation on Win32/X11 calls BK_set_scale(win->scale) from the display/window
+/// scale, and Windows WM_DPICHANGED updates it on monitor DPI changes when BUI_UI_SCALE is not
+/// set, so scale() can change after opening or moving a window.
+///
 /// C: `float BK_scale(void)`
 pub fn scale() -> Float {
   ffi_BK_scale()
 }
 
 ///|
+/// Precise scrolling (touchpads, tilt wheels): dx, dy in wheel notches, dx > 0 right, dy > 0
+/// up. Custom nodes receive the deltas as they are; other widgets get BK_wheel steps
+/// (horizontal ones as Shift + wheel).
+///
 /// C: `int BK_scroll(BKContext * ctx, int x, int y, float dx, float dy, int mods)`
 pub fn scroll(ctx : Context, x : Int, y : Int, dx : Float, dy : Float, mods : Int) -> Int {
   ffi_BK_scroll(ctx, x, y, dx, dy, mods)
 }
 
 ///|
+/// Sets the scroll phase recorded on context `ctx` and carried by subsequent wheel/scroll
+/// events, so views can distinguish wheel notches, touch drag, coasting fling and finger
+/// release (for example a list that stretches past its end while dragged and settles on
+/// release).
+///
+/// - `ctx`: UI context (`Context`) whose subsequent scroll events should carry `phase`.
+/// - `phase`: One of `BK_SCROLL_WHEEL` (1, wheel notch or touchpad; the default),
+///   `BK_SCROLL_DRAG` (2, finger on screen dragging content), `BK_SCROLL_FLING` (3, content
+///   coasting after finger lifted) or `BK_SCROLL_END` (4, finger lifted).
+///
+/// Stored directly in `ctx->scroll_phase` and kept until changed; event construction maps a
+/// stored value of 0 back to `BK_SCROLL_WHEEL`. The phase reaches custom/wheel handlers as
+/// `BKEvent.phase` and raw `BK_EV_WHEEL` `events` text (`"mods button phase lx ly"`, third
+/// field).
+///
+/// When `ctx->scroll_phase` is `BK_SCROLL_END` and `BK_scroll_px` is called with zero deltas,
+/// the kit sends one last wheel event with no scroll distance to the node under `(x, y)` to
+/// signal finger lift. `BK_touch` already wraps its internal `BK_scroll_px` calls with the
+/// right phases and restores `BK_SCROLL_WHEEL`, so hosts forwarding `BK_touch` do not need to
+/// manage it manually.
+///
 /// C: `void BK_scroll_phase(BKContext * ctx, int phase)`
 pub fn scroll_phase(ctx : Context, phase : Int) -> Unit {
   ffi_BK_scroll_phase(ctx, phase)
 }
 
 ///|
+/// Like BK_scroll, in pixels: dx / dy are the distance the content moves (touch drags and
+/// flings), so scroll containers follow it exactly instead of stepping a notch per event. Raw
+/// wheel events (BK_EV_WHEEL) carry the pixels in `b`.
+///
 /// C: `int BK_scroll_px(BKContext * ctx, int x, int y, float dx, float dy, int mods)`
 pub fn scroll_px(ctx : Context, x : Int, y : Int, dx : Float, dy : Float, mods : Int) -> Int {
   ffi_BK_scroll_px(ctx, x, y, dx, dy, mods)
 }
 
 ///|
+/// Enables or disables UI animations process-wide (enabled by default). Disabling animations
+/// (`enabled == 0`) makes panel open/close animations jump straight to their target value
+/// without animating, turns on kit reduced-motion mode (`BK_anim_set_reduced_motion(1)`) so
+/// motion tracks animating layout or transform properties jump to their end while opacity and
+/// color tracks still animate, and pauses animated images (such as GIF/WebP) on their current
+/// frame. Passing a non-zero `enabled` re-enables all three.
+///
+/// also animated images (off: reduced motion)
+///
+/// - `enabled`: Non-zero to enable animations (default), or 0 to disable them and enable
+///   reduced-motion behavior.
+///
 /// C: `void BK_set_animations(int enabled)`
 pub fn set_animations(enabled : Int) -> Unit {
   ffi_BK_set_animations(enabled)
 }
 
 ///|
+/// Sets a color property `key` on `node` from four straight-alpha floats `[r, g, b, a]` and
+/// returns `1` if `key` was handled or `0` if it is not a recognized color key. Supported keys
+/// are `"color"`/`"value"` (main color), `"bg"` (frame/canvas background), `"set_value"`
+/// (notifying color value with undo) and `"text_color"` (text ink override).
+///
+/// - `node`: Node whose color property is set.
+/// - `key`: Color property name: `"color"` or `"value"`, `"bg"`, `"set_value"` or
+///   `"text_color"`. Other keys return `0`.
+/// - `rgba`: `FixedArray[Float]` of at least 4 floats `[r, g, b, a]` in `0.0..1.0` (straight
+///   alpha). Clamping details vary by `key`: `"color"`/`"value"` and `"set_value"` clamp
+///   channels to `0..1` (except `"normal"` vector-ball nodes keep unclamped signed components
+///   for `"color"`/`"value"`); `"bg"` copies floats unclamped; `"text_color"` clamps to
+///   `0..1` and converts to 8-bit channels.
+///
+/// Returns: `1` when the key was recognized and applied, `0` for an unknown color key (nothing
+/// is changed).
+///
+/// Only `"set_value"` records an undo step and emits a change notification (`bk_changed`), and
+/// only when the value actually changes; `"color"`, `"value"`, `"bg"` and `"text_color"` just
+/// update and invalidate.
+///
+/// For `"bg"`, alpha `<= 0` also clears the node's background-present flag (`NF_HAS_BG`) and
+/// alpha `> 0` sets it. `get_color` reads `"color"`, `"value"` and `"bg"`, not `"text_color"`.
+///
 /// C: `int BK_set_color(BKNode * node, const char * key, const float * rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let box = node_new("frame").unwrap()
+/// let bg : FixedArray[Float] = [0.2, 0.4, 0.6, 1.0]
+/// let ok = set_color(box, "bg", bg)
+/// let accent : FixedArray[Float] = [0.9, 0.3, 0.1, 1.0]
+/// let ok_color = set_color(box, "color", accent)
+/// ignore(ok)
+/// ignore(ok_color)
+/// node_free(box)
+/// ```
 pub fn set_color(node : Node, key : String, rgba : FixedArray[Float]) -> Int {
   ffi_BK_set_color(node, key, rgba)
 }
 
 ///|
+/// Sets the process-global UI font family list used by kit text measurement and widget drawing
+/// (g_font_family). Accepts a single family name or a CSS-style comma-separated list of
+/// families (and generic families such as sans-serif or monospace) resolved by the text
+/// backend. Passing an empty string clears the override back to default font face resolution.
+///
+/// - `family`: Font family name or CSS-style comma-separated list, for example "Inter, Arial,
+///   sans-serif". Stored with strncpy into a fixed 256-byte buffer (g_font_family[256]) as a
+///   NUL-terminated string, so at most 255 bytes are kept and longer lists are truncated.
+///   Pass "" to reset to default resolution (C also treats NULL as "").
+///
+/// Clears cached text widths (measure_cache_clear) and bumps the natural-size measurement epoch
+/// (bk_measure_reset), but does not itself set context layout_dirty/full_dirty or invoke host
+/// redraw request callbacks. On a live UI, call node_relayout(root) on affected context roots
+/// afterwards (sets layout_dirty and requests redraw via bk_ctx_request).
+///
+/// Affects kit UI text (and canvas text items whose item.family is NULL); does not change font
+/// size (set_font_size in points, default 11, or browser-look controls' own text size).
+/// Loading/applying a theme can also call BK_set_font with the theme's font family.
+///
 /// C: `void BK_set_font(const char * family)`
 pub fn set_font(family : String) -> Unit {
   ffi_BK_set_font(family)
 }
 
 ///|
+/// The UI text size in points (Blender's UI_DEFAULT_TEXT_POINTS is 11, the default).
+/// Browser-look controls keep their own 13.33 px.
+///
 /// C: `void BK_set_font_size(float points)`
 pub fn set_font_size(points : Float) -> Unit {
   ffi_BK_set_font_size(points)
 }
 
 ///|
+/// Properties by name (see kit_props in kit_core.c for the list). Return 0 when the key is
+/// unknown for this node.
+///
+/// "html" (number, any node, default 0): 1 switches the node to the browser look — Chrome's
+/// default form controls (2020+ refresh, Windows, light) — for drawing, natural size and
+/// interaction; 0 keeps Blender's. Values, events and the other properties behave the same in
+/// both. It may change at any time (the node relayouts). Classes with a browser look: button,
+/// toggle (as a button, pressed while on), checkbox, radio, text, search, number (typed, with
+/// spin buttons), slider (<input type=range>: absolute drag), dropdown (<select>; its popup
+/// too), swatch (<input type=color>), progress ("factor" < 0: indeterminate), meter, textarea.
+/// Others ignore it. Natural sizes at scale 1: text/number 153x21, button text+16 x 21,
+/// checkbox/radio 20x19 (13px box + 3px 3px 3px 4px margins, label after it), range 129x16,
+/// select widest+24 x 19, color 50x27, progress 160x16, meter 80x16, textarea 182 x (rows*15+6)
+/// with rows 2 unless "rows" is set. Dropdown items starting with '\x01' are <optgroup> labels
+/// in the html look (bold, not selectable, the following options indented). "meter" nodes:
+/// value in min..max (default 0..1) plus "low", "high", "optimum" (the HTML meter's green /
+/// yellow / red regions).
+///
 /// C: `int BK_set_num(BKNode * node, const char * key, double value)`
 pub fn set_num(node : Node, key : String, value : Double) -> Int {
   ffi_BK_set_num(node, key, value)
 }
 
 ///|
+/// Sets ctx's stored pointer coordinates (ctx->pointer_x and ctx->pointer_y) directly without
+/// dispatching a motion event. Use it to tell the context where the pointer is when
+/// position-dependent logic (such as key shortcuts, pie-menu centering or cursor queries) needs
+/// pointer coordinates without triggering hover or motion side effects.
+///
+/// - `ctx`: Input context whose stored pointer position is updated.
+/// - `x`: Pointer x coordinate in window/context pixels.
+/// - `y`: Pointer y coordinate in window/context pixels.
+///
+/// Does not change ctx->hover, cursor shape, tooltips or scroll state and does not emit
+/// BK_EV_MOTION; call motion(ctx, x, y, mods) to deliver a full mouse-move event.
+///
 /// C: `void BK_set_pointer(BKContext * ctx, int x, int y)`
 pub fn set_pointer(ctx : Context, x : Int, y : Int) -> Unit {
   ffi_BK_set_pointer(ctx, x, y)
 }
 
 ///|
+/// -- global look
+///
+/// Blender's resolution scale (1 = 20 px widgets)
+///
 /// C: `void BK_set_scale(float scale)`
 pub fn set_scale(scale : Float) -> Unit {
   ffi_BK_set_scale(scale)
 }
 
 ///|
+/// Sets a string-valued property on a widget node by key name. It consults the widget class's
+/// own setter first, then region string properties, then common node properties, marking size
+/// caches stale for non-notifying keys.
+///
+/// - `node`: Target widget `Node` handle.
+/// - `key`: Property name string. Common keys handled in `kit_core.c` include `"text"` and
+///   `"title"` (node text; relayouts and redraws), `"label"` (label text; relayouts and
+///   redraws), `"value"` (value/text; class setter or silent text update), `"set_value"`
+///   (programmatic value change with undo record and change notification when text differs),
+///   `"description"`, `"placeholder"`, `"mask"` (one UTF-8 character, `""` for none),
+///   `"suffix"`, `"category"`, `"icon"`, `"icon_on"` (icon names) and `"text_align"`. Region
+///   keys (`region`, `side`, `hotkey`) and widget-class-specific keys are also recognized by
+///   their handlers.
+/// - `value`: UTF-8 value string to assign. Generic fields store their own copy (via
+///   `bk_strdup`), so the caller's string buffer is not retained.
+///
+/// Returns: 1 when the key is recognized and handled for this node (or handled by a region
+/// string setter), 0 when unknown for this node.
+///
+/// Prefer `"value"` for silent programmatic updates that should not emit user-change callbacks;
+/// `"set_value"` records undo and emits change via `bk_changed` only when the text actually
+/// changes. For textarea nodes, `"value"` routes to the textarea's text setter.
+///
+/// Setting an unknown key still marks the node's natural-size cache stale before returning 0.
+/// Retrieve string values with `get_str`.
+///
 /// C: `int BK_set_str(BKNode * node, const char * key, const char * value)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let label = node_new("label").unwrap()
+/// ignore(set_str(label, "text", "Hello"))
+/// let text = get_str(label, "text")
+/// ignore(text)
+/// node_free(label)
+/// ```
 pub fn set_str(node : Node, key : String, value : String) -> Int {
   ffi_BK_set_str(node, key, value)
 }
 
 ///|
+/// Replaces a string-list property `key` on node `node` with the first `n` strings of `values`
+/// (copied by C into kit-owned strings) and triggers relayout and redraw on success. Handles
+/// generic keys such as `"items"` plus widget-class list keys such as filebrowser `"filters"`.
+///
+/// - `node`: Target widget node.
+/// - `key`: List property name. Generic keys: `"items"` (list, dropdown, tabs or option
+///   items), `"headers"` (tree/table column headers), `"groups"` (side-tab group-start
+///   markers, `"1"` where a group starts) and `"icons"` (per-item icon names looked up in the
+///   icon set). On a `filebrowser` node `"filters"` is also accepted (each entry
+///   `"Label\tpattern pattern ..."`); other keys return 0.
+/// - `values`: `FixedArray[String]` supplying the new strings. Must contain at least `n`
+///   elements; both the array and strings are only borrowed for the call (strings are
+///   duplicated by C).
+/// - `n`: Number of strings to take from `values`. Must satisfy `0 <= n <= values.length()`;
+///   pass `0` to set an empty list.
+///
+/// Returns: 1 if `key` was accepted and the strings stored, 0 if `key` is unknown for this node
+/// or `n` fails `0 <= n <= values.length()`.
+///
+/// Setting `"items"` clamps the node's current item index `value` when it is `>= count`: it
+/// becomes `count - 1` for non-empty lists or `0` when emptied (`count == 0`).
+///
+/// Read back `"items"` with `strs_count` and `strs_get`; `"headers"`, `"groups"` and `"icons"`
+/// are stored in internal fields used for drawing and are not returned by
+/// `strs_count`/`strs_get` unless a widget class provides its own string-list getter.
+///
 /// C: `int BK_set_strs(BKNode * node, const char * key, const char *const * values, int n)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let list = node_new("list").unwrap()
+/// let values : FixedArray[String] = ["Alpha", "Beta", "Gamma"]
+/// let ok = set_strs(list, "items", values, values.length())
+/// ignore(ok)
+/// ignore(strs_count(list, "items"))
+/// node_free(list)
+/// ```
 pub fn set_strs(node : Node, key : String, values : FixedArray[String], n : Int) -> Int {
   ffi_BK_set_strs(node, key, values, n)
 }
 
 ///|
+/// Blender's UI text shadows (drop shadow, soft one on panel titles); on by default
+///
 /// C: `void BK_set_text_shadow(int on)`
 pub fn set_text_shadow(on : Int) -> Unit {
   ffi_BK_set_text_shadow(on)
 }
 
 ///|
+/// Themes: Blender's two presets, "dark" (Blender_Dark.xml = the built-in default) and "light"
+/// (Blender_Light.xml), any case ("Blender Light" works too). Every context relayouts and
+/// redraws (its host gets a request). Returns 0 for an unknown name (the theme stays). Without
+/// a call the BUI_THEME environment variable (dark|light) picks the first theme.
+///
 /// C: `int BK_set_theme(const char * name)`
 pub fn set_theme(name : String) -> Int {
   ffi_BK_set_theme(name)
 }
 
 ///|
+/// Adds a file to the system's recent documents (Windows: the jump list's Recent and Explorer's
+/// recent items). Returns 1 when added.
+///
 /// C: `int BK_shell_add_recent(const char * path)`
 pub fn shell_add_recent(path : String) -> Int {
   ffi_BK_shell_add_recent(path)
 }
 
 ///|
+/// Returns a bitmask of the desktop shell integrations supported by this build and the current
+/// OS session. Bits are `BK_SHELL_TRAY` (`1`, system tray icons), `BK_SHELL_NOTIFY` (`2`,
+/// desktop notifications), `BK_SHELL_PROGRESS` (`4`, window taskbar/Dock progress) and
+/// `BK_SHELL_RECENT` (`8`, shell recent-items list). Returns `0` when built without the
+/// `BUI_SHELL` feature.
+///
+/// Returns: Bitwise OR of supported `BK_SHELL_*` constants (`0` when none are available or
+/// built without `BUI_SHELL`). Test individual bits with `(features & BK_SHELL_...) != 0`.
+///
+/// The OS capability query runs only once and is cached for the rest of the process, so shell
+/// features appearing later in the session are not re-probed.
+///
+/// Features without their bit set make the corresponding `tray_*`, `notify`,
+/// `window_set_progress` or `shell_add_recent` calls do nothing and return `0`/`NULL`.
+///
 /// C: `int BK_shell_features(void)`
 pub fn shell_features() -> Int {
   ffi_BK_shell_features()
 }
 
 ///|
+/// Who the app is to the shell (set it first): Windows' AppUserModelID
+/// (SetCurrentProcessExplicitAppUserModelID, as GHOST_SystemWin32), the desktop file's id on
+/// Linux ("org.example.App" for org.example.App.desktop: the launcher entry, the tray's id and
+/// the notifications' app name). Default: the executable's name.
+///
 /// C: `void BK_shell_set_app_id(const char * id)`
 pub fn shell_set_app_id(id : String) -> Unit {
   ffi_BK_shell_set_app_id(id)
 }
 
 ///|
+/// seconds; 0 until opened or when unknown
+///
 /// C: `double BK_sound_duration(const BKSound * s)`
 pub fn sound_duration(s : Sound) -> Double {
   ffi_BK_sound_duration(s)
 }
 
 ///|
+/// Autoplays. NULL for an empty src, or when this build has no sound backend or output.
+///
+/// Returns a new owned `Sound?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `sound_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKSound * BK_sound_new(const char * src)`
 pub fn sound_new(src : String) -> Sound? {
   sound_opt(ffi_BK_sound_new(src))
 }
 
 ///|
+/// Pauses playback of a sound on the default audio output while keeping its current position so
+/// it can be resumed later with sound_play. When s is playing (s->playing true), it records the
+/// current playback position in s->at, clears s->playing, and stops the audio output from
+/// advancing (bk_audio_play(s->audio, false)). It does not close the output stream or unload
+/// the track.
+///
+/// - `s`: Sound handle to pause (created by sound_new, which autoplays). Already-paused
+///   sounds are a no-op, and C does nothing when s is NULL (the MoonBit wrapper also returns
+///   early if the handle box is freed).
+///
+/// UI-thread API per the BK_sound_* header contract. Track open/decode runs on audio threads
+/// and this call does not wait on a decoder.
+///
+/// After pausing a loaded, non-ended sound, sound_state(s) reports BK_SOUND_PAUSED (2) and
+/// sound_time(s) holds the paused position s->at. BK_sound_state checks failure and ended
+/// first, so a failed or already-ended track keeps reporting BK_SOUND_ERROR or BK_SOUND_ENDED;
+/// sound_play(s) restarts an ended sound from 0 seconds.
+///
 /// C: `void BK_sound_pause(BKSound * s)`
+///
+/// Example:
+/// ```mbt nocheck
+/// match sound_new("pause-demo.mp3") {
+///   Some(s) => {
+///     sound_pause(s)
+///     ignore(sound_state(s))
+///     sound_free(s)
+///   }
+///   None => ()
+/// }
+/// ```
 pub fn sound_pause(s : Sound) -> Unit {
   ffi_BK_sound_pause(s)
 }
 
 ///|
+/// Starts or resumes playback of a sound on the default audio output device. If the sound has
+/// already reached the end of its track (`BK_SOUND_ENDED`), it first seeks back to `0.0`
+/// seconds so the sound starts over from the beginning; otherwise it resumes from its current
+/// position. Returns immediately without waiting on a decoder, disk, or audio device — playback
+/// runs on audio threads. Does nothing when `s` is NULL. UI-thread API.
+///
+/// an ended sound starts over
+///
+/// - `s`: Sound handle to play (created with `BK_sound_new`, which already starts playback
+///   automatically).
+///
+/// If there is currently no audio output device, the sound enters `BK_SOUND_NO_OUTPUT` while
+/// playing and continues from its position once an output becomes available.
+///
 /// C: `void BK_sound_play(BKSound * s)`
 pub fn sound_play(s : Sound) -> Unit {
   ffi_BK_sound_play(s)
 }
 
 ///|
+/// Requests a seek to a playback position in a sound and updates the position reported while
+/// paused. Negative values, zero, and NaN clamp to `0.0` seconds; when the track duration is
+/// known (`> 0`), positions beyond the duration clamp to the duration. Seeking does not change
+/// the playing or paused flag: if the sound is playing it continues from the new position, and
+/// if it is paused it stays paused at the new position. The audio decoder applies the seek on
+/// its own thread. Does nothing when `s` is NULL. UI-thread API.
+///
+/// clamped to the duration when it is known
+///
+/// - `s`: Sound handle to seek.
+/// - `seconds`: Target playback position in seconds from the start of the track. Clamped to
+///   `>= 0.0` (including for NaN) and to `BK_sound_duration(s)` when the duration is known
+///   (`> 0`); when the duration is still unknown, positive values above 0 are forwarded to
+///   the decoder.
+///
 /// C: `void BK_sound_seek(BKSound * s, double seconds)`
 pub fn sound_seek(s : Sound, seconds : Double) -> Unit {
   ffi_BK_sound_seek(s, seconds)
 }
 
 ///|
+/// 0 .. 1
+///
 /// C: `void BK_sound_set_volume(BKSound * s, double volume)`
 pub fn sound_set_volume(s : Sound, volume : Double) -> Unit {
   ffi_BK_sound_set_volume(s, volume)
 }
 
 ///|
+/// Returns the current state of a sound from the `BK_SOUND_*` enum family: `BK_SOUND_LOADING`
+/// (0, play requested but the audio track has not finished opening yet), `BK_SOUND_PLAYING` (1,
+/// actively playing to an output), `BK_SOUND_PAUSED` (2, paused), `BK_SOUND_ENDED` (3, reached
+/// the end of the track), `BK_SOUND_ERROR` (4, the track or decoder failed to open or read, or
+/// `s` is NULL), or `BK_SOUND_NO_OUTPUT` (5, play requested but no audio output device is
+/// currently available; it plays from where it is once an output appears). `BKSound` has no
+/// state-change callback, so poll this function on the UI thread.
+///
+/// - `s`: Sound handle to query (NULL yields `BK_SOUND_ERROR`).
+///
+/// Returns: Current playback state as a `BK_SOUND_*` integer (`BK_SOUND_LOADING` = 0,
+/// `BK_SOUND_PLAYING` = 1, `BK_SOUND_PAUSED` = 2, `BK_SOUND_ENDED` = 3, `BK_SOUND_ERROR` = 4,
+/// `BK_SOUND_NO_OUTPUT` = 5).
+///
 /// C: `int BK_sound_state(const BKSound * s)`
 pub fn sound_state(s : Sound) -> Int {
   ffi_BK_sound_state(s)
 }
 
 ///|
+/// seconds
+///
 /// C: `double BK_sound_time(const BKSound * s)`
 pub fn sound_time(s : Sound) -> Double {
   ffi_BK_sound_time(s)
 }
 
 ///|
+/// Returns the linear playback volume (gain) of a sound as a Double in 0.0 .. 1.0, where 1.0 is
+/// full volume and 0.0 is silence. It is the linear gain factor configured with
+/// sound_set_volume (default 1.0 for a new sound), not decibels or a 0-100 percentage.
+///
+/// - `s`: Sound handle to query. C returns 0.0 for a NULL s, and the MoonBit wrapper also
+///   returns 0.0 when the handle box has been freed.
+///
+/// Returns: Linear volume gain factor in `0.0 .. 1.0` (`0.0` when `s` is NULL).
+///
+/// sound_set_volume clamps through bk_audio_clamp_gain: values <= 0 or NaN store 0.0 and values
+/// > 1 store 1.0, then pass that gain to the audio stream.
+///
+/// Independent of play/pause and output-device state: a paused sound or one in
+/// BK_SOUND_NO_OUTPUT still reports its configured volume.
+///
 /// C: `double BK_sound_volume(const BKSound * s)`
 pub fn sound_volume(s : Sound) -> Double {
   ffi_BK_sound_volume(s)
 }
 
 ///|
+/// Motion's newer form: how bouncy (0 none .. 1) and the time it visually takes.
+///
 /// C: `BKSpring BK_spring_bounce(float bounce, float visual_duration)`
 pub fn spring_bounce(bounce : Float, visual_duration : Float) -> Spring {
   ffi_BK_spring_bounce(bounce, visual_duration)
 }
 
 ///|
+/// Returns Motion's default spring parameter block: stiffness 100, damping 10, mass 1, initial
+/// velocity 0 (units per second), and rest_delta and rest_speed both 0 (selecting Motion's
+/// default settle thresholds for the animated distance). Use it as the base configuration for
+/// closed-form spring evaluation or spring-driven motion tweens.
+///
+/// Returns: A Spring parameter struct with stiffness 100, damping 10, mass 1, velocity 0 and
+/// rest thresholds 0.
+///
+/// Evaluate position and velocity at time t seconds with spring_eval(s, from, to, t, pos_buf,
+/// vel_buf) (pos_buf and vel_buf of at least 1 Float each) and compute settle time in seconds
+/// with spring_settle(s, from, to). Attach to tweens with MotionVars::set_spring(vars, s).
+///
+/// When built with BUI_ANIM off (anim_available() == 0), all returned fields are zero.
+///
 /// C: `BKSpring BK_spring_default(void)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let s = spring_default()
+/// ignore(s.get_stiffness())
+/// s.set_damping(14.0)
+/// let pos : FixedArray[Float] = [0.0]
+/// let vel : FixedArray[Float] = [0.0]
+/// spring_eval(s, 0.0, 100.0, 0.25, pos, vel)
+/// ignore(pos[0] + vel[0])
+/// ignore(spring_settle(s, 0.0, 100.0))
+/// ```
 pub fn spring_default() -> Spring {
   ffi_BK_spring_default()
 }
 
 ///|
+/// Motion's older form: the stiffness and damping that settle in `duration` with `bounce`.
+///
 /// C: `BKSpring BK_spring_duration(float duration, float bounce, float velocity, float mass)`
 pub fn spring_duration(duration : Float, bounce : Float, velocity : Float, mass : Float) -> Spring {
   ffi_BK_spring_duration(duration, bounce, velocity, mass)
 }
 
 ///|
-/// C: `void BK_spring_eval(const BKSpring * s, float from, float to, double t, float * r_pos, float * r_vel)`
+/// Position and velocity `t` seconds into a spring from `from` to `to`. A mass, stiffness or
+/// damping of 0 (or less) is the smallest the formulas allow.
+///
+/// - `r_pos`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_vel`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
+/// C: `void BK_spring_eval(const BKSpring * s, float from, float to, double t, float * r_pos,
+/// float * r_vel)`
 pub fn spring_eval(s : Spring, from : Float, to : Float, t : Double, r_pos : FixedArray[Float], r_vel : FixedArray[Float]) -> Unit {
   ffi_BK_spring_eval(s, from, to, t, r_pos, r_vel)
 }
 
 ///|
+/// When it settles (seconds, at most 20): a spring's duration in a timeline. Closed form (the
+/// last time it is outside the rest thresholds), within a step of Motion's 120 Hz stepping.
+///
 /// C: `double BK_spring_settle(const BKSpring * s, float from, float to)`
 pub fn spring_settle(s : Spring, from : Float, to : Float) -> Double {
   ffi_BK_spring_settle(s, from, to)
 }
 
 ///|
+/// Computes GSAP-style stagger start offsets in seconds for `count` targets according to `s`
+/// and writes them into `r_offsets`. Offsets are relative start delays (non-negative, finite,
+/// capped at `BK_MOTION_MAX_TIME` = 1e9 s), not absolute motion positions.
+///
+/// - `s`: Configuration `Stagger` struct handle (build with `Stagger::new()` and setters).
+///   `each` is the base delay per unit distance in seconds used when `amount <= 0`; `amount >
+///   0` overrides `each` and sets the total spread from first to last offset in seconds.
+///   `from` selects origin (`"start"` default for NULL/unrecognized, `"center"`, `"end"`,
+///   `"edges"`, `"random"`, or `"index"`); set via `Stagger::set_from_str` and
+///   `Stagger::set_from_index`. Grid mode applies only when both `grid_rows > 0` and
+///   `grid_cols > 0`; `axis` (`"x"`, `"y"`, or `""`/`NULL` via `set_axis_str`) restricts
+///   distance to one axis; `ease` shapes normalized offsets when `ease.kind !=
+///   BK_EASE_LINEAR` (0).
+/// - `count`: Number of target offsets to compute and write. Must be `> 0` to write anything;
+///   if `count <= 0` (or `s` is invalid) the function returns without touching `r_offsets`.
+/// - `r_offsets`: Output `FixedArray[Double]` with room for at least `count` elements (length
+///   >= `count` for positive `count`). C writes `r_offsets[0]` through `r_offsets[count - 1]`
+///   in target index order.
+///
+/// Distance normalization divides by the maximum distance `dmax` (so `f` is in `0..1` unless
+/// all targets sit at the origin), applies `ease` when non-linear, then computes `f * amount`
+/// for `amount > 0` or `f * dmax * each` otherwise. For a single line from `"start"` with
+/// linear ease, this gives `i * each` seconds per target. Outputs pass through `sane_time`,
+/// which maps non-positive/NaN results to 0 and caps positives at 1e9.
+///
+/// Details to watch: `from_index` selects an explicit origin index when `from` is `"index"` or
+/// whenever `from_index > 0`; indices map row-major (`i % grid_cols`, `i / grid_cols`) inside
+/// grids. Despite the header mentioning `-1: auto` for grid dimensions, C checks `grid_rows > 0
+/// && grid_cols > 0` and falls back to a line otherwise, and `"random"` uses a fixed hash of
+/// target index (deterministic across runs). Use `stagger_strings` if you want to pass
+/// `from`/`axis` strings per call without retaining them on the struct.
+///
 /// C: `void BK_stagger(const BKStagger * s, int count, double * r_offsets)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let s = Stagger::new()
+/// s.set_each(0.05)
+/// s.set_from_str("center")
+/// let offsets : FixedArray[Double] = FixedArray::make(5, 0.0)
+/// stagger(s, 5, offsets)
+/// ignore(offsets[2])
+/// ```
 pub fn stagger(s : Stagger, count : Int, r_offsets : FixedArray[Double]) -> Unit {
   ffi_BK_stagger(s, count, r_offsets)
 }
 
 ///|
+/// Returns the number of strings in a node property's string list for `key`. For general
+/// widgets this is the item count when `key` is `"items"`; widget classes that provide a
+/// string-list getter also support their own readable keys (currently `"result"` — chosen file
+/// paths — on a `filebrowser`). Returns 0 for unknown keys or empty lists.
+///
+/// - `node`: Node (`BKNode`) to query.
+/// - `key`: String-list key to count: `"items"` for general item lists, or `"result"` on a
+///   `filebrowser` node. Write-only generic keys set via `set_strs` (`"headers"`, `"groups"`,
+///   `"icons"`) have no fallback reader here and return 0.
+///
+/// Returns: Number of strings in the list (`>= 0`); 0 for an empty list or when `key` is not a
+/// readable string list on this node.
+///
+/// Pair with `strs_get(node, key, i)` for `0 <= i < strs_count(node, key)` (`strs_get` returns
+/// `""` for out-of-range indices).
+///
+/// `strs_count` is asymmetric with `set_strs` for `"headers"`, `"groups"` and `"icons"`:
+/// `set_strs` returns 1 and stores them, but `strs_count` checks only a class `get_strs` hook
+/// (filebrowser `"result"`) and then `"items"`, returning 0 for those keys.
+///
 /// C: `int BK_strs_count(BKNode * node, const char * key)`
 pub fn strs_count(node : Node, key : String) -> Int {
   ffi_BK_strs_count(node, key)
 }
 
 ///|
+/// Reads string `i` from a string-list property `key` on `node` (such as `"items"` on
+/// dropdown/list widgets or class-specific string lists exposed through the node's `get_strs`
+/// hook). Returns `""` when `i` is out of range or `key` is not a string-list on that node.
+///
+/// - `node`: Node to read the string-list property from.
+/// - `key`: String-list property name; `"items"` is the generic list supported for all nodes
+///   (populated by `set_strs(node, "items", ...)`), plus any keys handled by the node class's
+///   own `get_strs` hook.
+/// - `i`: Zero-based element index. Valid indices are `0 <= i < strs_count(node, key)`.
+///
+/// Returns: The string at index `i` as reported by C; C returns a non-null `""` (empty string)
+/// for out-of-range `i` or an unsupported key.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Use `strs_count(node, key)` for the matching length, because `strs_get` gives no separate
+/// error indication for an out-of-bounds index.
+///
 /// C: `const char * BK_strs_get(BKNode * node, const char * key, int i)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let dropdown = node_new("dropdown").unwrap()
+/// let items : FixedArray[String] = ["Open", "Save", "Close"]
+/// ignore(set_strs(dropdown, "items", items, 3))
+/// let count = strs_count(dropdown, "items")
+/// if count > 0 {
+///   let first = strs_get(dropdown, "items", 0)
+///   ignore(first)
+/// }
+/// node_free(dropdown)
+/// ```
 pub fn strs_get(node : Node, key : String, i : Int) -> String? {
   cstr_to_opt(ffi_BK_strs_get(node, key, i))
 }
 
 ///|
+/// Reads the process-global UI text drop-shadow switch (Blender's UI text shadows, including
+/// the soft shadow on panel titles). Shadows are on by default; change the flag with
+/// set_text_shadow(on).
+///
+/// Returns: 1 when UI text shadows are enabled, 0 when disabled.
+///
+/// Global look setting read by text painting across contexts, not a per-node or per-widget
+/// style; switching themes that specify a text-shadow setting can also update it.
+///
 /// C: `int BK_text_shadow(void)`
 pub fn text_shadow() -> Int {
   ffi_BK_text_shadow()
 }
 
 ///|
+/// Width of `s` (len < 0: NUL-terminated) in the UI font at BK_scale().
+///
 /// C: `float BK_text_width(const char * s, int len)`
 pub fn text_width(s : String, len : Int) -> Float {
   ffi_BK_text_width(s, len)
 }
 
 ///|
+/// Returns the current caret position of a multi-line `textarea` widget as a byte offset from
+/// the start of its UTF-8 text. Offsets count bytes, not Unicode code points or characters.
+///
+/// - `n`: Handle of a `textarea` node (`node_new("textarea")`). C casts `n->ext` to `TAData`
+///   via `ta_sync` without a class check, so `n` must be a textarea node.
+///
+/// Returns: Caret byte offset from the start of the text (between `0` and the text's UTF-8 byte
+/// length, inclusive).
+///
+/// Reading the caret syncs the internal line-wrap cache if node width or wrapping changed, but
+/// does not move the caret.
+///
+/// Pair with `set_str(n, "value", ...)` to read or set text, `textarea_selection` for selected
+/// byte bounds, and `textarea_set_caret` to move the caret.
+///
 /// C: `int BK_textarea_caret(BKNode * n)`
 pub fn textarea_caret(n : Node) -> Int {
   ffi_BK_textarea_caret(n)
 }
 
 ///|
+/// Deletes the half-open UTF-8 byte range `[start, end)` from multi-line `textarea` node `n`,
+/// adjusts the caret and styled spans, rebuilds line wrapping indices, clears the selection
+/// anchor and marks the node for redraw. Both offsets are UTF-8 byte offsets into the node's
+/// text, not character indices.
+///
+/// - `n`: A `"textarea"` node (`node_new("textarea")`); C accesses its internal textarea
+///   storage directly, so passing another node class is invalid.
+/// - `start`: Inclusive start byte offset in UTF-8 text. Clamped by C to `0 ..
+///   text_byte_length`.
+/// - `end`: Exclusive end byte offset in UTF-8 text (byte just past the last deleted byte).
+///   Clamped by C to `start .. text_byte_length`, so `end <= start` after clamping deletes
+///   nothing.
+///
+/// Offsets are byte positions in UTF-8 (`0` is the start of the text, length of text in bytes
+/// is the end). Avoid cutting through a multi-byte UTF-8 character (note MoonBit `String`
+/// `.length()` counts UTF-16 code units, which differs from UTF-8 bytes for non-ASCII text).
+///
+/// Caret handling: if the caret was past `start`, it shifts left by the deleted byte count but
+/// never moves before `start`; selection anchor is cleared (`-1`) and styled spans are
+/// shifted/clipped. This programmatic edit calls `bk_invalidate` and does not emit
+/// `BK_EV_CHANGE` itself.
+///
 /// C: `void BK_textarea_delete(BKNode * n, int start, int end)`
 pub fn textarea_delete(n : Node, start : Int, end : Int) -> Unit {
   ffi_BK_textarea_delete(n, start, end)
 }
 
 ///|
+/// Maps a window-space point to a zero-based byte offset in a `"textarea"` node's UTF-8 text,
+/// the inverse of `BK_textarea_pos`. It converts `x` and `y` relative to the textarea's origin
+/// and inner padding, selects a text line using the line height and current vertical scroll
+/// (clamped to the first or last line for points outside the text), and then picks the
+/// insertion point on that line: before a glyph when `x` is left of that glyph's horizontal
+/// midpoint, after it otherwise, stopping at the line end for points past the text. The result
+/// always falls on a UTF-8 character boundary.
+///
+/// window coordinates -> byte offset
+///
+/// - `n`: A `"textarea"` node (`BKNode` of type `"textarea"`).
+/// - `x`: Horizontal coordinate in window coordinates (device pixels).
+/// - `y`: Vertical coordinate in window coordinates (device pixels).
+///
+/// Returns: Zero-based byte offset into the textarea's UTF-8 text (between 0 and the text's
+/// byte length), on a character boundary.
+///
 /// C: `int BK_textarea_index_at(BKNode * n, int x, int y)`
 pub fn textarea_index_at(n : Node, x : Int, y : Int) -> Int {
   ffi_BK_textarea_index_at(n, x, y)
 }
 
 ///|
+/// -- text area (multi-line) Text via BK_set_str/get_str("value"); edits are byte offsets.
+///
 /// C: `void BK_textarea_insert(BKNode * n, int offset, const char * text)`
 pub fn textarea_insert(n : Node, offset : Int, text : String) -> Unit {
   ffi_BK_textarea_insert(n, offset, text)
 }
 
 ///|
+/// The window position (device pixels) of the top-left of the glyph at `offset`, and the line
+/// height.
+///
+/// - `r_x`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_y`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_h`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `void BK_textarea_pos(BKNode * n, int offset, float * r_x, float * r_y, float * r_h)`
 pub fn textarea_pos(n : Node, offset : Int, r_x : FixedArray[Float], r_y : FixedArray[Float], r_h : FixedArray[Float]) -> Unit {
   ffi_BK_textarea_pos(n, offset, r_x, r_y, r_h)
 }
 
 ///|
+/// Scrolls a `"textarea"` widget vertically by the minimum amount needed to make the line
+/// containing byte `offset` visible, like Tk's `see`. Leaves the caret and text selection
+/// unchanged and does not move horizontal scroll. Invalidates the node to redraw.
+///
+/// - `n`: A `"textarea"` node (`node_new("textarea")`); C casts `n->ext` to text-area data
+///   without checking the node class.
+/// - `offset`: UTF-8 byte offset into the text area's text. Clamped by C to `0` through the
+///   text's byte length (`BK_CLAMP(offset, 0, len)` where `len` is the `strlen` byte length
+///   of the UTF-8 text, so multibyte characters count by bytes, not characters).
+///
+/// Visibility is computed from the node's laid-out height and line height, so call it after
+/// layout/render has sized the text area for predictable scrolling.
+///
 /// C: `void BK_textarea_see(BKNode * n, int offset)`
 pub fn textarea_see(n : Node, offset : Int) -> Unit {
   ffi_BK_textarea_see(n, offset)
 }
 
 ///|
+/// Queries the active non-empty selection in a "textarea" node and writes its half-open UTF-8
+/// byte range [start, end) to r_start and r_end. When there is no selection (selection anchor
+/// absent or equal to caret), returns 0 and leaves both output buffers completely untouched.
+///
+/// - `n`: Textarea node. Must be of type "textarea"; C reads textarea-private storage without
+///   checking the node class.
+/// - `r_start`: Output buffer of at least 1 Int element (FixedArray[Int] of length >= 1).
+///   Written with the smaller byte offset min(anchor, caret) only when this function returns
+///   1; unchanged when returning 0.
+/// - `r_end`: Output buffer of at least 1 Int element (FixedArray[Int] of length >= 1).
+///   Written with the exclusive end byte offset max(anchor, caret) only when this function
+///   returns 1; unchanged when returning 0.
+///
+/// Returns: 1 when a non-empty selection exists (and r_start / r_end were written), 0 when
+/// there is no selection (buffers left unchanged).
+///
+/// Offsets are byte indices into get_str(n, "value"), not Unicode scalar or UTF-16 indices, and
+/// selection direction is normalized so start <= end. Initialize output slots (e.g. [-1]) and
+/// check the return value before reading them; set a range with textarea_set_selection(n,
+/// start, end).
+///
 /// C: `int BK_textarea_selection(BKNode * n, int * r_start, int * r_end)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ta = node_new("textarea").unwrap()
+/// ignore(set_str(ta, "value", "hello world"))
+/// textarea_set_selection(ta, 0, 5)
+/// let start : FixedArray[Int] = [-1]
+/// let end : FixedArray[Int] = [-1]
+/// let has_sel = textarea_selection(ta, start, end)
+/// if has_sel != 0 {
+///   ignore(start[0] + end[0])
+/// }
+/// node_free(ta)
+/// ```
 pub fn textarea_selection(n : Node, r_start : FixedArray[Int], r_end : FixedArray[Int]) -> Int {
   ffi_BK_textarea_selection(n, r_start, r_end)
 }
 
 ///|
+/// Moves a `textarea` widget's caret to the given UTF-8 byte offset, clears any active text
+/// selection (`anchor = -1`), and marks the widget dirty for redraw.
+///
+/// - `n`: Handle of a `textarea` node. C accesses `TAData` via `node->ext` without a class
+///   check, so pass a textarea node.
+/// - `offset`: Desired caret position in UTF-8 bytes from the start of the text. C clamps it
+///   with `BK_CLAMP(offset, 0, text_byte_length)` (values < 0 become 0 and values past the
+///   end become the text length) but does not snap to UTF-8 character boundaries, so pass
+///   character-boundary byte offsets.
+///
+/// Setting the caret clears selection because `anchor` is reset to `-1`; use
+/// `textarea_set_selection(n, start, end)` if you want a selected range instead.
+///
+/// This only updates textarea state and calls `bk_invalidate(n)`; it does not give the node
+/// keyboard focus or start editing by itself.
+///
 /// C: `void BK_textarea_set_caret(BKNode * n, int offset)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ta = node_new("textarea").unwrap()
+/// ignore(set_str(ta, "value", "hello world"))
+/// textarea_set_caret(ta, 5)
+/// let caret = textarea_caret(ta)
+/// ignore(caret)
+/// node_free(ta)
+/// ```
 pub fn textarea_set_caret(n : Node, offset : Int) -> Unit {
   ffi_BK_textarea_set_caret(n, offset)
 }
 
 ///|
+/// Sets the selection anchor to byte offset `start` and the caret to byte offset `end` in
+/// multi-line `textarea` node `n`, clamping both to `0 .. text_byte_length`, and marks the node
+/// for redraw. Passing equal offsets places a caret with no selection; passing `start > end`
+/// creates a backward selection.
+///
+/// - `n`: A `"textarea"` node (`node_new("textarea")`).
+/// - `start`: Selection anchor position as a UTF-8 byte offset (inclusive start of selection
+///   for forward selections), clamped to `0 .. text_byte_length`.
+/// - `end`: Caret position as a UTF-8 byte offset (exclusive end of selected text for forward
+///   selections), clamped to `0 .. text_byte_length`. Byte offset 0 is the very beginning of
+///   the text.
+///
+/// Offsets are UTF-8 byte offsets, not character/code-point indices; pick positions on UTF-8
+/// character boundaries. `textarea_selection(n, r_start, r_end)` later reports normalized
+/// `[min(start, end), max(start, end))` (both arrays of at least 1 Int) and returns 1 only when
+/// an anchor exists and differs from the caret, else 0.
+///
+/// Setting selection only updates state and redraw flags; it does not focus the node or start
+/// text editing. Use `focus_node(ctx, n)` (or pointer click) to focus/edit, and note
+/// `BK_textarea_selection`'s buffers each need length >= 1.
+///
 /// C: `void BK_textarea_set_selection(BKNode * n, int start, int end)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ta = node_new("textarea").unwrap()
+/// ignore(set_str(ta, "value", "hello world"))
+/// textarea_set_selection(ta, 0, 5)
+/// let sel_start : FixedArray[Int] = [0]
+/// let sel_end : FixedArray[Int] = [0]
+/// ignore(textarea_selection(ta, sel_start, sel_end))
+/// ignore(sel_end[0])
+/// node_free(ta)
+/// ```
 pub fn textarea_set_selection(n : Node, start : Int, end : Int) -> Unit {
   ffi_BK_textarea_set_selection(n, start, end)
 }
 
 ///|
+/// Replaces all styled foreground/background color ranges (syntax-highlight or text-tag spans)
+/// on a `"textarea"` node. The kit copies the span structs into its own storage and redraws the
+/// widget. Because the MoonBit binding takes a single boxed `TextSpan`, pass `count` of `1` for
+/// one span or `0` to clear all spans, and use `textarea_set_spans_array` for multiple spans.
+///
+/// - `n`: A `"textarea"` node (`node_new("textarea")`); C casts `n->ext` to text-area data
+///   without checking the node class.
+/// - `spans`: In C an array of `BKTextSpan`; in this MoonBit binding a single `TextSpan`
+///   handle (`TextSpan::new()`). Configure it with `set_start`/`set_end` (UTF-8 byte offsets
+///   of the half-open range `[start, end)`), `set_fg(i, v)`/`set_bg(i, v)` (RGBA float
+///   channels in `0.0..1.0` for `i` in `0..3`) and `set_has_fg`/`set_has_bg` (`1` to draw
+///   that color, `0` to leave foreground/background unchanged).
+/// - `count`: Number of spans C copies (must be `>= 0`). With this single-box binding pass
+///   only `0` (clears every span, copies nothing) or `1` (sets just this span). Never pass
+///   `count > 1` here: C would read past the single boxed `BKTextSpan` struct. Use
+///   `textarea_set_spans_array(n, spans)` to set an `Array[TextSpan]` of multiple spans.
+///
+/// Where spans overlap, later spans in the list win for text color (`fg`). Edits via
+/// `textarea_insert`/`textarea_delete` adjust span offsets to track the text, but replacing all
+/// text via `set_str(n, "value", ...)` resets the span list to empty.
+///
+/// `textarea_set_spans_array` returns without calling C for an empty array; use
+/// `textarea_set_spans(n, some_span, 0)` to clear spans to zero.
+///
 /// C: `void BK_textarea_set_spans(BKNode * n, const BKTextSpan * spans, int count)`
 pub fn textarea_set_spans(n : Node, spans : TextSpan, count : Int) -> Unit {
   ffi_BK_textarea_set_spans(n, spans, count)
 }
 
 ///|
+/// their names, NULL past the end
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
 /// C: `const char * BK_theme_at(int index)`
 pub fn theme_at(index : Int) -> String? {
   cstr_to_opt(ffi_BK_theme_at(index))
 }
 
 ///|
+/// A color of the active theme as RGBA 0..1: "region_bg", "header_bg", "tabs_bg",
+/// "panel_header", "panel_back", "panel_sub_back", "panel_outline", "text", "text_hi",
+/// "emboss", "cursor", "selection", "file_back", "file_text", "file_header",
+/// "file_row_alternate", "node_back", "node_grid", "node_wire", "node_body", "node_outline",
+/// "node_selected", "node_active", "area_header", or "<set>.<color>" for a widget color set
+/// (regular tool toggle radio option textfield num numslider menu pulldown menu_back menu_item
+/// list_item box scroll progress tooltip tab pie_menu curve; outline outline_sel inner
+/// inner_sel item text text_sel), e.g. "regular.inner". 0 when unknown.
+///
+/// - `r_rgba`: `FixedArray` with at least 4 elements
+///
 /// C: `int BK_theme_color(const char * key, float * r_rgba)`
 pub fn theme_color(key : String, r_rgba : FixedArray[Float]) -> Int {
   ffi_BK_theme_color(key, r_rgba)
 }
 
 ///|
+/// Those keys are not lost: a color ("#rrggbb") or a number a theme lists that BUI has no field
+/// for is the theme's own, and BK_theme_color / BK_theme_num read it by that key while the
+/// theme is in use ("muted.foreground": "#8696A0"; the application decides what it means).
+///
+/// registered themes
+///
 /// C: `int BK_theme_count(void)`
 pub fn theme_count() -> Int {
   ffi_BK_theme_count()
 }
 
 ///|
+/// Returns the error message describing why the last theme load failed (theme_load_json or
+/// theme_load_file returning -1), such as a JSON parse error, missing file or invalid theme
+/// entry. Holds an empty string when no error is recorded (initially, or after a load started
+/// cleanly with no errors).
+///
+/// Returns: The last recorded theme-load error message, or an empty string when there is no
+/// error message.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Global static state: both theme loaders clear the buffer at the start of each load, so read
+/// the message immediately after a -1 result and before invoking another theme load. Failed
+/// loads add no themes from that file.
+///
 /// C: `const char * BK_theme_error(void)`
 pub fn theme_error() -> String? {
   cstr_to_opt(ffi_BK_theme_error())
 }
 
 ///|
+/// For hosts that derive their own colors from the theme (a stylesheet, say): a number that
+/// changes whenever any theme value does, and the built-in theme ("dark" or "light") the active
+/// one is based on.
+///
 /// C: `int BK_theme_generation(void)`
 pub fn theme_generation() -> Int {
   ffi_BK_theme_generation()
 }
 
 ///|
+/// Returns the count of keys from the last theme load (`BK_theme_load_json` or
+/// `BK_theme_load_file`) that BUI did not apply to a built-in theme field. The counter is reset
+/// to 0 at the start of each JSON parse and incremented both for keys unknown to BUI and for
+/// entries whose JSON value type does not match the field (such as a non-color string for a
+/// color key). Unknown keys holding a color (`"#rrggbb"`) or number/bool are still kept as
+/// custom theme values and counted here: while that theme is active they can be read with
+/// `BK_theme_color` or `BK_theme_num` for application-specific meanings.
+///
+/// keys of the last load that BUI has no use for
+///
+/// Returns: The number of keys counted as ignored (unknown or type-mismatched) during the most
+/// recent theme JSON load, or 0 if none.
+///
+/// If `BK_theme_load_file` fails before reading the file (missing file, oversized file, or out
+/// of memory), it returns -1 before reaching the JSON parser, so this counter keeps its
+/// previous value.
+///
 /// C: `int BK_theme_ignored(void)`
 pub fn theme_ignored() -> Int {
   ffi_BK_theme_ignored()
 }
 
 ///|
+/// Loads custom themes from a JSON file into BUI's global theme registry. Theme files have an
+/// object root with a `"themes"` array; each entry needs a non-empty `"name"` and may specify
+/// `"mode"` (`"dark"` or `"light"` base preset), `"font.family"`, `"font.size"`, `"radius"`,
+/// `"shadow"` and a `"colors"` object.
+///
+/// - `path`: Filesystem path to the JSON theme file, opened with C `fopen(path, "rb")` in
+///   binary mode. Files must be non-negative in size and no larger than 16 MiB (`16 * 1024 *
+///   1024` bytes); unreadable files and larger files fail with -1.
+///
+/// Returns: Number of themes registered or replaced (`0` is valid, for example for an empty
+/// `"themes"` array), or `-1` on file-open, size, out-of-memory, JSON-parse or theme-validation
+/// error.
+///
+/// All-or-nothing per file: every theme entry is parsed and validated before any is registered,
+/// so a file with an error in any entry adds none. Errors store a message retrievable with
+/// `theme_error()` (cleared on a new attempt).
+///
+/// A theme whose name matches an already-registered custom theme replaces it (and if that theme
+/// is currently active, it is re-applied); otherwise it is added up to the registry capacity
+/// (`MAX_THEMES`). Loading does not switch to a newly added theme by itself - call
+/// `set_theme(name)` to activate one. Keys BUI has no built-in field for are counted by
+/// `theme_ignored()` and retained as custom theme color/number entries readable while that
+/// theme is active.
+///
 /// C: `int BK_theme_load_file(const char * path)`
 pub fn theme_load_file(path : String) -> Int {
   ffi_BK_theme_load_file(path)
 }
 
 ///|
+/// Register the themes of a theme file's text (or file). Returns how many were added (a theme
+/// with the name of an earlier one replaces it) or -1 with a message in BK_theme_error().
+/// Nothing is added from a file with an error in it. Choose one with BK_set_theme(its name).
+///
 /// C: `int BK_theme_load_json(const char * json)`
 pub fn theme_load_json(json : String) -> Int {
   ffi_BK_theme_load_json(json)
 }
 
 ///|
+/// Returns the active theme's base mode string, `"dark"` or `"light"` — the built-in theme the
+/// active palette is based on, rather than a custom theme's display name. Hosts use it to style
+/// their own chrome or stylesheets to match the kit's dark/light base, typically paired with
+/// `theme_generation()` to detect theme changes.
+///
+/// Returns: Active base mode name (`"dark"` or `"light"`).
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Reads the internal preset light flag (`g_theme_light`) after lazy environment initialization
+/// (`BUI_THEME` picks `dark` or `light` on first init when no theme was set, defaulting to
+/// dark). `BK_set_theme("dark"/"light")` sets this directly, and loading a custom JSON theme
+/// selects its base preset via its `mode`/`light` setting.
+///
+/// Differs from `theme_name()`: `theme_name()` returns the active theme's name (including a
+/// custom theme's name if loaded), while `theme_mode()` is always `"dark"` or `"light"`.
+///
 /// C: `const char * BK_theme_mode(void)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let mode = theme_mode()
+/// ignore(mode)
+/// let gen = theme_generation()
+/// ignore(gen)
+/// ```
 pub fn theme_mode() -> String? {
   cstr_to_opt(ffi_BK_theme_mode())
 }
 
 ///|
+/// Returns the name of the currently active theme. When a registered custom theme is active
+/// (chosen with `BK_set_theme` after loading a theme file with `BK_theme_load_json` or
+/// `BK_theme_load_file`), this is that theme's registered name string, not `"dark"` or
+/// `"light"`. When one of the two built-in presets is active, it is `"dark"` or `"light"`
+/// according to the preset in effect (before any explicit theme selection, `BUI_THEME` or the
+/// default preset picks it).
+///
+/// "dark" or "light"
+///
+/// Returns: The active theme's name: its registered name for a custom theme, or `"dark"` or
+/// `"light"` for a built-in preset.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// To get just the base mode `"dark"` or `"light"` regardless of which custom theme is active,
+/// use `BK_theme_mode` instead.
+///
 /// C: `const char * BK_theme_name(void)`
 pub fn theme_name() -> String? {
   cstr_to_opt(ffi_BK_theme_name())
 }
 
 ///|
+/// Looks up a numeric or boolean theme value from the active global theme and writes it into
+/// `r_value[0]` on success. Accepts plain English keys (for example `"button.roundness"`,
+/// `"button.border.width"`, `"button.emboss.enabled"`, `"button.corners.top_left"`,
+/// `"button.gradient.top"`), their Blender theme names (such as
+/// `"user_interface.wcol_regular.roundness"`), or non-color custom keys from a loaded JSON
+/// theme.
+///
+/// - `key`: Theme key name (plain English or Blender key spelling), or a numeric custom key
+///   stored by the active theme file. Color keys are not numbers and return `0` (use
+///   `theme_color` for colors).
+/// - `r_value`: Output `FixedArray[Double]` with length at least `1`. When the call returns
+///   `1`, C writes the value into `r_value[0]`; when it returns `0`, `r_value` is left
+///   unchanged.
+///
+/// Returns: `1` if `key` was found and is a numeric/boolean value (and `r_value[0]` was
+/// written), or `0` if unknown or a color key (`r_value` untouched).
+///
+/// Reads global theme state shared by all contexts (not per-context). Boolean flags return
+/// `0.0`/`1.0`, `"*.border.width"` returns pixel width (`border_extra + 1`),
+/// `"*.emboss.enabled"` and `"*.corners.*"` return `1.0` when enabled/rounded, and
+/// `"*.roundness"` returns a `0.0..1.0` fraction.
+///
 /// C: `int BK_theme_num(const char * key, double * r_value)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let out : FixedArray[Double] = [0.0]
+/// if theme_num("button.roundness", out) != 0 {
+///   let roundness = out[0]
+///   ignore(roundness)
+/// }
+/// ```
 pub fn theme_num(key : String, r_value : FixedArray[Double]) -> Int {
   ffi_BK_theme_num(key, r_value)
 }
 
 ///|
+/// Set one value of the active theme now (until the next BK_set_theme): a color by key as
+/// above, or a number / boolean (roundness, border.width, gradient.top, emboss.enabled,
+/// corners.*, ...). Return 0 for an unknown key. BK_theme_color reads colors by these keys too.
+///
+/// - `rgba`: `FixedArray` with at least 4 elements
+///
 /// C: `int BK_theme_set_color(const char * key, const float * rgba)`
 pub fn theme_set_color(key : String, rgba : FixedArray[Float]) -> Int {
   ffi_BK_theme_set_color(key, rgba)
 }
 
 ///|
+/// Overrides one numeric or boolean value of the active theme immediately, notifying
+/// theme-change observers, and keeps the override until the next set_theme call. Accepts
+/// plain-English keys from BUI's theme key table (such as "button.roundness",
+/// "button.border.width" or "checkbox.gradient.top") or their Blender XML key names.
+///
+/// - `key`: Theme key string. Must match a numeric/boolean entry in the theme key table (or
+///   its non-empty Blender alias name). Color keys and application-specific custom keys
+///   loaded from JSON theme files are not settable here (use theme_set_color for colors);
+///   multi-target palette alias names are also not resolved.
+/// - `value`: New value as a double; must be finite (NaN and infinity are rejected).
+///   Booleans/flags (gradient.enabled, emboss.enabled, corners.*) treat 0 as off and non-zero
+///   as on. Values ending in .roundness and "menu.shadow.strength" are clamped to 0..1;
+///   *.border.width is clamped to 0..16 pixels; "menu.shadow.size" to 0..200 pixels; other
+///   floats to -1e9..1e9 and integer/short fields are rounded and clamped to their storage
+///   range.
+///
+/// Returns: 1 when the key was found and the numeric value was applied, 0 when the key is
+/// unknown, a color key, non-finite, or otherwise not numeric.
+///
+/// Read back with theme_num(key, buf), which converts internal storage to the same domain units
+/// (border width in pixels, 1/0 for emboss enabled and corner rounded). Overrides are lost when
+/// set_theme is called.
+///
 /// C: `int BK_theme_set_num(const char * key, double value)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let ok = theme_set_num("button.roundness", 0.4)
+/// let readback : FixedArray[Double] = [0.0]
+/// let found = theme_num("button.roundness", readback)
+/// if ok != 0 && found != 0 {
+///   ignore(readback[0])
+/// }
+/// ```
 pub fn theme_set_num(key : String, value : Double) -> Int {
   ffi_BK_theme_set_num(key, value)
 }
 
 ///|
+/// A timeline: motions placed at times (BK_timeline_add).
+///
+/// Returns a new owned `Motion?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `motion_release` when done, or let the GC finalizer release it.
+///
 /// C: `BKMotion * BK_timeline(const BKMotionVars * vars)`
 pub fn timeline(vars : MotionVars) -> Motion? {
   motion_opt(ffi_BK_timeline(vars))
 }
 
 ///|
+/// Place `child` (taken from wherever it was) at `position`, GSAP's position parameter: "1.5"
+/// absolute, "+=0.5" / "-=0.5" after / before the end, "<" / ">" the start / end of the last
+/// added, "<0.2" / ">-0.1", "label", "label+=1", "50%" of the timeline, "" = the end. Returns
+/// the time it starts at, or -1 (nothing placed) for a position that isn't one of these or
+/// names a label that doesn't exist.
+///
 /// C: `double BK_timeline_add(BKMotion * tl, BKMotion * child, const char * position)`
 pub fn timeline_add(tl : Motion, child : Motion, position : String) -> Double {
   ffi_BK_timeline_add(tl, child, position)
 }
 
 ///|
+/// A label at `position`; and a callback there (gsap's call()): -1 for a bad position.
+///
 /// C: `double BK_timeline_label(BKMotion * tl, const char * name, const char * position)`
 pub fn timeline_label(tl : Motion, name : String, position : String) -> Double {
   ffi_BK_timeline_label(tl, name, position)
 }
 
 ///|
+/// Returns the position in time of a named label on a timeline, looked up by exact name match
+/// among labels added with `BK_timeline_label` or implicitly named in position strings. Adding
+/// or placing a label with the same name a second time updates its position, so this returns
+/// the label's current time. Returns `-1.0` when `tl` has no label with that exact name (or
+/// when `tl` or `name` is NULL).
+///
+/// < 0: none
+///
+/// - `tl`: Timeline motion (`BKMotion *` created with `BK_timeline`).
+/// - `name`: Label name to look up (compared case-sensitively with `strcmp`).
+///
+/// Returns: The label's position in the timeline's local time in seconds (>= 0), or -1.0 when
+/// no label with that name exists.
+///
 /// C: `double BK_timeline_label_time(const BKMotion * tl, const char * name)`
 pub fn timeline_label_time(tl : Motion, name : String) -> Double {
   ffi_BK_timeline_label_time(tl, name)
 }
 
 ///|
+/// Delivers a kit-internal timer expiry to a `Context`, as scheduled earlier through the host's
+/// `BKHost.schedule` callback. Handles two internal timer kinds: `-1` (custom/frame work) and
+/// the context's pending tooltip timer serial; all other values do nothing.
+///
+/// - `ctx`: `Context` handle the timer belongs to. Must be a valid context; the caller (host
+///   timer implementation) is responsible for delivering on the context's UI thread.
+/// - `timer`: Timer identifier passed by the host scheduler. Pass `-1` (`BK_TIMER_CUSTOM`, an
+///   internal macro in `kit_intern.h` not exported in `constants_gen.mbt`) for the kit's
+///   custom/animation timer; or pass the tooltip serial scheduled by the kit
+///   (`ctx->tip_serial`) for a tooltip timeout. Other values are ignored.
+///
+/// For `timer == -1` (`BK_TIMER_CUSTOM`), `bk_custom_timer` services due touch long-press ticks
+/// and animated images, marks custom nodes whose requested wake time arrived (`request_frame`
+/// delays in ms) as wanting a frame, invalidates a focused text-editing node for caret blink,
+/// re-arms the next custom timer through `ctx->host.schedule` (if the host provides
+/// `schedule`), and requests a host redraw when needed.
+///
+/// For the tooltip timer (`timer == ctx->tip_serial`), the tooltip shows only if `tip_node` is
+/// still set, still hovered, no widget is grabbed and no tooltip is already shown; then it
+/// computes `tip_rect` and dirties that rect plus a 12 px margin. User one-shot timers created
+/// with `window_timer(win, ms)` are delivered instead to `BKWindowCallbacks.on_timer` and
+/// should not be passed here.
+///
 /// C: `void BK_timer(BKContext * ctx, int timer)`
 pub fn timer(ctx : Context, timer : Int) -> Unit {
   ffi_BK_timer(ctx, timer)
 }
 
 ///|
+/// Returns whether a tooltip is currently visible in context `ctx` (`1` visible, `0` hidden).
+/// Mainly used for introspection, UI tests and tools checking tooltip behavior.
+///
+/// - `ctx`: UI context (`Context`) to check for a shown tooltip.
+///
+/// Returns: 1 if a tooltip is currently shown, 0 if no tooltip is visible.
+///
+/// Tooltips are armed on hover over a node with a non-empty `description` and shown after
+/// `TOOLTIP_DELAY_MS` (500 ms) via the host's scheduled timer (`BK_timer`), and only if that
+/// same node is still hovered with no active grab. Pointer motion, button presses, context-menu
+/// dispatch and opening a popup hide it.
+///
+/// A visible tooltip is not a popup node on `ctx->popups`: `tooltip_visible(ctx)` can be 1
+/// while `popup_count(ctx)` is 0.
+///
 /// C: `int BK_tooltip_visible(BKContext * ctx)`
 pub fn tooltip_visible(ctx : Context) -> Int {
   ffi_BK_tooltip_visible(ctx)
 }
 
 ///|
-/// C: `int BK_touch(BKContext * ctx, int id, int phase, float x, float y, double time_ms, int mods)`
+/// Feeds one touch-screen contact event into the kit's unified touch model, translating
+/// contacts into widget pointer presses/drags (on controls with their own drag), taps,
+/// double-taps, long-press context menus, drag scrolling and fling scrolling, two-finger
+/// pan/pinch/rotate gestures, or raw contacts on `BK_TOUCH_MODE_RAW` custom nodes. Returns
+/// non-zero when something changed in the kit's interaction state.
+///
+/// - `ctx`: Context receiving the touch contact.
+/// - `id`: Platform contact identifier, unique while that finger is down (used to match
+///   subsequent `MOVE`/`UP`/`CANCEL` events). Up to `BK_MAX_TOUCH` (`10`) contacts are
+///   followed at once; extra contacts are ignored until one lifts. Sending `DOWN` with an
+///   already-followed `id` cancels and replaces the stale contact.
+/// - `phase`: Contact phase: `BK_TOUCH_DOWN` (`0`), `BK_TOUCH_MOVE` (`1`), `BK_TOUCH_UP`
+///   (`2`) or `BK_TOUCH_CANCEL` (`3`, platform took the contact back). Values outside `0..3`
+///   return `0`.
+/// - `x`: Contact x position in window pixels, top-left origin (same coordinate space as
+///   `motion`). Not used for `BK_TOUCH_CANCEL`.
+/// - `y`: Contact y position in window pixels, top-left origin. Not used for
+///   `BK_TOUCH_CANCEL`.
+/// - `time_ms`: Event timestamp in milliseconds on any monotonic clock (only differences
+///   matter, used to estimate fling velocity). Pass `<= 0.0` to use the kit's current
+///   monotonic clock (`bk_time() * 1000.0`).
+/// - `mods`: Modifier state bitmask. C masks it to `BK_SHIFT | BK_CTRL | BK_ALT` (`1 | 2 |
+///   4`); mouse button bits and `BK_FROM_TOUCH` are set by the kit itself and ignored if
+///   passed by the host.
+///
+/// Returns: Non-zero (`1`) when the contact changed interaction/scroll/gesture state that the
+/// kit handled, or `0` when nothing changed, `phase` is invalid, or a non-`DOWN` event
+/// references an unfollowed contact id.
+///
+/// Hosts must keep pumping/rendering frames and timers so kit's long-press timer and fling
+/// updates advance; `animating(ctx)` is non-zero while a fling is still coasting.
+///
+/// `BK_TOUCH_CANCEL` discards anything the contact did (a dragged value reverts, nothing is
+/// clicked); when the window loses focus the kit cancels all contacts via `cancel(ctx, mods)`.
+///
+/// C: `int BK_touch(BKContext * ctx, int id, int phase, float x, float y, double time_ms, int
+/// mods)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("scroll").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// let down = touch(ctx, 0, BK_TOUCH_DOWN, 20.0, 20.0, 0.0, 0)
+/// let up = touch(ctx, 0, BK_TOUCH_UP, 20.0, 20.0, 30.0, 0)
+/// ignore(down)
+/// ignore(up)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn touch(ctx : Context, id : Int, phase : Int, x : Float, y : Float, time_ms : Double, mods : Int) -> Int {
   ffi_BK_touch(ctx, id, phase, x, y, time_ms, mods)
 }
 
 ///|
+/// A tray icon (Windows' notification area, the status bar). `icon`: an image file (any format
+/// BK_imbuf_load reads) or a Blender icon's name ("BLENDER", see BK_icon_id), drawn at the
+/// system's size; NULL: the app's own icon. NULL when there is no tray (see BK_shell_features).
+///
+/// Returns a new owned `Tray?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `tray_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKTray * BK_tray_new(const char * icon, const char * tooltip)`
 pub fn tray_new(icon : String, tooltip : String) -> Tray? {
   tray_opt(ffi_BK_tray_new(icon, tooltip))
 }
 
 ///|
+/// Changes the icon displayed for an existing system tray / notification-area icon (`BKTray`,
+/// Windows notification area or Linux/macOS status item). `icon` can be an image file path in
+/// any format `BK_imbuf_load` reads or a Blender/BUI icon name (looked up like `BK_icon_id`,
+/// with Blender SVG icons first); it is decoded and fitted onto a square icon at the system's
+/// icon size. Passing NULL or `""` selects the application's own icon. Non-zero on success, 0
+/// when the icon cannot be loaded or the OS update fails.
+///
+/// 0: not an image or icon BUI reads
+///
+/// - `tray`: Live tray handle created with `BK_tray_new`.
+/// - `icon`: Image file path (any format `BK_imbuf_load` decodes) or a Blender/BUI icon name
+///   (for example `"BLENDER"`). Pass NULL or `""` to restore the application's own icon.
+///
+/// Returns: Non-zero (1) when the tray icon was updated successfully, or 0 when `tray` is
+/// invalid, the given icon string is neither a known icon name nor a readable image, or the OS
+/// tray update fails.
+///
+/// `icon` is stored on `tray` before the OS update is attempted; if loading a non-empty `icon`
+/// fails, the previously displayed OS icon is left in place and this call returns 0.
+///
 /// C: `int BK_tray_set_icon(BKTray * tray, const char * icon)`
 pub fn tray_set_icon(tray : Tray, icon : String) -> Int {
   ffi_BK_tray_set_icon(tray, icon)
 }
 
 ///|
+/// Replaces the hover tooltip text of an existing desktop tray icon and asks the OS tray
+/// backend to apply it. C checks that tray is a live tray in the shell's global tray list,
+/// frees the old tray->tooltip string, stores a newly allocated copy of tooltip (or "" for
+/// NULL), and calls bk_shell_os_tray_update(tray, BK_TRAY_TOOLTIP).
+///
+/// - `tray`: Live tray handle from tray_new that is still registered in bk_shell_trays (C's
+///   is_tray scans that list). NULL, unknown or already-removed trays return 0; the MoonBit
+///   wrapper also returns 0 if the handle box was already freed.
+/// - `tooltip`: New UTF-8 tooltip text (converted to a temporary C string by the wrapper and
+///   copied into tray->tooltip by C before the temporary is freed). Pass "" to clear the
+///   tooltip. On Windows it is copied into NOTIFYICONDATAW.szTip (128 UTF-16 code units
+///   including terminator), so very long strings are truncated by the OS structure.
+///
+/// Returns: 1 when the tray is a registered live tray and the OS tray update succeeded; 0 when
+/// the tray is invalid/unregistered, when built without BUI_SHELL/tray support (shell_off.c),
+/// or when the OS update failed (such as Shell_NotifyIconW(NIM_MODIFY) failing on Windows or no
+/// D-Bus connection on Linux).
+///
+/// C frees and replaces tray->tooltip before attempting the OS update, so the stored tooltip
+/// string is changed even when the function returns 0.
+///
+/// Call on the main/UI thread where shell callbacks are dispatched. tray_new itself returns
+/// None when the tray feature is unavailable (shell_features() & BK_SHELL_TRAY == 0).
+///
 /// C: `int BK_tray_set_tooltip(BKTray * tray, const char * tooltip)`
 pub fn tray_set_tooltip(tray : Tray, tooltip : String) -> Int {
   ffi_BK_tray_set_tooltip(tray, tooltip)
 }
 
 ///|
+/// Appends child to the end of parent's direct children array, sets child->parent = parent, and
+/// retains the child's reference (bk_retain(child->ref)). Children are kept in insertion order,
+/// which determines sibling order when a tree widget flattens expanded items into rows.
+///
+/// - `parent`: Parent TreeItem receiving the child. Must be a valid live item: the MoonBit
+///   wrapper returns early if the handle box is invalid, and raw C dereferences parent
+///   without a NULL check.
+/// - `child`: Tree item to append as the new last child of parent (at previous index
+///   tree_item_child_count(parent)). C sets child->parent = parent and calls
+///   bk_retain(child->ref).
+///
+/// C does not detach child from an existing parent, reject duplicate additions or check cycles
+/// (parent == child or an ancestor of parent). Pass a freshly created or detached child and
+/// keep the hierarchy acyclic.
+///
+/// Retains child->ref through the ref hooks rather than refcounting the BKTreeItem struct
+/// itself. For MoonBit tree_item_new items, ref is an internal MbRefRec lifetime record, so
+/// tree_item_free(child) drops only the box's hold and the C item survives while parent/tree
+/// holds remain. Does not invalidate attached tree widgets; call node_invalidate(tree) after
+/// adding items to a visible tree.
+///
 /// C: `void BK_tree_item_add(BKTreeItem * parent, BKTreeItem * child)`
 pub fn tree_item_add(parent : TreeItem, child : TreeItem) -> Unit {
   ffi_BK_tree_item_add(parent, child)
 }
 
 ///|
+/// Returns the i-th direct child TreeItem of item (0-based) regardless of whether the parent is
+/// expanded or collapsed. Returns None when i is negative or >= tree_item_child_count(item).
+///
+/// - `item`: TreeItem handle whose child list to query.
+/// - `i`: Zero-based child index among item's direct children. Valid range is 0 to
+///   tree_item_child_count(item) - 1; out-of-range indices yield None.
+///
+/// Returns: The direct child TreeItem at position i, or None when i is out of range.
+///
+/// Returns a borrowed `TreeItem?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `tree_item_free` and the GC finalizer do not free it; keep its owner alive
+/// while using it.
+///
+/// Child indices follow the hierarchy's child order, which differs from visible row indices of
+/// a tree node once some nodes are collapsed; use tree_row_count and tree_row on a "tree" node
+/// to index visible rows.
+///
 /// C: `BKTreeItem * BK_tree_item_child(const BKTreeItem * item, int i)`
 pub fn tree_item_child(item : TreeItem, i : Int) -> TreeItem? {
   treeitem_opt(ffi_BK_tree_item_child(item, i))
 }
 
 ///|
+/// Returns the number of direct child `BKTreeItem` entries attached under a tree item. Counts
+/// all children in the item model regardless of whether the item is expanded or attached to a
+/// tree widget.
+///
+/// - `item`: `TreeItem` handle (`BKTreeItem *`) to query. C reads `item->nkids` directly;
+///   pass a valid item handle.
+///
+/// Returns: Number of direct child items (`0` or greater).
+///
+/// Use `tree_item_child(item, i)` for indices `0 <= i < tree_item_child_count(item)`. Returned
+/// items are borrowed and managed by their parent/tree item ownership rules.
+///
+/// When rendered in a tree, children of a collapsed item are not in the tree's flattened
+/// visible row list (`tree_row_count`), even though they are counted here.
+///
 /// C: `int BK_tree_item_child_count(const BKTreeItem * item)`
 pub fn tree_item_child_count(item : TreeItem) -> Int {
   ffi_BK_tree_item_child_count(item)
 }
 
 ///|
+/// Removes all direct children of a tree item, detaching each child (together with its own
+/// subtree) from `parent` and setting `parent`'s child count to 0. For every detached child,
+/// its `parent` pointer becomes NULL and the reference that the parent held on the child's
+/// `ref` is released via `bk_release` (invoking the release hook from `BK_set_ref_hooks` if
+/// installed). If the subtree was attached to a `"tree"` widget, the widget's per-item view
+/// state for those items is cleared as well. The detached `BKTreeItem` objects themselves are
+/// not destroyed by this call.
+///
+/// detach (and release) all children
+///
+/// - `parent`: Tree item whose direct children are all to be detached and removed. Pass a
+///   valid `BKTreeItem` handle.
+///
+/// Because tree items are owned by their host reference (`BK_tree_item_new` /
+/// `BK_tree_item_free`), detached children remain valid objects that you can re-add elsewhere
+/// or explicitly free with `BK_tree_item_free`.
+///
 /// C: `void BK_tree_item_clear(BKTreeItem * parent)`
 pub fn tree_item_clear(parent : TreeItem) -> Unit {
   ffi_BK_tree_item_clear(parent)
 }
 
 ///|
+/// Reads a numeric state property of tree item `item` and returns it as a `Double`. Recognizes
+/// `"expanded"`, `"marked"`, `"icon"` and `"toggle<N>"` keys; returns `0.0` for any
+/// unrecognized key.
+///
+/// - `item`: Tree item handle (`TreeItem` from `tree_item_new(label, icon)` or obtained from
+///   a tree).
+/// - `key`: Property name: `"expanded"` (expanded state, default 1), `"marked"` (marked flag,
+///   default 0), `"icon"` (icon id), or `"toggle"` followed by an integer bit index such as
+///   `"toggle0"` (returns bit N of the item's toggle mask, 0 or 1; C uses `strncmp(key,
+///   "toggle", 6) == 0` and `atoi(key + 6)`).
+///
+/// Returns: Property value as a Double (1.0 or 0.0 for boolean flags and toggle bits, integer
+/// icon id for `"icon"`), or `0.0` for an unknown `key`.
+///
+/// Counterpart of `tree_item_set(item, key, value)`. Like `tree_item_set`, `tree_item_get`
+/// operates on the item model only and does not refresh a tree view or emit events.
+///
+/// For per-column text strings use `tree_item_set_values` and label accessors
+/// (`tree_item_label` for the label), not numeric keys.
+///
 /// C: `double BK_tree_item_get(const BKTreeItem * item, const char * key)`
 pub fn tree_item_get(item : TreeItem, key : String) -> Double {
   ffi_BK_tree_item_get(item, key)
 }
 
 ///|
+/// Returns the label string of tree item `item`. The label is heap-owned by the `BKTreeItem`
+/// (initialized to `label` or `""` by `BK_tree_item_new` and replaced by
+/// `BK_tree_item_set_label`). Works on items whether attached to a tree or detached.
+///
+/// - `item`: Tree item handle to read the label from.
+///
+/// Returns: The item's label text (an empty string `""` when no label text is set).
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// The returned C string belongs to `item` and is invalidated when `tree_item_set_label` is
+/// called on it or when the item is freed.
+///
 /// C: `const char * BK_tree_item_label(const BKTreeItem * item)`
 pub fn tree_item_label(item : TreeItem) -> String? {
   cstr_to_opt(ffi_BK_tree_item_label(item))
 }
 
 ///|
+/// Tree items (owned by their host ref; trees retain the refs).
+///
+/// Returns a new owned `TreeItem?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `tree_item_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKTreeItem * BK_tree_item_new(const char * label, int icon)`
 pub fn tree_item_new(label : String, icon : Int) -> TreeItem? {
   treeitem_opt(ffi_BK_tree_item_new(label, icon))
 }
 
 ///|
+/// Returns the parent item directly above `item` in a tree item hierarchy. An item with no
+/// parent — such as a root item, a newly created item not yet added to a parent, or a child
+/// detached with `BK_tree_item_clear` — returns NULL in C. It is a pure read of the item's
+/// `parent` field.
+///
+/// NULL for a root
+///
+/// - `item`: Tree item whose parent is queried.
+///
+/// Returns: The parent tree item directly above `item` in the hierarchy.
+///
+/// Returns a borrowed `TreeItem?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `tree_item_free` and the GC finalizer do not free it; keep its owner alive
+/// while using it.
+///
 /// C: `BKTreeItem * BK_tree_item_parent(const BKTreeItem * item)`
 pub fn tree_item_parent(item : TreeItem) -> TreeItem? {
   treeitem_opt(ffi_BK_tree_item_parent(item))
 }
 
 ///|
+/// Returns the host ref pointer stored on a TreeItem as a raw unsigned 64-bit integer address
+/// (0UL when unset). This is the host-object association used by trees to retain/release
+/// external wrappers and events (for example BK_EV_TOGGLE's item ref).
+///
+/// - `item`: TreeItem handle whose ref field to read.
+///
+/// Returns: The item's host ref pointer value as a UInt64, or 0UL when no ref has been set.
+///
+/// Set with tree_item_set_ref(item, ref_); assignment stores the pointer without retaining it.
+/// Non-zero refs participate in host lifetime management: on child teardown the kit calls the
+/// release hook (configured via BK_set_ref_hooks) on a non-null ref instead of directly freeing
+/// the child with BK_tree_item_free. Leave ref at 0UL for self-contained tree items the C kit
+/// frees recursively itself.
+///
 /// C: `void * BK_tree_item_ref(const BKTreeItem * item)`
 pub fn tree_item_ref(item : TreeItem) -> UInt64 {
   ffi_BK_tree_item_ref(item)
 }
 
 ///|
+/// Sets one property of a tree item chosen by a string key: expanded state, multi-selection
+/// mark, icon ID, or a toggle-column bit in the item's toggle bitmask. Boolean settings store
+/// value != 0 and icon stores (int)value. Unrecognized keys are silently ignored and no status
+/// is returned.
+///
+/// - `item`: Tree item to update. Must be a valid TreeItem (MoonBit wrapper skips
+///   invalid/freed boxes; raw C dereferences item without a NULL check).
+/// - `key`: Case-sensitive property key: "expanded" sets whether the item's children are
+///   included when rows are flattened (new items default to expanded = true); "marked" sets
+///   the multi-selection highlight flag it->marked (used by tree rows when tree selmode is
+///   non-zero); "icon" sets the icon ID (0 means no icon); any key beginning with "toggle"
+///   (e.g. "toggle0", "toggle1") sets or clears bit atoi(key + 6) of it->toggles.
+/// - `value`: New property value as a Double. For "expanded", "marked" and "toggle<bit>", any
+///   non-zero value (including NaN, since NaN != 0) sets true/on and 0.0 sets false/off; for
+///   "icon" the value is cast to int ((int)value), so pass an icon ID from icon_id.
+///
+/// toggles is an unsigned (32-bit) bitmask with one bit per toggle column, read back by
+/// tree_item_get as 0.0 or 1.0. Use bit indices 0..31 only: shifts by negative or >= 32 bits
+/// are undefined in C, and a non-numeric suffix such as plain "toggle" is parsed by atoi as bit
+/// 0.
+///
+/// Unlike user clicks on disclosures or toggle cells, this setter emits no BK_EV_TOGGLE event
+/// and does not call bk_invalidate or bk_relayout. Call node_invalidate(tree) on each visible
+/// tree displaying the item to schedule a repaint (row queries/draw flatten and read item
+/// flags).
+///
 /// C: `void BK_tree_item_set(BKTreeItem * item, const char * key, double value)`
 pub fn tree_item_set(item : TreeItem, key : String, value : Double) -> Unit {
   ffi_BK_tree_item_set(item, key, value)
 }
 
 ///|
+/// Replaces a tree item's display label with a newly allocated copy of `label`. The previous
+/// label string is freed and the item stores its own text.
+///
+/// - `item`: Target `TreeItem` handle. Must be a valid, non-freed item handle.
+/// - `label`: New label text as a UTF-8 string. The C helper duplicates it with `bk_strdup`,
+///   so the caller's buffer is not retained; pass `""` for an empty label.
+///
+/// In C this function only calls `bk_set_text(&it->label, label)` and does not itself call
+/// `bk_invalidate` or `bk_relayout`. After changing a label on an item currently shown in a
+/// tree, call `node_invalidate` on the displaying tree node so it repaints.
+///
 /// C: `void BK_tree_item_set_label(BKTreeItem * item, const char * label)`
 pub fn tree_item_set_label(item : TreeItem, label : String) -> Unit {
   ffi_BK_tree_item_set_label(item, label)
 }
 
 ///|
+/// Stores an opaque reference pointer `ref` on tree item `item` (`it->ref = ref`), readable
+/// later with `tree_item_ref(item)`. In C, `ref` is passed as the reference argument of tree
+/// host events such as selection `BK_EV_CHANGE` and `BK_EV_TOGGLE`, and parents, trees and
+/// selection retain/release `ref` through the optional `BK_set_ref_hooks` callbacks.
+///
+/// - `item`: Tree item whose `ref` field to overwrite.
+/// - `ref_`: Opaque reference value passed in MoonBit as a pointer-sized `UInt64` (`0UL`
+///   stores `NULL`). Stored verbatim without calling `retain` on the new value or `release`
+///   on any previous `ref` value.
+///
+/// Warning for MoonBit users: `tree_item_new` in `justjavac/bui` installs an internal
+/// reference-count control record as the item's `ref` to manage item lifetime (box finalization
+/// and parent/tree `bk_retain`/`bk_release` all operate through it). Overwriting `it->ref` with
+/// `tree_item_set_ref` disconnects that record from `item->ref`. `tree_item_free` on a box and
+/// box finalizers now recover the original internal record for that item when `it->ref` no
+/// longer points to it (so dropping the box releases its own hold instead of raw-freeing an
+/// item a parent/tree still holds). However, overwriting `ref` with `0UL` or a raw token still
+/// disconnects C parent/tree `bk_release` from that record (which can leave a small internal
+/// control record/hold unreleased or cause C to free a child directly with raw
+/// `BK_tree_item_free` when `ref` is NULL — borrowed boxes of such items are now invalidated
+/// safely on free).
+///
+/// Prefer leaving `ref` untouched on MoonBit-owned `TreeItem` handles (read `tree_item_ref` if
+/// interoperating, and keep application data in your own MoonBit maps keyed by row/item
+/// identity instead).
+///
 /// C: `void BK_tree_item_set_ref(BKTreeItem * item, void * ref)`
 pub fn tree_item_set_ref(item : TreeItem, ref_ : UInt64) -> Unit {
   ffi_BK_tree_item_set_ref(item, ref_)
 }
 
 ///|
+/// -- tree columns
+///
 /// C: `void BK_tree_item_set_values(BKTreeItem * item, const char *const * values, int n)`
 pub fn tree_item_set_values(item : TreeItem, values : FixedArray[String], n : Int) -> Unit {
   ffi_BK_tree_item_set_values(item, values, n)
 }
 
 ///|
+/// Returns the `BKTreeItem` displayed at visible display row `row` of a `"tree"` node, or
+/// `None` when `row` is outside the visible row range. Rows are a depth-first flattening of the
+/// roots that descends only into expanded items (`expanded` non-zero), so collapsed subtrees do
+/// not occupy rows. Row numbers match `tree_row_count` and `tree_row_rect`.
+///
+/// - `tree`: A `"tree"` node (`node_new("tree")`); C flattens `tree->ext` as tree data
+///   without checking the node class.
+/// - `row`: Zero-based visible row index, in `0 ..< tree_row_count(tree)`. Negative values or
+///   indices at/past the visible row count return C `NULL` (`None`).
+///
+/// Returns: The tree item displayed at visible row `row`, or C `NULL` (`None` in MoonBit) when
+/// `row` is out of range.
+///
+/// Returns a borrowed `TreeItem?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `tree_item_free` and the GC finalizer do not free it; keep its owner alive
+/// while using it.
+///
+/// Row indices change whenever items expand/collapse or roots/children are edited, so re-query
+/// rows after structural changes instead of caching indices.
+///
+/// The returned `TreeItem` handle is borrowed (`is_owned()` is `false`, `tree_item_free` on it
+/// is a no-op); its lifetime is managed by the owning tree/item references, so use it while the
+/// item remains in a live tree.
+///
 /// C: `BKTreeItem * BK_tree_row(BKNode * tree, int row)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let tree = node_new("tree").unwrap()
+/// let item = tree_item_new("Root", 0).unwrap()
+/// let roots : FixedArray[TreeItem] = [item]
+/// tree_set_roots(tree, roots)
+/// let total = tree_row_count(tree)
+/// ignore(total)
+/// match tree_row(tree, 0) {
+///   Some(row) => {
+///     let label = tree_item_label(row)
+///     ignore(label)
+///   }
+///   None => ()
+/// }
+/// let empty : FixedArray[TreeItem] = []
+/// tree_set_roots(tree, empty)
+/// tree_item_free(item)
+/// node_free(tree)
+/// ```
 pub fn tree_row(tree : Node, row : Int) -> TreeItem? {
   treeitem_opt(ffi_BK_tree_row(tree, row))
 }
 
 ///|
+/// Returns the number of currently visible rows in a "tree" widget after flattening its item
+/// roots in display order. Counts all root items plus only descendants whose ancestor items are
+/// expanded, skipping subtrees of collapsed items.
+///
+/// - `tree`: Tree widget node of type "tree" (C accesses tree-private data directly, so other
+///   node types are invalid).
+///
+/// Returns: Number of visible rows (0 when the tree has no roots; valid row indices are 0 ..
+/// count - 1).
+///
+/// Use returned indices with tree_row(tree, row) or tree_row_rect(tree, row, rect4); these are
+/// visible row positions, not direct-child indices of a TreeItem. Newly created TreeItems start
+/// expanded (expanded = true).
+///
 /// C: `int BK_tree_row_count(BKNode * tree)`
 pub fn tree_row_count(tree : Node) -> Int {
   ffi_BK_tree_row_count(tree)
 }
 
 ///|
+/// Computes the pixel rectangle `[x, y, width, height]` of a visible tree row and writes it
+/// into `r_rect`. The rectangle reflects the tree's current layout position, padding, optional
+/// header height, scroll offset, row height and scrollbar width.
+///
+/// - `tree`: Tree `Node` handle (`tree` widget; uses kit row-view geometry helpers on
+///   `tree`). Pass a valid tree node whose layout has been computed if you need positioned
+///   coordinates.
+/// - `row`: 0-based row index into the flattened visible row list (rows of expanded items
+///   only, matching `tree_row`/`tree_row_count` and `BK_tree_row`). C does no bounds check on
+///   `row`; pass `0 <= row < tree_row_count(tree)` to stay within valid rows.
+/// - `r_rect`: Output `FixedArray[Int]` with at least 4 elements. C writes `r_rect[0] = x`
+///   (`n->x + row_padding`), `r_rect[1] = y` (`n->y + top_inset_and_header + (row - scroll) *
+///   row_h`), `r_rect[2] = width` (`n->w - 2 * row_padding - scrollbar_width`) and `r_rect[3]
+///   = height` (`row_h`, where row height comes from row metrics or defaults to the widget
+///   unit in pixels).
+///
+/// Coordinates are in the context/window coordinate space (same origin as `node_rect`), not
+/// unscrolled content-local coordinates: scrolling changes `y`.
+///
+/// The returned rect is not clipped to the tree's visible viewport. Rows currently scrolled
+/// above or below the view get `y` values outside the widget bounds, so intersect with the tree
+/// bounds before drawing overlays.
+///
 /// C: `void BK_tree_row_rect(BKNode * tree, int row, int * r_rect)`
 pub fn tree_row_rect(tree : Node, row : Int, r_rect : FixedArray[Int]) -> Unit {
   ffi_BK_tree_row_rect(tree, row, r_rect)
 }
 
 ///|
+/// A tree's metrics, as node properties (`BK_set_num`): how tall a row is, how far one level
+/// steps in, and whether the hierarchy lines under expanded parents are drawn. All three
+/// default to Blender's - the widget unit, 0.7 of it, lines on - so a tree that says nothing
+/// looks like an outliner. A host whose rows are a list of file names sets them once:
+///
+/// BK_set_num(tree, "row_h", 24); BK_set_num(tree, "indent", 18); BK_set_num(tree, "guides",
+/// 0);
+///
+/// Row height moves the scrolling, the hit tests and the reader's row rects with it; `indent`
+/// moves the disclosure column and the label with it; `guides` only changes what is painted.
+///
+/// Returns a borrowed `TreeItem?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `tree_item_free` and the GC finalizer do not free it; keep its owner alive
+/// while using it.
+///
 /// C: `BKTreeItem * BK_tree_selected(BKNode * tree)`
 pub fn tree_selected(tree : Node) -> TreeItem? {
   treeitem_opt(ffi_BK_tree_selected(tree))
 }
 
 ///|
+/// -- undo (Blender's Ctrl+Z / Ctrl+Shift+Z over UI value edits)
+///
 /// C: `int BK_undo(BKContext * ctx)`
 pub fn undo(ctx : Context) -> Int {
   ffi_BK_undo(ctx)
 }
 
 ///|
+/// Queries the UI value-edit undo history of context `ctx` (Blender's Ctrl+Z / Ctrl+Shift+Z
+/// stack over value edits): returns the number of undo steps available and writes the number of
+/// redo steps into `r_redo[0]`.
+///
+/// - `ctx`: UI context (`Context`) whose undo stack to query.
+/// - `r_redo`: Output `FixedArray[Int]` with at least 1 element; C writes the redo step count
+///   (`nundo - undo_pos`) into `r_redo[0]`. Pass a 1-element array even if you only want the
+///   return value (a zero-length array would be out of bounds).
+///
+/// Returns: Number of undo steps currently available (`ctx->undo_pos`, `>= 0`).
+///
+/// Counts are in interaction groups: `undo(ctx)` and `redo(ctx)` undo/redo a whole grouped
+/// interaction (for example one drag gesture) per call and return 1 on success or 0 when
+/// nothing remains in that direction. Redo count equals `r_redo[0]` after the call.
+///
+/// `r_redo` is never NULL from MoonBit so C always writes element 0; ensure `r_redo.length() >=
+/// 1`.
+///
 /// C: `int BK_undo_depth(BKContext * ctx, int * r_redo)`
 pub fn undo_depth(ctx : Context, r_redo : FixedArray[Int]) -> Int {
   ffi_BK_undo_depth(ctx, r_redo)
 }
 
 ///|
+/// Returns Blender's `U.widget_unit` size in pixels at the current UI scale — the standard base
+/// unit for widget dimensions (20 pixels at the default scale of 1.0). It is computed from the
+/// scaled DPI as `round(18 * dpi / 72) + 2 * pixelsize`, where `dpi` is the integer UI scale
+/// DPI and `pixelsize` (`U.pixelsize`) is `max(1, dpi / 64)` with integer division. The result
+/// is used for sizing standard widgets, padding, and scroll steps.
+///
+/// U.widget_unit in pixels
+///
+/// Returns: Standard widget unit size in pixels (20 at `BK_set_scale(1.0)`).
+///
 /// C: `int BK_unit(void)`
 pub fn unit() -> Int {
   ffi_BK_unit()
 }
 
 ///|
+/// The version of the library you are linked against: BUI_KIT_VERSION as it was when the
+/// library was built, and the same as "MAJOR.MINOR.PATCH".
+///
 /// C: `int BK_version(void)`
 pub fn version() -> Int {
   ffi_BK_version()
 }
 
 ///|
+/// Returns the version string of the linked BUI kit C library as `"MAJOR.MINOR.PATCH"` (the
+/// `BUI_KIT_VERSION_STRING` macro value baked in when the C library was compiled, e.g.
+/// `"0.6.0"`).
+///
+/// Returns: The static version string `"MAJOR.MINOR.PATCH"` (non-NULL in C).
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Reports the linked C binary's build-time version, which pairs with `version()`
+/// (`BUI_KIT_VERSION`, numeric form) if the header version and linked library are compared.
+///
 /// C: `const char * BK_version_string(void)`
 pub fn version_string() -> String? {
   cstr_to_opt(ffi_BK_version_string())
 }
 
 ///|
+/// Returns the per-video flag for whether the video's sound uses the operating system's audio
+/// effects chain rather than RAW output. On Windows the default is off (0), so WASAPI opens the
+/// audio stream with AUDCLIENT_STREAMOPTIONS_RAW (skipping Realtek/Dolby/Nahimic-style
+/// 'enhancements') to open the output faster.
+///
+/// - `v`: Video handle to query. Returns 0 when v is NULL in C or when the handle box has
+///   been freed in the MoonBit wrapper.
+///
+/// Returns: 1 when the video's per-video `v->effects` flag is enabled (set via
+/// `video_set_audio_effects(v, nonzero)`); 0 when disabled (the default) or when `v` is NULL.
+///
+/// Reports only v->effects, not the effective device mode: on Windows the environment variable
+/// BUI_AUDIO_EFFECTS (non-empty with first character other than '0', read once at COM backend
+/// load) also enables effects for every video at the WASAPI device layer without changing this
+/// getter's return value.
+///
+/// Only Windows WASAPI consumes this flag; other platforms' audio device backends ignore it, so
+/// the getter can return 1 there with no effect on output. video_set_audio_effects reopens an
+/// already-open audio stream when the flag changes, or applies on first sound open if audio is
+/// not open yet.
+///
 /// C: `int BK_video_audio_effects(const BKVideo * v)`
 pub fn video_audio_effects(v : Video) -> Int {
   ffi_BK_video_audio_effects(v)
 }
 
 ///|
+/// The backends this build reads video with ("mf", "avfoundation", "gstreamer"),
+/// comma-separated; "" when built without video.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
 /// C: `const char * BK_video_backends(void)`
 pub fn video_backends() -> String? {
   cstr_to_opt(ffi_BK_video_backends())
 }
 
 ///|
+/// seconds; 0 until loaded or unknown
+///
 /// C: `double BK_video_duration(const BKVideo * v)`
 pub fn video_duration(v : Video) -> Double {
   ffi_BK_video_duration(v)
 }
 
 ///|
+/// Its sound plays (the file has an audio track this system decodes, and an output device): 0
+/// until it has started.
+///
 /// C: `int BK_video_has_audio(const BKVideo * v)`
 pub fn video_has_audio(v : Video) -> Int {
   ffi_BK_video_has_audio(v)
 }
 
 ///|
+/// Reports whether a Video player is muted. Muting sets audio output gain to 0 while keeping
+/// playback running and preserving the configured volume level for unmuting.
+///
+/// - `v`: Video player handle to inspect.
+///
+/// Returns: 1 when the video is muted, 0 when unmuted.
+///
+/// Change mute state with video_set_muted(v, muted); unmuting restores audio gain to
+/// video_volume(v). Clicking the built-in video widget's speaker button toggles this same flag.
+///
 /// C: `int BK_video_muted(const BKVideo * v)`
 pub fn video_muted(v : Video) -> Int {
   ffi_BK_video_muted(v)
 }
 
 ///|
+/// Autoplays with sound (BK_video_set_muted first for a silent autoplay); BK_video_pause before
+/// the first draw shows the first frame instead. NULL for an empty src.
+///
+/// Returns a new owned `Video?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `video_free` when done, or let the GC finalizer release it.
+///
 /// C: `BKVideo * BK_video_new(const char * src)`
 pub fn video_new(src : String) -> Video? {
   video_opt(ffi_BK_video_new(src))
 }
 
 ///|
+/// Pauses video playback while keeping the current playback position and frame. Sets the
+/// playback clock's paused flag (imb_play_pause(play_of(v), true)) and runs changed(v) to
+/// request frame decode/redraw, stop audio playback via sound_follow, and invoke the video's
+/// state listener if one is installed. Calling video_pause on a newly created video before its
+/// first draw shows the first frame instead of autoplaying it.
+///
+/// - `v`: Video handle to pause (created with video_new, which autoplays with sound). NULL v
+///   is a no-op in C; the MoonBit wrapper also returns early for an already-freed handle box.
+///
+/// UI-thread API per BUI_kit.h; the state listener runs on the UI thread. While paused,
+/// video_time(v) (seconds) stays at the paused position, and video_seek(v, seconds) still
+/// decodes and shows the frame at the new position without unpausing.
+///
+/// BK_video_state checks error, loading and ended before paused: video_state(v) still reports
+/// BK_VIDEO_LOADING (0) until loading finishes, BK_VIDEO_ERROR on failure, or BK_VIDEO_ENDED
+/// (3) if already ended; otherwise once loaded it reports BK_VIDEO_PAUSED (2). Resume with
+/// video_play(v), which restarts from 0 if the video had ended.
+///
 /// C: `void BK_video_pause(BKVideo * v)`
 pub fn video_pause(v : Video) -> Unit {
   ffi_BK_video_pause(v)
 }
 
 ///|
+/// Starts or resumes playback of a video and its audio track (unless muted) on the UI thread.
+/// If the video is currently in the `BK_VIDEO_ENDED` state, it first seeks its audio and
+/// playback clock back to `0.0` seconds so the video starts over from the beginning; otherwise
+/// it resumes from its current position and clears the finished state. It also resets
+/// audio-output retry timing so playback immediately looks for an audio output if one was
+/// missing, and marks the video entry changed to refresh frames. Does nothing when `v` is NULL.
+///
+/// an ended video starts over
+///
+/// - `v`: Video handle to play (created with `BK_video_new`, which autoplays by default).
+///
+/// Keep drawing while `BK_video_state(v) == BK_VIDEO_PLAYING` (calling `BK_video_texture` each
+/// frame for texture-based rendering, or drawing a `"video"` node) so frame clock progression
+/// and presentation stay advancing.
+///
 /// C: `void BK_video_play(BKVideo * v)`
 pub fn video_play(v : Video) -> Unit {
   ffi_BK_video_play(v)
 }
 
 ///|
+/// Seeks a video to a playback position in seconds and arranges for the frame at that position
+/// to be decoded and shown, regardless of whether the video is currently playing or paused (the
+/// playing/paused state itself is preserved). Seeking synchronizes the audio stream to the
+/// resulting playback time and clears end-of-playback completion flags so a video that had
+/// ended can play again from the new position. Invalid values (NaN or infinity) and calls with
+/// `v` = NULL do nothing. UI-thread API.
+///
+/// the frame there shows, paused or not
+///
+/// - `v`: Video handle to seek.
+/// - `seconds`: Target position in seconds from the start of the video. Negative values are
+///   clamped to `0.0`; when the duration is known (`> 0`), values above the duration are
+///   clamped to the duration. NaN and infinity are ignored.
+///
 /// C: `void BK_video_seek(BKVideo * v, double seconds)`
 pub fn video_seek(v : Video, seconds : Double) -> Unit {
   ffi_BK_video_seek(v, seconds)
 }
 
 ///|
+/// Enables or disables the operating system's audio effects chain for a video's sound output
+/// (Windows WASAPI audio enhancements such as Realtek, Dolby, or Nahimic effects). By default
+/// effects are off, meaning the Windows stream is opened in RAW mode so the audio output opens
+/// roughly twice as fast; setting `on` to non-zero requests normal system effects processing.
+/// Other platforms ignore the setting. If the video's audio output is already open, changing
+/// the flag closes and reopens it with the new setting at the current playback position and
+/// resumes clock sync. UI-thread API.
+///
+/// default off, see below
+///
+/// - `v`: Video handle whose audio output setting should change.
+/// - `on`: Non-zero to enable system audio effects for this video, or 0 to disable them (RAW
+///   output on Windows).
+///
+/// Setting the same value that `BK_video_audio_effects(v)` already reports is a no-op and does
+/// not reopen the audio device.
+///
+/// On Windows, setting the environment variable `BUI_AUDIO_EFFECTS=1` (or any non-`'0'` first
+/// character) before COM initialization forces system audio effects on for every video at the
+/// WASAPI device layer, independently of this per-video flag.
+///
 /// C: `void BK_video_set_audio_effects(BKVideo * v, int on)`
 pub fn video_set_audio_effects(v : Video, on : Int) -> Unit {
   ffi_BK_video_set_audio_effects(v, on)
 }
 
 ///|
+/// Blender-style controls over it (play/pause, scrubber, time, and mute when it has sound) in
+/// "video" nodes.
+///
 /// C: `void BK_video_set_controls(BKVideo * v, int on)`
 pub fn video_set_controls(v : Video, on : Int) -> Unit {
   ffi_BK_video_set_controls(v, on)
 }
 
 ///|
+/// Enables or disables infinite looping of a video and its sound. Any non-zero loop enables
+/// repeating playback (wrapping instead of stopping at the end), and 0 restores playing once
+/// before reaching BK_VIDEO_ENDED. Applies the setting to both the frame playback clock and the
+/// audio stream, then runs changed(v) to update decoding/redraw and notify the listener.
+///
+/// - `v`: Video handle to configure. Default is loop off (play once, set by BK_video_new).
+///   NULL v is ignored in C and freed handle boxes are ignored by the wrapper.
+/// - `loop_`: Loop flag as an Int (named loop_ in the MoonBit binding): 0 disables looping
+///   (passes play count 1 to imb_play_set_loops, where 0 would mean forever); any non-zero
+///   value enables infinite looping because C passes `loop ? 0 : 1`. Passing 2 or -1 does NOT
+///   loop a specific number of times; all non-zero values mean loop forever.
+///
+/// Enabling loop calls imb_play_set_loops(..., 0), which clears p->finished when p->loops == 0
+/// so an already-ended video goes on again instead of staying ended. It does not clear
+/// p->paused, so a paused video stays paused.
+///
+/// UI-thread API like the other BK_video_* controls. Audio loop is applied through
+/// bk_audio_set_loop(v->audio, v->loop) so sound repeats together with frames when audio is
+/// active.
+///
 /// C: `void BK_video_set_loop(BKVideo * v, int loop)`
 pub fn video_set_loop(v : Video, loop_ : Int) -> Unit {
   ffi_BK_video_set_loop(v, loop_)
 }
 
 ///|
+/// Sound: muted (the clock still follows it), and the volume (0 .. 1). Audio effects: on
+/// Windows the sound plays RAW, without the system's effects chain (Realtek, Dolby, Nahimic
+/// "enhancements"), which opens the output in half the time; turn them on for a video that
+/// should have them (before it is drawn, or later: the output opens again). Other systems
+/// ignore it. The environment variable BUI_AUDIO_EFFECTS=1 does it for every video.
+///
 /// C: `void BK_video_set_muted(BKVideo * v, int muted)`
 pub fn video_set_muted(v : Video, muted : Int) -> Unit {
   ffi_BK_video_set_muted(v, muted)
 }
 
 ///|
+/// An image file shown until the first frame (HTML poster); NULL: none.
+///
 /// C: `void BK_video_set_poster(BKVideo * v, const char * src)`
 pub fn video_set_poster(v : Video, src : String) -> Unit {
   ffi_BK_video_set_poster(v, src)
 }
 
 ///|
+/// playback speed, 1/16 .. 16
+///
 /// C: `void BK_video_set_rate(BKVideo * v, double rate)`
 pub fn video_set_rate(v : Video, rate : Double) -> Unit {
   ffi_BK_video_set_rate(v, rate)
 }
 
 ///|
+/// Sets a video's playback volume as a linear gain factor from 0.0 (silent) to 1.0 (full
+/// volume, the default) and applies it immediately to the audio output. Volume and mute state
+/// are separate; the effective audio gain is `0.0` while muted and `volume` otherwise.
+///
+/// - `v`: `Video` handle (`BKVideo *`) whose volume is set. If the handle is invalid/null in
+///   C nothing happens.
+/// - `volume`: Desired volume gain as a `Double`. Finite values are clamped to `0.0..1.0`
+///   (values below 0 become 0.0, values above 1 become 1.0) and stored as a float. NaN and
+///   positive/negative infinity fail the `isfinite(volume)` check and are ignored without
+///   changing the stored volume.
+///
+/// The gain is applied to the audio stream via `bk_audio_set_gain(v->audio, v->muted ? 0.0f :
+/// v->volume)` even if audio has not opened yet; the stored `volume` is then used when sound
+/// starts.
+///
+/// Use `video_muted`/`video_set_muted` for mute toggling without losing the saved volume level;
+/// `video_set_volume` changes volume without changing the mute flag. Read back with
+/// `video_volume` (`BK_video_volume`).
+///
 /// C: `void BK_video_set_volume(BKVideo * v, double volume)`
 pub fn video_set_volume(v : Video, volume : Double) -> Unit {
   ffi_BK_video_set_volume(v, volume)
 }
 
 ///|
+/// intrinsic; 0 until loaded
+///
+/// - `r_w`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_h`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `int BK_video_size(const BKVideo * v, int * r_w, int * r_h)`
 pub fn video_size(v : Video, r_w : FixedArray[Int], r_h : FixedArray[Int]) -> Int {
   ffi_BK_video_size(v, r_w, r_h)
 }
 
 ///|
+/// Returns the current state of a video from the `BK_VIDEO_*` enum family: `BK_VIDEO_LOADING`
+/// (0, no frame loaded yet), `BK_VIDEO_PLAYING` (1, playing), `BK_VIDEO_PAUSED` (2, paused —
+/// including a video paused before its first draw to show a still), `BK_VIDEO_ENDED` (3,
+/// finished playing without looping; its last frame remains shown), or `BK_VIDEO_ERROR` (4,
+/// playback failed or `v` is NULL). The value reflects the playback clock and failure state of
+/// the underlying player; use `BK_video_set_listener` to receive callbacks on state changes
+/// instead of only polling.
+///
+/// - `v`: Video handle to query (NULL yields `BK_VIDEO_ERROR`).
+///
+/// Returns: Current video state as a `BK_VIDEO_*` integer (`BK_VIDEO_LOADING` = 0,
+/// `BK_VIDEO_PLAYING` = 1, `BK_VIDEO_PAUSED` = 2, `BK_VIDEO_ENDED` = 3, `BK_VIDEO_ERROR` = 4).
+///
 /// C: `int BK_video_state(const BKVideo * v)`
 pub fn video_state(v : Video) -> Int {
   ffi_BK_video_state(v)
 }
 
 ///|
+/// Dear ImGui and textured meshes: the current frame in a BUI_texture (RGBA), created when
+/// `tex` is 0 (or the size changed: the old one is freed) and updated in place when a new frame
+/// came; returns the texture (0 before the first frame). Calling it each frame is what keeps it
+/// playing: the host keeps rendering while BK_video_state is BK_VIDEO_PLAYING.
+///
 /// C: `int BK_video_texture(BKVideo * v, int tex, int max_w, int max_h)`
 pub fn video_texture(v : Video, tex : Int, max_w : Int, max_h : Int) -> Int {
   ffi_BK_video_texture(v, tex, max_w, max_h)
 }
 
 ///|
+/// seconds
+///
 /// C: `double BK_video_time(const BKVideo * v)`
 pub fn video_time(v : Video) -> Double {
   ffi_BK_video_time(v)
 }
 
 ///|
+/// Returns the audio volume setting of video `v` as a `Double` in `0.0..1.0` (`1.0` full volume
+/// is the default for a new video). Set it with `video_set_volume(v, volume)` (clamped to
+/// `0.0..1.0`).
+///
+/// - `v`: Video handle (`Video` from `video_new(src)`).
+///
+/// Returns: Stored audio volume factor in `0.0..1.0` (default `1.0`).
+///
+/// Mute is independent of the stored volume: audio output gain is `muted ? 0.0 : volume`, so
+/// `video_set_muted` / `video_muted` silences and restores sound without changing the value
+/// returned by `video_volume`.
+///
 /// C: `double BK_video_volume(const BKVideo * v)`
 pub fn video_volume(v : Video) -> Double {
   ffi_BK_video_volume(v)
 }
 
 ///|
+/// Delivers a mouse wheel step at window coordinates `(x, y)` into context `ctx`. Dispatches
+/// `BK_EV_WHEEL` and the widget `wheel` hook up the hit-test ancestor chain (with `Ctrl`+wheel
+/// also stepping value widgets that have a step hook), and if no widget consumes it, scrolls
+/// the context's main scroll region vertically by `2 * bk_unit()` units per notch. Returns
+/// non-zero when a widget handled it or the context scroll moved.
+///
+/// - `ctx`: Context receiving the wheel event.
+/// - `x`: Pointer x position in window pixels (same coordinate space as `motion` and
+///   `node_rect`).
+/// - `y`: Pointer y position in window pixels (top-left origin).
+/// - `delta`: Wheel step count and direction: positive (typically `1`) means wheel up /
+///   scroll up (and `+1` value step with `Ctrl`), negative (typically `-1`) means wheel down
+///   / scroll down. Pass `BK_scroll` for fractional touchpad notches.
+/// - `mods`: Modifier bitmask such as `BK_SHIFT` (`1`), `BK_CTRL` (`2`) or `BK_ALT` (`4`), or
+///   `0` for no modifiers. `BK_CTRL` enables value-widget wheel stepping.
+///
+/// Returns: Non-zero (`1`) when a widget/value hook handled the wheel or the context's
+/// background scroll offset changed; `0` when nothing was scrolled or handled.
+///
+/// Hides any visible tooltip on dispatch. Fallback context-level vertical scrolling is skipped
+/// while popups are open or when content already fits (`content_h <= view_h`).
+///
+/// For precise trackpad deltas in fractional notches (`dx`/`dy`), prefer `scroll(ctx, x, y, dx,
+/// dy, mods)` which converts non-custom widgets to `wheel` steps.
+///
 /// C: `int BK_wheel(BKContext * ctx, int x, int y, int delta, int mods)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("column").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// let used = wheel(ctx, 10, 10, -1, 0)
+/// ignore(used)
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn wheel(ctx : Context, x : Int, y : Int, delta : Int, mods : Int) -> Int {
   ffi_BK_wheel(ctx, x, y, delta, mods)
 }
 
 ///|
+/// Cancels a one-shot timer previously created by window_timer(win, ms) on this window so its
+/// on_timer callback will not run. Calling it for an id that is unknown, already fired or
+/// already cancelled is a harmless no-op.
+///
+/// - `win`: Window handle that owns the timer (must be a live Window object, not one already
+///   freed). On Win32, cancellation does nothing if the native HWND is already gone.
+/// - `id`: Timer identifier returned by window_timer (also the id delivered to the on_timer
+///   window callback), not a duration in milliseconds and not a kit BK_timer id.
+///
+/// Window timers created by window_timer are one-shot and are removed right before on_timer
+/// runs, so cancelling after delivery has no effect. Cancels only timers on the given window.
+///
 /// C: `void BK_window_cancel_timer(BKWindow * win, int id)`
 pub fn window_cancel_timer(win : Window, id : Int) -> Unit {
   ffi_BK_window_cancel_timer(win, id)
 }
 
 ///|
+/// Closes the native window for `win` so `window_is_open(win)` reports 0. Destroys the platform
+/// window surface/window on desktop platforms (or marks it closed on Android) without freeing
+/// the `BKWindow` handle itself.
+///
+/// - `win`: `Window` handle to close. Pass a live window handle; closing an already-closed
+///   window is harmless on platforms where the native handle is null-checked (such as Win32
+///   `if (win->hwnd) DestroyWindow(...)`).
+///
+/// This is not `window_free`: the `BKWindow` allocation, its raster and its host hookup remain
+/// until you call `window_free(win)`. On Win32 `window_free` also restores `ctx`'s previous
+/// `BKHost` and frees the raster; a closed window cannot be re-shown because its native handle
+/// is gone (`window_show` checks `win->hwnd`).
+///
+/// Programmatic close bypasses the user-close veto on Win32: `BK_window_close` calls
+/// `DestroyWindow` directly rather than `WM_CLOSE` (which is where `on_close` is asked and `0`
+/// vetoes closing). `WM_DESTROY` clears `win->hwnd` and wakes the loop when the open-window
+/// count drops to 0.
+///
 /// C: `void BK_window_close(BKWindow * win)`
 pub fn window_close(win : Window) -> Unit {
   ffi_BK_window_close(win)
 }
 
 ///|
+/// Returns the count of frames actually presented (shown on screen) by native window `win`
+/// since creation — `win->frames`, an `int` counter that increments only when a rendered frame
+/// is presented. Useful for verifying idle behavior (pumps with no damage should present 0 new
+/// frames) and measuring frame throughput.
+///
+/// - `win`: Native window handle (`Window` from `window_new`).
+///
+/// Returns: Number of frames presented so far (0 before the first presented frame, and always 0
+/// on platforms without a native window host).
+///
+/// On Win32 (and similarly on X11/Wayland hosts) `win->frames` is incremented only when the
+/// render produced damage or a whole-window repaint (`regions || whole`) and was presented, not
+/// on every internal `render` or `pump` call. Use with `window_render_now(win)` and
+/// `window_pump()` when measuring latency or idle frames.
+///
 /// C: `int BK_window_frames(BKWindow * win)`
 pub fn window_frames(win : Window) -> Int {
   ffi_BK_window_frames(win)
 }
 
 ///|
+/// Reads the current client (content) area width and height of a native window and writes them
+/// into the two output arrays. Excludes non-client frame decorations such as the title bar and
+/// borders (via GetClientRect on Windows). On Windows it queries the live HWND client rect
+/// (writing 0 and 0 if hwnd is NULL); on X11 and Wayland it writes the backend's stored surface
+/// dimensions (0 and 0 when no native window/surface is open).
+///
+/// - `win`: Native Window handle to query. The MoonBit C wrapper returns without touching the
+///   output arrays when the Window handle box has been freed; C itself requires a valid
+///   BKWindow*.
+/// - `r_width`: Output FixedArray[Int] that C writes the window client width into at index 0.
+///   Must have at least 1 element (allocate with FixedArray::make(1, 0)); C dereferences the
+///   pointer unconditionally when invoked.
+/// - `r_height`: Output FixedArray[Int] that C writes the window client height into at index
+///   0. Must have at least 1 element (allocate with FixedArray::make(1, 0)); C dereferences
+///   the pointer unconditionally when invoked.
+///
+/// On Windows, X11 and Wayland the returned numbers are device/buffer pixels, not unscaled
+/// logical pixels: Win32 writes raw GetClientRect rc.right / rc.bottom and X11/Wayland write
+/// win->w / win->h (which already include window scale / buffer scale and match
+/// raster/configure pixel sizes). Since window_new and window_set_size take logical sizes
+/// multiplied by win->scale, at DPI scale 1.25 they read back 1.25x the requested width/height
+/// (Android is the exception and divides win->w / win->scale).
+///
+/// On X11, window_set_size sets win->w / win->h immediately to the requested scaled size before
+/// ConfigureNotify confirms, so a read between request and event reflects the requested size.
+/// Backends without native windows (kit_window_null.c) write 0 and 0.
+///
 /// C: `void BK_window_get_size(BKWindow * win, int * r_width, int * r_height)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let root = node_new("column").unwrap()
+/// let ctx = context_new(root).unwrap()
+/// match window_new(ctx, "Size demo", 640, 480) {
+///   Some(win) => {
+///     let w : FixedArray[Int] = FixedArray::make(1, 0)
+///     let h : FixedArray[Int] = FixedArray::make(1, 0)
+///     window_get_size(win, w, h)
+///     ignore(w[0] * h[0])
+///     window_free(win)
+///   }
+///   None => ()
+/// }
+/// context_free(ctx)
+/// node_free(root)
+/// ```
 pub fn window_get_size(win : Window, r_width : FixedArray[Int], r_height : FixedArray[Int]) -> Unit {
   ffi_BK_window_get_size(win, r_width, r_height)
 }
 
 ///|
+/// Reports whether window `win` is currently drawing frames with the GPU renderer
+/// (`BUI_raster_is_gpu` on its raster) rather than the software raster. A window uses the GPU
+/// only after `window_set_gpu(win, 1)` or when `gpu_default()` is enabled at window creation,
+/// and only once the asynchronously created GPU device is ready.
+///
+/// - `win`: Window handle to query.
+///
+/// Returns: `1` once the window's raster is actively in GPU mode, `0` while still on software
+/// rendering, if GPU startup failed and fell back to software, or on the null window backend.
+///
+/// Pure state query: does not request GPU or wait for device creation. Request GPU with
+/// `window_set_gpu(win, 1)` (ignored on per-pixel-alpha layered windows on Windows) and poll
+/// this getter to observe the switch.
+///
 /// C: `int BK_window_gpu(BKWindow * win)`
 pub fn window_gpu(win : Window) -> Int {
   ffi_BK_window_gpu(win)
 }
 
 ///|
+/// Returns the native operating-system handle backing a `BKWindow` for callers that need direct
+/// platform APIs. On Windows it is the `HWND` handle; on macOS it is the `NSWindow *` pointer;
+/// on X11 it is the X11 `Window` identifier (XID, cast to `void *`); on Wayland it is the
+/// window's `wl_surface *` pointer (Linux builds dispatch to the active X11 or Wayland
+/// backend).
+///
+/// HWND / X11 Window / NSWindow *
+///
+/// - `win`: Window whose native platform handle is requested.
+///
+/// Returns: The native window handle value as a pointer-sized integer (`UInt64`): `HWND` on
+/// Windows, `NSWindow *` on macOS, X11 `Window` (XID) on X11, or `wl_surface *` on Wayland.
+///
 /// C: `void * BK_window_handle(BKWindow * win)`
 pub fn window_handle(win : Window) -> UInt64 {
   ffi_BK_window_handle(win)
 }
 
 ///|
+/// Reports whether the window's native window handle is currently alive (HWND on Win32, X11
+/// window id on X11). Becomes 0 after window_close(win) or when the user closes the window.
+///
+/// - `win`: Window object to query; must not have been freed with window_free.
+///
+/// Returns: 1 while the native window is open, 0 after it has closed (and always 0 on platforms
+/// with the null window backend).
+///
+/// Closing the native window does not free the BKWindow wrapper itself: still call
+/// window_free(win) once done to release the wrapper, its raster and resources. Newly created
+/// windows are shown with window_show(win).
+///
 /// C: `int BK_window_is_open(BKWindow * win)`
 pub fn window_is_open(win : Window) -> Int {
   ffi_BK_window_is_open(win)
 }
 
 ///|
+/// Creates a native desktop window bound to `ctx` at the requested logical size, with its own
+/// raster and kit host services (input dispatch, rendering/present, cursor, clipboard, warp and
+/// timers). Returns a native window handle that starts hidden until `window_show` is called.
+///
+/// - `ctx`: `Context` to attach to the window. The window takes over `ctx`'s host services
+///   via `BK_context_set_host` (saving the previous `BKHost` for restoration on
+///   `window_free`) and stores `ctx` as its context; keep `ctx` and its root nodes alive for
+///   the window's lifetime.
+/// - `title`: Window title as a UTF-8 string (copied internally on X11; converted to wide
+///   text for the Win32 window title on Windows).
+/// - `width`: Requested client/content width in logical pixels (scaled by the window's
+///   DPI/display scale to physical pixels; on Win32 `AdjustWindowRect` expands the outer
+///   window rect so the client area has this logical width).
+/// - `height`: Requested client/content height in logical pixels (scaled by display scale the
+///   same way as `width`).
+///
+/// Returns: The newly created native `Window` handle on success.
+///
+/// Returns a new owned `Window?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `window_free` when done, or let the GC finalizer release it.
+///
+/// Creation fails (returns C `NULL`, surfaced as `None` by the binding) when the native window
+/// or display connection cannot be created (or on Android when the activity already has a
+/// window / has no app state). Check `window_supported()` on platforms where native windows may
+/// be unavailable.
+///
+/// Window creation sets the global kit UI scale to this window's display/DPI scale
+/// (`BK_set_scale`) and may start GPU attachment when `BUI_gpu_set_default(1)` or `BUI_GPU=1`
+/// is set (the device starts in the background, with initial frames on software). Run window
+/// creation and calls on the UI/main thread (macOS AppKit requires the main thread). Free with
+/// `window_free(win)` when done; closing alone does not free the handle.
+///
 /// C: `BKWindow * BK_window_new(BKContext * ctx, const char * title, int width, int height)`
 pub fn window_new(ctx : Context, title : String, width : Int, height : Int) -> Window? {
   window_opt(ffi_BK_window_new(ctx, title, width, height))
 }
 
 ///|
+/// Dispatches pending native window-system messages and events for the application without
+/// blocking in the `BK_window_run` message loop, then returns how many windows remain open. It
+/// is used to drive kit windows from an external event loop (for example another language
+/// runtime's loop) by pumping periodically until the return value reaches 0. Behavior by
+/// backend: Windows drains `PeekMessageW` until the queue is empty (breaking early on `WM_QUIT`
+/// or when the `BK_window_set_stop_check` callback returns non-zero); macOS and Wayland run one
+/// non-blocking event-loop turn (`turn(0.0)`); X11 runs an event-loop turn that may wait for an
+/// already-pending animation frame's due time so tight pump loops do not spin.
+///
+/// handle pending messages; returns open windows
+///
+/// Returns: The number of currently open native windows (`g_open`), or 0 once all windows have
+/// closed.
+///
 /// C: `int BK_window_pump(void)`
 pub fn window_pump() -> Int {
   ffi_BK_window_pump()
 }
 
 ///|
+/// Asks the native window message loop started by BK_window_run to exit by setting the
+/// backend's process-wide quit flag (g_quit = 1) and waking the loop. Breaks BK_window_run's
+/// while condition even when keep-alive mode (g_keep_alive) is on, without closing, hiding or
+/// freeing any window. On Linux it sets the quit flag and wakes both X11 and Wayland backends;
+/// on platforms without a native window backend (kit_window_null.c) it does nothing.
+///
+/// Only BK_window_run consults g_quit, and BK_window_run resets g_quit = 0 at entry: calling
+/// window_quit() before window_run() has no effect on that later run. BK_window_pump never
+/// checks g_quit and still returns the open window count (g_open), so manual loops such as
+/// while window_pump() > 0 are not stopped by window_quit - close windows or track your own
+/// stop flag there.
+///
+/// Does not post WM_QUIT: on Windows wake_loop posts WM_NULL via
+/// PostThreadMessageW(GetCurrentThreadId(), WM_NULL, 0, 0) to the calling thread so other loops
+/// on the thread are not ended. Call window_quit() on the UI/message-loop thread (for example
+/// inside an event handler) so GetMessageW on Win32 is woken promptly.
+///
 /// C: `void BK_window_quit(void)`
+///
+/// Example:
+/// ```mbt nocheck
+/// window_quit()
+/// ```
 pub fn window_quit() -> Unit {
   ffi_BK_window_quit()
 }
 
 ///|
+/// Returns the backing `BuiRaster` used by native window `win` to render and present its UI.
+/// Useful for inspecting pixel dimensions, reading back rendered pixels or drawing directly
+/// into the window's framebuffer.
+///
+/// - `win`: Native window handle (`Window`).
+///
+/// Returns: The window's backing raster, when the platform and window have one.
+///
+/// Returns a borrowed `Raster?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed). Its C object is owned by BUI (`is_owned()` is
+/// `false`), so `raster_free` and the GC finalizer do not free it; keep its owner alive while
+/// using it.
+///
+/// Borrowed handle owned by `win`: do not free it independently (`raster_free` is a no-op on
+/// borrowed handles) and do not use it after the window is destroyed. The raster is allocated
+/// at window creation (starting 1x1) and resized by `render`/frame brackets to match window
+/// size.
+///
+/// Returns no handle on platforms without a native window host (`window_supported() == 0`). For
+/// offscreen rendering that does not belong to a window, create an independent raster with
+/// `raster_create(width, height)`.
+///
 /// C: `BuiRaster * BK_window_raster(BKWindow * win)`
 pub fn window_raster(win : Window) -> Raster? {
   raster_opt(ffi_BK_window_raster(win))
 }
 
 ///|
+/// Synchronously renders and presents window `win` right now instead of waiting for the next
+/// event-loop paint tick. On Windows it clears `render_pending` and runs `do_render`; on X11 it
+/// forces a full-frame render (`full = 1`). Use when the host needs the frame drawn
+/// immediately.
+///
+/// - `win`: Window to render immediately.
+///
+/// Does nothing when the native window handle is absent (closed window, or `window_new` failed)
+/// or on the headless/null window backend where it is an empty stub.
+///
+/// Call on the window's UI thread; it runs the full render/present pipeline inline.
+///
 /// C: `void BK_window_render_now(BKWindow * win)`
 pub fn window_render_now(win : Window) -> Unit {
   ffi_BK_window_render_now(win)
 }
 
 ///|
+/// Ask for an animation frame: `on_frame` runs before the next render. With `vsync`,
+/// consecutive frames are paced to the display's refresh.
+///
 /// C: `void BK_window_request_frame(BKWindow * win, int vsync)`
 pub fn window_request_frame(win : Window, vsync : Int) -> Unit {
   ffi_BK_window_request_frame(win, vsync)
 }
 
 ///|
+/// Message loop: run until every window is closed (or BK_window_quit).
+///
 /// C: `void BK_window_run(void)`
 pub fn window_run() -> Unit {
   ffi_BK_window_run()
 }
 
 ///|
+/// GPU rendering (Direct3D 11): windows start on the GPU when BUI_gpu_set_default(1) was called
+/// or BUI_GPU=1; this turns it on for one window. The device is created in the background (the
+/// first frames use the software raster) and the window falls back to software if it fails.
+/// BK_window_gpu() is 1 once frames are drawn on the GPU.
+///
 /// C: `void BK_window_set_gpu(BKWindow * win, int on)`
 pub fn window_set_gpu(win : Window, on : Int) -> Unit {
   ffi_BK_window_set_gpu(win, on)
 }
 
 ///|
+/// Sets process-wide keep-alive behavior for the native message loop. With non-zero on,
+/// window_run() keeps looping even when zero windows remain open (or before any window is
+/// opened), until window_quit() or a stop callback installed via window_set_stop_check stops
+/// it; with 0 (default), window_run() exits once all windows close.
+///
+/// - `on`: Non-zero (e.g. 1) enables keep-alive; 0 disables it.
+///
+/// Affects window_run's loop condition only; window_pump() still returns the number of
+/// currently open windows. Designed for tray/background apps and loops woken from another
+/// thread via window_wake().
+///
 /// C: `void BK_window_set_keep_alive(int on)`
 pub fn window_set_keep_alive(on : Int) -> Unit {
   ffi_BK_window_set_keep_alive(on)
 }
 
 ///|
+/// Sets or hides the OS-level taskbar/dock/launcher progress indicator for a window (Windows
+/// `ITaskbarList3`, macOS Dock icon, or Linux launcher entry).
+///
+/// - `win`: `Window` handle whose taskbar/launcher progress is updated. On Windows the window
+///   must still have a native handle (`hwnd != NULL`), otherwise the platform call returns 0.
+/// - `state`: Progress state enum value, must be in `0..4`: `BK_PROGRESS_NONE` (0, hide
+///   progress), `BK_PROGRESS_NORMAL` (1, determinate progress using `value`),
+///   `BK_PROGRESS_INDETERMINATE` (2, busy marquee with no value), `BK_PROGRESS_PAUSED` (3,
+///   paused determinate style) or `BK_PROGRESS_ERROR` (4, error state). Values outside
+///   `BK_PROGRESS_NONE..BK_PROGRESS_ERROR` return 0.
+/// - `value`: Progress fraction from `0.0` to `1.0` (`Float`). C clamps it to `0.0..1.0` and
+///   converts NaN to `0.0`. Ignored for `BK_PROGRESS_NONE` and `BK_PROGRESS_INDETERMINATE` on
+///   Windows (which skip `SetProgressValue`).
+///
+/// Returns: 1 when the platform shell progress update succeeded, 0 when shell progress is
+/// unsupported/unavailable, `win` is invalid or closed, `state` is out of range, or the OS
+/// progress call failed.
+///
+/// Support is capability-gated by `BK_SHELL_PROGRESS`: builds/platforms compiled with
+/// `shell_off.c` always return 0, and on Linux the D-Bus launcher path returns 0 when no bus
+/// connection is available.
+///
+/// Use `BK_PROGRESS_NONE` (with any value, e.g. `0.0`) to clear a finished progress bar.
+///
 /// C: `int BK_window_set_progress(BKWindow * win, int state, float value)`
 pub fn window_set_progress(win : Window, state : Int, value : Float) -> Int {
   ffi_BK_window_set_progress(win, state, value)
 }
 
 ///|
+/// Requests a new size for a native window's client (content) area, given in logical pixels and
+/// converted to device pixels using the window's current scale factor (`width * scale` and
+/// `height * scale`). On Windows the outer window frame (title bar and borders) is added via
+/// `AdjustWindowRect` so the client area matches the request while position, z-order, and
+/// activation are left unchanged. On X11 and Wayland the request is sent to the window manager
+/// or compositor, which confirms the size asynchronously. On macOS it sets the content size
+/// (respecting min/max constraints). It is a no-op on Android (the screen decides size) and on
+/// headless/null window backends.
+///
+/// - `win`: Window to resize.
+/// - `width`: Desired client-area width in logical pixels (scaled by the window's scale
+///   factor; clamped to at least 1 device pixel on X11, Wayland, and macOS).
+/// - `height`: Desired client-area height in logical pixels (scaled by the window's scale
+///   factor; clamped to at least 1 device pixel on X11, Wayland, and macOS).
+///
+/// On Wayland a compositor decides toplevel sizes; the requested size is stored as what an
+/// unconfigured-size response means and applied immediately to `layer` surfaces.
+///
 /// C: `void BK_window_set_size(BKWindow * win, int width, int height)`
 pub fn window_set_size(win : Window, width : Int, height : Int) -> Unit {
   ffi_BK_window_set_size(win, width, height)
 }
 
 ///|
+/// Sets the window title of native window `win` to UTF-8 string `title` and also updates the
+/// context's accessibility window title. The title bytes are copied by the window system (UTF-8
+/// on X11 via `_NET_WM_NAME` and `WM_NAME`; UTF-16 wide string on Windows via
+/// `SetWindowTextW`), so `title` only needs to live for the call.
+///
+/// - `win`: Native window handle (`Window`).
+/// - `title`: New title text as a UTF-8 string; pass `""` for an empty title.
+///
+/// Sets the OS window caption and accessibility title, not any node label property. On the null
+/// window backend (unsupported platform) and on the Android stub this function is a no-op.
+///
+/// On Win32 `SetWindowTextW` runs when `hwnd` exists while the accessibility title update runs
+/// regardless; on X11 it returns early if the X11 window has not been created yet. Strings are
+/// copied, so temporary `String` values are safe.
+///
 /// C: `void BK_window_set_title(BKWindow * win, const char * title)`
 pub fn window_set_title(win : Window, title : String) -> Unit {
   ffi_BK_window_set_title(win, title)
 }
 
 ///|
+/// Makes the native window `win` visible. Newly created `window_new` windows start hidden (no
+/// `WS_VISIBLE` on Windows). On Windows this calls `ShowWindow(SW_SHOW)` followed by
+/// `UpdateWindow` (triggering an immediate paint); on X11 it maps the window, flushes the
+/// display connection and marks a render pending.
+///
+/// - `win`: Window to show.
+///
+/// Does nothing if the native handle is already gone (or `NULL`/`0`) and is an empty stub in
+/// the null/headless window backend (`kit_window_null.c`).
+///
+/// Showing a window makes it visible; use `window_is_open` to check whether its native handle
+/// exists and `window_close` to destroy/close it.
+///
 /// C: `void BK_window_show(BKWindow * win)`
 pub fn window_show(win : Window) -> Unit {
   ffi_BK_window_show(win)
 }
 
 ///|
+/// Reports whether BUI can create native windows (BKWindow via window_new) on this platform in
+/// the current runtime session. Check it before creating native windows so headless or
+/// unsupported environments can fall back cleanly.
+///
+/// Returns: 1 when native windows are available in this session, 0 when unsupported.
+///
+/// Platform specifics: always 1 on Windows; on Linux requires an openable X11 display or
+/// available Wayland compositor (may perform initial display/Wayland connection checks); on
+/// macOS returns 1 only on the main thread inside a GUI window-server session (0 over plain SSH
+/// or on background threads, and all window calls must run on the main thread); 0 in
+/// null-backend builds.
+///
+/// Even when 1, window_new can return None on allocation or creation failure, so still handle
+/// the Option result.
+///
 /// C: `int BK_window_supported(void)`
 pub fn window_supported() -> Int {
   ffi_BK_window_supported()
 }
 
 ///|
+/// Arms a one-shot timer on a native window to fire after `ms` milliseconds. When the timer
+/// becomes due, it is automatically removed and the window's `BKWindowCallbacks.on_timer`
+/// callback (set with `BK_window_set_callbacks`) is invoked on the window/UI thread with
+/// `(cb.data, win, id)` where `id` is this timer's id. Timer ids are drawn from a per-window
+/// counter starting at 1 and incrementing per call. Cancel a timer that has not fired yet with
+/// `BK_window_cancel_timer(win, id)`.
+///
+/// one-shot; returns its id, -1 when the window holds no more timers
+///
+/// - `win`: Window on whose message loop the timer is scheduled.
+/// - `ms`: Delay in milliseconds before the one-shot timer fires. Values less than 0 are
+///   clamped to 0 ms (fires as soon as the message loop processes due timers).
+///
+/// Returns: The timer's id (>= 1), which is passed to `on_timer` when it fires and accepted by
+/// `BK_window_cancel_timer`; or -1 on fixed-slot backends (such as macOS, which has 64 timer
+/// slots per window) when every timer slot is already occupied.
+///
+/// On Windows timers are tracked in a dynamically grown per-window list (no fixed 64-slot cap),
+/// so normal timer creation returns a fresh id starting at 1.
+///
 /// C: `int BK_window_timer(BKWindow * win, int ms)`
 pub fn window_timer(win : Window, ms : Int) -> Int {
   ffi_BK_window_timer(win, ms)
 }
 
 ///|
+/// Wakes the native window event loop from another thread so it processes pending work and
+/// invokes the callback registered with `BK_window_wake_init`. Safe to call from any thread and
+/// coalesces repeated calls made while a wake is already pending.
+///
+/// Initialize wake support first on the event loop's thread with `window_wake_init(cb)`
+/// (`BK_window_wake_init`), which stores `cb` and creates the wake mechanism (message-only
+/// window on Win32, pipe on X11). On Win32 `BK_window_wake` is a no-op if the wake window
+/// handle is not set.
+///
+/// Only the wake signaling runs on the calling thread; the registered callback runs later on
+/// the event loop's thread (Win32 handles `WM_BK_WAKE` by clearing the pending flag, calling
+/// `BK_image_poll()` to damage newly decoded images, then invoking `cb` if non-null). Wakes are
+/// coalesced, so N calls before the loop runs may produce a single callback invocation.
+///
 /// C: `void BK_window_wake(void)`
 pub fn window_wake() -> Unit {
   ffi_BK_window_wake()
 }
 
 ///|
+/// Window-manager requests (Tk's wm): "pos" (x, y), "minsize"/"maxsize" (w, h), "resizable" (w,
+/// h), "topmost" (a), "alpha" (a), "override" (a), "state" (0 normal, 1 iconic, 2 withdrawn, 3
+/// zoomed), "lift", "lower", "focus". "override" 1 has no frame (pop-ups); 2 is a window whose
+/// title bar the app draws: on Windows it keeps the system's resize edges, snap and shadow and
+/// asks `hit_test` for the rest, elsewhere it has no frame. "move" (from a press): the window
+/// manager moves the window with the pointer, and the press ends there: its release clicks and
+/// releases nothing. "transparent" (a): per-pixel alpha, no region background. On Linux set it
+/// before show (X11 makes the window again; the OpenGL renderer uses its 32-bit visual). On
+/// Windows the window has no frame: with the Direct3D 11 renderer DWM blends the alpha of its
+/// frames (blur-behind), else the raster is shown with UpdateLayeredWindow (the window is made
+/// again). On macOS it is a non-opaque window with a clear background. "layer" (layer,
+/// keyboard; Wayland with wlr-layer-shell): a layer surface instead of a toplevel, layer 0
+/// background .. 3 overlay (-1: a toplevel again), keyboard 0 none, 1 exclusive, 2 on demand.
+/// "anchor" (edges, exclusive zone): edges top 1, bottom 2, left 4, right 8; anchored at both
+/// edges of an axis, the surface fills it. wm_get("layer") gives (1 when the compositor has
+/// layer shell, the window's layer).
+///
 /// C: `void BK_window_wm(BKWindow * win, const char * key, double a, double b)`
 pub fn window_wm(win : Window, key : String, a : Double, b : Double) -> Unit {
   ffi_BK_window_wm(win, key, a, b)
 }
 
 ///|
+/// Queries: "pos", "state", "screen" (w, h), "pointer" (x, y), "scale".
+///
+/// - `r_a`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_b`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `int BK_window_wm_get(BKWindow * win, const char * key, double * r_a, double * r_b)`
 pub fn window_wm_get(win : Window, key : String, r_a : FixedArray[Double], r_b : FixedArray[Double]) -> Int {
   ffi_BK_window_wm_get(win, key, r_a, r_b)
 }
 
 ///|
-/// C: `int BUI_effect_create(const char * name, const char * source, int n_inputs, int n_floats)`
+/// An id > 0, or 0 for bad arguments (no source or one over BUI_EFFECT_MAX_SOURCE bytes,
+/// n_inputs outside 0..8, n_floats outside 0..256). Nothing is compiled yet.
+///
+/// C: `int BUI_effect_create(const char * name, const char * source, int n_inputs, int
+/// n_floats)`
 pub fn effect_create(name : String, source : String, n_inputs : Int, n_floats : Int) -> Int {
   ffi_BUI_effect_create(name, source, n_inputs, n_floats)
 }
 
 ///|
+/// The compile/link log of the last GPU attempt: "" when it went fine or no GPU renderer tried
+/// it yet; NULL for an id that is not live.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
 /// C: `const char * BUI_effect_error(int id)`
 pub fn effect_error(id : Int) -> String? {
   cstr_to_opt(ffi_BUI_effect_error(id))
 }
 
 ///|
+/// Removes a custom GPU pixel-shader effect registered by `effect_create` (`BUI_effect_create`)
+/// from the global effect registry using its integer `id`, freeing its stored name and shader
+/// source strings. Safe and idempotent: passing `0`, a negative id, an unknown id or an
+/// already-freed id does nothing.
+///
+/// - `id`: Positive effect id returned by `effect_create(name, source, n_inputs, n_floats)`.
+///   Values `<= 0` and stale/unknown ids are ignored.
+///
+/// Id values combine a slot index with a serial number, so a stale id cannot match a different
+/// effect later allocated in the same slot. Once freed, `effect_error(id)` returns no string
+/// and drawing that id with `raster_effect` returns 0 (caller should draw its fallback).
+///
+/// Header rule for effects: 'Create, update and free effects on the thread that draws.' Freeing
+/// releases the registry entry and source strings; shader compilation itself is lazy (only on a
+/// GPU frame that draws it).
+///
 /// C: `void BUI_effect_free(int id)`
 pub fn effect_free(id : Int) -> Unit {
   ffi_BUI_effect_free(id)
 }
 
 ///|
+/// The adapter new devices start on, first of: the BUI_GPU_ADAPTER environment variable
+/// ("high-performance" or "default"; anything else is ignored, with a message under
+/// BUI_GPU_DEBUG=1), BUI_gpu_set_adapter(), the display's.
+///
+/// Returned enum value represented as an `Int`.
+///
 /// C: `BuiGpuAdapter BUI_gpu_adapter(void)`
 pub fn gpu_adapter() -> Int {
   ffi_BUI_gpu_adapter()
 }
 
 ///|
+/// The API new devices start on, first of: the BUI_GPU_API environment variable ("d3d11" or
+/// "d3d12"; anything else is ignored, with a message under BUI_GPU_DEBUG=1), BUI_gpu_set_api(),
+/// the default baked into the program (below), Direct3D 11.
+///
+/// Returned enum value represented as an `Int`.
+///
 /// C: `BuiGpuApi BUI_gpu_api(void)`
 pub fn gpu_api() -> Int {
   ffi_BUI_gpu_api()
 }
 
 ///|
+/// Reports whether newly created windows should start with GPU rendering enabled. Controlled by
+/// `BUI_gpu_set_default(on)` (default off) and overridden by the `BUI_GPU` environment variable
+/// when it is set to a non-empty value.
+///
+/// Returns: `1` when GPU-by-default is enabled, `0` when disabled.
+///
+/// If `BUI_GPU` is set and non-empty it wins over `BUI_gpu_set_default`: values starting with
+/// `1`, `y`, `Y`, `t` or `T` return `1`, while any other non-empty value (such as `"0"`)
+/// returns `0`.
+///
+/// Consulted when creating windows (`BK_window_new`); changing `gpu_set_default` later does not
+/// retroactively switch already-created windows.
+///
 /// C: `int BUI_gpu_default(void)`
 pub fn gpu_default() -> Int {
   ffi_BUI_gpu_default()
 }
 
 ///|
+/// The app's choice for devices created from now on (other values are ignored).
+///
 /// C: `void BUI_gpu_set_adapter(BuiGpuAdapter adapter)`
 pub fn gpu_set_adapter(adapter : Int) -> Unit {
   ffi_BUI_gpu_set_adapter(adapter)
 }
 
 ///|
+/// The app's choice for devices created from now on (BUI_GPU_API_DEFAULT clears it; other
+/// values are ignored).
+///
 /// C: `void BUI_gpu_set_api(BuiGpuApi api)`
 pub fn gpu_set_api(api : Int) -> Unit {
   ffi_BUI_gpu_set_api(api)
 }
 
 ///|
+/// Whether new windows use the GPU: BUI_gpu_set_default(), overridden by the BUI_GPU
+/// environment variable (1/0). Off by default.
+///
 /// C: `void BUI_gpu_set_default(int on)`
 pub fn gpu_set_default(on : Int) -> Unit {
   ffi_BUI_gpu_set_default(on)
 }
 
 ///|
+/// How the GPU renderer draws text: 1 = Slug (glyph outlines evaluated in the pixel shader;
+/// sharp at any size), 0 = per-glyph bitmap atlas (Blender's approach; less GPU work). Takes
+/// effect on the next frame. Without a choice (BUI_gpu_set_slug, the BUI_SLUG variable 1/0),
+/// the BUI_SLUG build option ON draws text of 40 px and up, and synthetic italic (the atlas has
+/// no slant), with Slug and the rest from the atlas (half the GPU time on UI text, the same
+/// pixels as the CPU renderer); OFF: the atlas. BUI_gpu_slug() says whether Slug is in use at
+/// all.
+///
 /// C: `void BUI_gpu_set_slug(int on)`
 pub fn gpu_set_slug(on : Int) -> Unit {
   ffi_BUI_gpu_set_slug(on)
 }
 
 ///|
+/// Reads the process-global GPU text rendering Slug mode flag: 1 when Slug outline rendering is
+/// enabled and 0 when disabled. Choice precedence is the BUI_SLUG environment variable, then
+/// gpu_set_slug(on), then the build-time BUI_SLUG default (ON in standard builds).
+///
+/// Returns: 1 when Slug mode is enabled globally, 0 when disabled. Does not affect CPU software
+/// raster text.
+///
+/// Global mode flag rather than a per-glyph result: when neither BUI_SLUG nor gpu_set_slug
+/// explicitly chose a mode and the build default is ON (returns 1), Slug is still used only for
+/// text of 40 px and up and synthetic italics while smaller upright text uses the glyph atlas.
+/// Explicitly setting Slug on (gpu_set_slug(1) or BUI_SLUG=1) applies it to all sizes.
+///
+/// The BUI_SLUG environment variable is read and cached once on the first slug query: any
+/// non-empty value overrides gpu_set_slug (leading '1', 'y', 'Y', 't' or 'T' means on; other
+/// non-empty values mean off). Mode changes take effect on the next frame.
+///
 /// C: `int BUI_gpu_slug(void)`
 pub fn gpu_slug() -> Int {
   ffi_BUI_gpu_slug()
 }
 
 ///|
+/// The pixels named `key` (BuiPixmap.key) are gone for good: GPU renderers free their copy
+/// (images too big for the atlas keep a texture of their own). Any thread. The kit calls it
+/// when it frees a decoded image.
+///
 /// C: `void BUI_image_forget(uint64_t key)`
 pub fn image_forget(key : UInt64) -> Unit {
   ffi_BUI_image_forget(key)
 }
 
 ///|
+/// Rows y0 .. y0 + rows of `img` as premultiplied 0xAARRGGBB (`dst`: w per row): a copy, or
+/// NV12 converted the way drawing converts it.
+///
+/// - `dst`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `void BUI_pixmap_read(const BuiPixmap * img, int y0, int rows, uint32_t * dst)`
 pub fn pixmap_read(img : Pixmap, y0 : Int, rows : Int, dst : FixedArray[Int]) -> Unit {
   ffi_BUI_pixmap_read(img, y0, rows, dst)
 }
 
 ///|
+/// Queries whether a raster is in alpha-preserving mode (transparent-capable frame). In alpha
+/// mode pixels are premultiplied `0xAARRGGBB` and `raster_clear` clears to transparent `0`;
+/// when alpha mode is off (default) cleared pixels leave the alpha byte `0` and the frame is
+/// treated as opaque `0x00RRGGBB`.
+///
+/// - `r`: `Raster` handle to query. Must be a valid raster handle.
+///
+/// Returns: 1 when alpha mode is enabled (`r->alpha != 0`, specifically the `0xFF000000` base
+/// alpha mask set by `raster_set_alpha`), 0 when disabled.
+///
+/// Change the setting with `raster_set_alpha(r, on)` (`BUI_raster_set_alpha`), which stores `on
+/// ? 0xFF000000u : 0u` and forces a full damage update on the next frame.
+///
+/// For GPU rendering set alpha mode before attaching a GPU device: `BUI_raster_gpu_attach`
+/// passes the current alpha flag once at device creation (`bui_gpu_create(window_handle,
+/// r->alpha != 0)`). Transparent native windows also need an alpha-capable surface (such as a
+/// 32-bit X11 visual or composition swap chain).
+///
 /// C: `int BUI_raster_alpha(const BuiRaster * r)`
 pub fn raster_alpha(r : Raster) -> Int {
   ffi_BUI_raster_alpha(r)
 }
 
 ///|
+/// Frame bracket. begin_frame resizes (and fully damages) when the size changes; end_frame
+/// computes the damage list against the previous frame.
+///
 /// C: `void BUI_raster_begin_frame(BuiRaster * r, int width, int height)`
 pub fn raster_begin_frame(r : Raster, width : Int, height : Int) -> Unit {
   ffi_BUI_raster_begin_frame(r, width, height)
 }
 
 ///|
-/// C: `void BUI_raster_box_shadow(BuiRaster * r, const float * shape, float radius, float sigma, const float * rgba, const float * box, float box_radius)`
+/// CSS `box-shadow` (an outer one): the rounded box `shape` (x, y, w, h; corner `radius`)
+/// blurred by a Gaussian of `sigma` (0: a hard edge), in straight `rgba`, drawn only outside
+/// the rounded box `box` (corner `box_radius`), the element's border box, which covers it.
+///
+/// - `shape`: `FixedArray` with at least 4 elements
+/// - `rgba`: `FixedArray` with at least 4 elements
+/// - `box`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_box_shadow(BuiRaster * r, const float * shape, float radius, float
+/// sigma, const float * rgba, const float * box, float box_radius)`
 pub fn raster_box_shadow(r : Raster, shape : FixedArray[Float], radius : Float, sigma : Float, rgba : FixedArray[Float], box : FixedArray[Float], box_radius : Float) -> Unit {
   ffi_BUI_raster_box_shadow(r, shape, radius, sigma, rgba, box, box_radius)
 }
 
 ///|
-/// C: `void BUI_raster_circle(BuiRaster * r, float cx, float cy, float radius, float line_width, const float * rgba)`
+/// line_width <= 0 draws a filled disc.
+///
+/// - `rgba`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_circle(BuiRaster * r, float cx, float cy, float radius, float
+/// line_width, const float * rgba)`
 pub fn raster_circle(r : Raster, cx : Float, cy : Float, radius : Float, line_width : Float, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_circle(r, cx, cy, radius, line_width, rgba)
 }
 
 ///|
+/// Set the pixels of a rect to transparent (0), within the clip.
+///
 /// C: `void BUI_raster_clear(BuiRaster * r, int x, int y, int w, int h)`
 pub fn raster_clear(r : Raster, x : Int, y : Int, w : Int, h : Int) -> Unit {
   ffi_BUI_raster_clear(r, x, y, w, h)
 }
 
 ///|
+/// Allocates a new CPU-backed software raster of `width` x `height` pixels (dimensions `<= 0`
+/// are clamped to 1) whose pixel buffers start zero-initialized. Pixels are stored row-major as
+/// 32-bit `0xAARRGGBB` words with stride equal to width, and immediate drawing functions work
+/// on it right away without `raster_begin_frame`. Use it for offscreen rendering, custom
+/// drawing or pixel readback via `raster_pixels`.
+///
+/// - `width`: Initial pixel width. Any value `<= 0` is stored as `1` (`r->w = width > 0 ?
+///   width : 1`). Resizable later with `raster_begin_frame(r, w, h)` or a host render pass.
+/// - `height`: Initial pixel height. Any value `<= 0` is stored as `1` (`r->h = height > 0 ?
+///   height : 1`). Resizable later.
+///
+/// Returns: The newly allocated raster buffer.
+///
+/// Returns a new owned `Raster?` handle: `None` when C returns `NULL` (or when a required
+/// handle/struct argument box is already freed), otherwise owned by the caller (`is_owned()` is
+/// `true`) — release it with `raster_free` when done, or let the GC finalizer release it.
+///
+/// Fresh rasters have alpha-keeping mode off (`alpha` flag 0): blended drawing writes
+/// `0x00RRGGBB` pixels (alpha byte 0, treated as opaque) until you call `raster_set_alpha(r,
+/// 1)` to enable premultiplied `0xAARRGGBB` alpha storage and transparent `raster_clear`.
+/// `raster_pixels(r)` returns a copied `Bytes?` of `width * height * 4` bytes in raw
+/// `0xAARRGGBB` word layout.
+///
+/// `raster_begin_frame(r, w, h)`/`raster_end_frame(r)` are only needed for frame-damage
+/// tracking against the previous frame; direct primitives (`raster_line`, `raster_text`,
+/// `raster_fill_rect`, etc.) draw immediately using the current clip (full raster on creation).
+/// Also serves as a `GpuSink` render sink via `raster_sink(r)` and can be switched to GPU with
+/// `raster_gpu_attach`.
+///
 /// C: `BuiRaster * BUI_raster_create(int width, int height)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(64, 32).unwrap()
+/// raster_set_alpha(r, 1)
+/// raster_clear(r, 0, 0, 64, 32)
+/// let white : FixedArray[Float] = [1.0, 1.0, 1.0, 1.0]
+/// raster_fill_rect(r, 4.0, 4.0, 56.0, 24.0, white)
+/// let px = raster_pixels(r)
+/// ignore(px)
+/// raster_free(r)
+/// ```
 pub fn raster_create(width : Int, height : Int) -> Raster? {
   raster_opt(ffi_BUI_raster_create(width, height))
 }
 
 ///|
-/// C: `int BUI_raster_effect(BuiRaster * r, float x, float y, float w, float h, int effect, const int * inputs, const float * floats, int n_floats)`
+/// Draws effect `effect` over x, y, w, h (within the clip) on the GPU, sampling the BUI
+/// textures `inputs[0 .. n_inputs of the effect)` and reading `n_floats` floats (the rest are
+/// 0). Returns 1 when it was drawn; 0 when it cannot run here (software raster, no compiler,
+/// compile error: see BUI_effect_error), nothing was drawn and the caller draws its fallback.
+///
+/// C: `int BUI_raster_effect(BuiRaster * r, float x, float y, float w, float h, int effect,
+/// const int * inputs, const float * floats, int n_floats)`
 pub fn raster_effect(r : Raster, x : Float, y : Float, w : Float, h : Float, effect : Int, inputs : FixedArray[Int], floats : FixedArray[Float], n_floats : Int) -> Int {
   ffi_BUI_raster_effect(r, x, y, w, h, effect, inputs, floats, n_floats)
 }
 
 ///|
-/// C: `int BUI_raster_effect_to(BuiRaster * r, int target, int effect, const int * inputs, const float * floats, int n_floats)`
+/// Draws `effect` over all of `target`, sampling `inputs` (BUI textures, targets included).
+///
+/// C: `int BUI_raster_effect_to(BuiRaster * r, int target, int effect, const int * inputs,
+/// const float * floats, int n_floats)`
 pub fn raster_effect_to(r : Raster, target : Int, effect : Int, inputs : FixedArray[Int], floats : FixedArray[Float], n_floats : Int) -> Int {
   ffi_BUI_raster_effect_to(r, target, effect, inputs, floats, n_floats)
 }
 
 ///|
-/// C: `void BUI_raster_ellipse(BuiRaster * r, float cx, float cy, float rx, float ry, float line_width, const float * rgba)`
+/// Axis-aligned ellipse; line_width <= 0 fills.
+///
+/// - `rgba`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_ellipse(BuiRaster * r, float cx, float cy, float rx, float ry, float
+/// line_width, const float * rgba)`
 pub fn raster_ellipse(r : Raster, cx : Float, cy : Float, rx : Float, ry : Float, line_width : Float, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_ellipse(r, cx, cy, rx, ry, line_width, rgba)
 }
 
 ///|
+/// Ends a frame bracket begun with `raster_begin_frame(r, width, height)` and computes the
+/// damage rectangle list for this frame compared with the previous frame. Retrieve the
+/// resulting `{x, y, w, h}` pixel rectangles with `BUI_raster_damage` (or the MoonBit
+/// `raster_damage` helper). Call once after drawing a frame into `r`.
+///
+/// - `r`: Raster whose frame has just been drawn and is ready for damage computation.
+///
+/// Software mode compares 64x32-pixel tiles against the previous-frame buffer, merges adjacent
+/// dirty tiles horizontally and merges vertically contiguous runs of equal x/width
+/// (`damage_push`), then updates the backup buffer; resizing via `raster_begin_frame` or
+/// `raster_invalidate(r)` forces a single full-frame rect.
+///
+/// In GPU mode `end_frame` always reports one full-frame damage rectangle `{0, 0, w, h}` and
+/// notifies the GPU device.
+///
 /// C: `void BUI_raster_end_frame(BuiRaster * r)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(100, 80).unwrap()
+/// raster_begin_frame(r, 100, 80)
+/// raster_clear(r, 10, 10, 30, 20)
+/// raster_end_frame(r)
+/// let dirty = raster_damage(r)
+/// ignore(dirty.length())
+/// raster_free(r)
+/// ```
 pub fn raster_end_frame(r : Raster) -> Unit {
   ffi_BUI_raster_end_frame(r)
 }
 
 ///|
+/// end_frame that only diffs the given region (everything else is known to be unchanged):
+/// partial redraws cost O(region), not O(window).
+///
 /// C: `void BUI_raster_end_frame_region(BuiRaster * r, int x, int y, int w, int h)`
 pub fn raster_end_frame_region(r : Raster, x : Int, y : Int, w : Int, h : Int) -> Unit {
   ffi_BUI_raster_end_frame_region(r, x, y, w, h)
 }
 
 ///|
-/// C: `void BUI_raster_fill_rect(BuiRaster * r, float x, float y, float w, float h, const float * rgba)`
+/// Draws a filled axis-aligned rectangle into raster, alpha-blending the straight
+/// (unpremultiplied) RGBA color over existing pixels and respecting the current clip rectangle.
+/// Coordinates are floating-point pixel positions with top-left origin and partial pixel
+/// coverage along fractional edges is anti-aliased on the CPU renderer.
+///
+/// - `r`: Target raster to draw into.
+/// - `x`: Left edge x coordinate in pixels (0 is the left edge of the raster).
+/// - `y`: Top edge y coordinate in pixels (0 is the top edge of the raster).
+/// - `w`: Rectangle width in pixels. Draws nothing when w <= 0 (so x + w <= x) or when the
+///   rect lies entirely outside the clip or raster.
+/// - `h`: Rectangle height in pixels. Draws nothing when h <= 0.
+/// - `rgba`: Color as four floats [r, g, b, a] in a FixedArray[Float] of at least 4 elements
+///   (len = 4), each clamped to 0..1 on the CPU path. Straight alpha: rgba[3] is source
+///   opacity (0 draws nothing, 1 is opaque).
+///
+/// Draws directly into the raster's current frame with identity transform; does not use node
+/// layout coordinates and does not run damage diffing itself. On a GPU-attached raster the
+/// rectangle is batched as a GPU instance.
+///
+/// C: `void BUI_raster_fill_rect(BuiRaster * r, float x, float y, float w, float h, const float
+/// * rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(64, 64).unwrap()
+/// let rgba : FixedArray[Float] = [0.2, 0.4, 0.8, 1.0]
+/// raster_fill_rect(r, 4.0, 6.0, 20.0, 12.5, rgba)
+/// let h = raster_height(r)
+/// ignore(h)
+/// raster_free(r)
+/// ```
 pub fn raster_fill_rect(r : Raster, x : Float, y : Float, w : Float, h : Float, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_fill_rect(r, x, y, w, h, rgba)
 }
 
 ///|
-/// C: `void BUI_raster_frame_rect(BuiRaster * r, float x, float y, float w, float h, float thickness, const float * rgba)`
+/// Draws an axis-aligned rectangular outline (stroke of the four sides, not a filled box) into
+/// a raster, subject to its current clip. Uses non-overlapping side rectangles so translucent
+/// border colors are blended exactly once at corners.
+///
+/// - `r`: Target `Raster` handle to draw into. Works on both CPU and GPU-backed rasters (on
+///   GPU it records four rectangle instances).
+/// - `x`: Left edge of the outer rectangle in raster pixel coordinates (float pixels,
+///   top-left origin).
+/// - `y`: Top edge of the outer rectangle in raster pixel coordinates (float pixels).
+/// - `w`: Outer rectangle width in pixels. Must be `> 0.0` for anything to draw.
+/// - `h`: Outer rectangle height in pixels. Must be `> 0.0` for anything to draw.
+/// - `thickness`: Border thickness in pixels, extending inward from the outer rectangle
+///   edges. Must be `> 0.0` for anything to draw.
+/// - `rgba`: `FixedArray[Float]` with at least 4 elements: straight RGBA components `[r, g,
+///   b, a]` in `0.0..1.0`. Pixels with alpha `0` are skipped by the fill path.
+///
+/// Returns without drawing if `thickness <= 0`, `w <= 0` or `h <= 0`.
+///
+/// When `2 * thickness >= w` or `2 * thickness >= h` there is no interior left, and C draws a
+/// solid filled rectangle with `BUI_raster_fill_rect` instead of a frame. For rounded corners
+/// use `raster_round_rect` with corner radius instead.
+///
+/// C: `void BUI_raster_frame_rect(BuiRaster * r, float x, float y, float w, float h, float
+/// thickness, const float * rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(64, 64).unwrap()
+/// let rgba : FixedArray[Float] = [0.2, 0.5, 1.0, 1.0]
+/// raster_frame_rect(r, 4.0, 4.0, 56.0, 56.0, 2.0, rgba)
+/// raster_free(r)
+/// ```
 pub fn raster_frame_rect(r : Raster, x : Float, y : Float, w : Float, h : Float, thickness : Float, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_frame_rect(r, x, y, w, h, thickness, rgba)
 }
 
 ///|
+/// The API raster `r`'s device runs on (after any fall back); BUI_GPU_API_DEFAULT when it draws
+/// on the CPU.
+///
+/// Returned enum value represented as an `Int`.
+///
 /// C: `BuiGpuApi BUI_raster_gpu_api(const BuiRaster * r)`
 pub fn raster_gpu_api(r : Raster) -> Int {
   ffi_BUI_raster_gpu_api(r)
 }
 
 ///|
+/// Attaches (or starts attaching) a GPU render device to raster `r` targeting native window
+/// surface `window_handle` for presentation. Creation normally runs in the background (`wait ==
+/// 0`) so early frames can keep drawing on CPU until the device is ready, or synchronously
+/// blocks until ready/failed (`wait != 0`).
+///
+/// - `r`: Raster to switch to GPU mode. Must stay alive while attachment is pending or
+///   active.
+/// - `window_handle`: Native window target as a `void*` value passed as `UInt64`. On Windows
+///   this is the window's `HWND` value (e.g. from `window_handle(win)`); on X11 it must be
+///   the address of a `BuiGpuX11Window` struct (`display`, `window`, `visual` — struct copied
+///   during this call), NOT a raw X11 window id integer.
+/// - `wait`: If non-zero and this call starts a new attachment, block until background device
+///   creation finishes and then report whether GPU mode is active. If `0`, start background
+///   creation and return immediately without waiting.
+///
+/// Returns: 1 on success/start, 0 on failure: for a fresh `wait == 0` call, 1 means background
+/// creation started; for a fresh `wait != 0` call, 1 means the device is active on `r` after
+/// waiting. If GPU mode or a pending attachment already exists, returns 1 immediately (even
+/// with `wait != 0`, without waiting).
+///
+/// With `wait == 0`, call `raster_gpu_poll(r)` on frames until attachment completes:
+/// `raster_gpu_pending(r)` is 1 while still creating, and `raster_gpu_poll` returns 1 once on
+/// the frame the raster switches to GPU (or 0 on failure/cancel). Switching to GPU reallocates
+/// and drops the CPU pixel buffer so drawing goes through the GPU backend.
+///
+/// Call `raster_gpu_release(r)` before destroying the native window `window_handle` (frees GPU
+/// and any pending device, then resumes CPU drawing on next frame). For kit `Window` objects
+/// prefer `window_set_gpu(win, 1)` instead, which wraps platform-specific attach details.
+///
 /// C: `int BUI_raster_gpu_attach(BuiRaster * r, void * window_handle, int wait)`
 pub fn raster_gpu_attach(r : Raster, window_handle : UInt64, wait : Int) -> Int {
   ffi_BUI_raster_gpu_attach(r, window_handle, wait)
 }
 
 ///|
+/// 1 while attach() still creates the device. A host polls until it is 0, so an idle window
+/// also switches over.
+///
 /// C: `int BUI_raster_gpu_pending(const BuiRaster * r)`
 pub fn raster_gpu_pending(r : Raster) -> Int {
   ffi_BUI_raster_gpu_pending(r)
 }
 
 ///|
+/// Checks whether an asynchronous GPU device startup requested by `raster_gpu_attach(r, handle,
+/// 0)` (`wait = 0`) has finished, and switches the raster over to GPU rendering when ready.
+/// Returns `1` once on the call that switches the renderer so the caller knows to redraw the
+/// entire frame.
+///
+/// - `r`: Raster on which `raster_gpu_attach` was previously called.
+///
+/// Returns: `1` on the single poll call that switches `r` from software to GPU rendering
+/// (renderer changed); `0` while still starting, if device creation failed, when already
+/// switched in an earlier poll, or if never attached.
+///
+/// On a switch (`1` returned), `r` drops its CPU pixel buffer (`raster_alloc`) and begins GPU
+/// mode, so the whole frame must be redrawn even if nothing in the UI changed.
+///
+/// Poll regularly even when the window is otherwise idle so switch-over happens promptly;
+/// `raster_gpu_pending(r)` reports whether creation is still in progress and `raster_is_gpu(r)`
+/// reports active GPU mode.
+///
 /// C: `int BUI_raster_gpu_poll(BuiRaster * r)`
 pub fn raster_gpu_poll(r : Raster) -> Int {
   ffi_BUI_raster_gpu_poll(r)
 }
 
 ///|
+/// Frees the GPU device and waits for a device that is still starting. Call it before the
+/// window is destroyed. The raster draws on the CPU again from its next frame.
+///
 /// C: `void BUI_raster_gpu_release(BuiRaster * r)`
 pub fn raster_gpu_release(r : Raster) -> Unit {
   ffi_BUI_raster_gpu_release(r)
 }
 
 ///|
-/// C: `void BUI_raster_gradient(BuiRaster * r, float x, float y, float w, float h, const float * tl, const float * tr, const float * br, const float * bl)`
+/// Rectangle with bilinear corner colors (top-left, top-right, bottom-right, bottom-left).
+///
+/// - `tl`: `FixedArray` with at least 4 elements
+/// - `tr`: `FixedArray` with at least 4 elements
+/// - `br`: `FixedArray` with at least 4 elements
+/// - `bl`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_gradient(BuiRaster * r, float x, float y, float w, float h, const float
+/// * tl, const float * tr, const float * br, const float * bl)`
 pub fn raster_gradient(r : Raster, x : Float, y : Float, w : Float, h : Float, tl : FixedArray[Float], tr : FixedArray[Float], br : FixedArray[Float], bl : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_gradient(r, x, y, w, h, tl, tr, br, bl)
 }
 
 ///|
+/// Returns the current height (number of pixel rows) of a raster's framebuffer in pixels.
+/// Tracks the height requested at raster_create or the latest size-changing raster_begin_frame.
+///
+/// - `r`: Raster handle to query.
+///
+/// Returns: Framebuffer height in pixels (at least 1 for any live raster: raster_create clamps
+/// non-positive width or height to 1).
+///
+/// Pair with raster_width(r) for full dimensions. raster_begin_frame(r, w, h) only resizes when
+/// both w and h are positive; passing w or h <= 0 leaves the previous height unchanged.
+///
 /// C: `int BUI_raster_height(const BuiRaster * r)`
 pub fn raster_height(r : Raster) -> Int {
   ffi_BUI_raster_height(r)
 }
 
 ///|
-/// C: `void BUI_raster_hsv_circle(BuiRaster * r, float cx, float cy, float radius, float value)`
+/// HSV color wheel (Blender's layout: red at the bottom, saturation grows outward) at
+/// brightness `value`, anti-aliased edge.
+///
+/// C: `void BUI_raster_hsv_circle(BuiRaster * r, float cx, float cy, float radius, float
+/// value)`
 pub fn raster_hsv_circle(r : Raster, cx : Float, cy : Float, radius : Float, value : Float) -> Unit {
   ffi_BUI_raster_hsv_circle(r, cx, cy, radius, value)
 }
 
 ///|
-/// C: `void BUI_raster_image(BuiRaster * r, float x, float y, float w, float h, const BuiPixmap * img, const float * src, float alpha, int flags)`
+/// Draws the `src` part of `img` (x, y, w, h in image pixels; NULL = all of it) into x, y, w,
+/// h, filtered, times `alpha`, premultiplied source-over. 1:1 on whole pixels is an exact copy.
+///
+/// - `src`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_image(BuiRaster * r, float x, float y, float w, float h, const BuiPixmap
+/// * img, const float * src, float alpha, int flags)`
 pub fn raster_image(r : Raster, x : Float, y : Float, w : Float, h : Float, img : Pixmap, src : FixedArray[Float], alpha : Float, flags : Int) -> Unit {
   ffi_BUI_raster_image(r, x, y, w, h, img, src, alpha, flags)
 }
 
 ///|
+/// Force the next end_frame to report the full frame as damaged.
+///
 /// C: `void BUI_raster_invalidate(BuiRaster * r)`
 pub fn raster_invalidate(r : Raster) -> Unit {
   ffi_BUI_raster_invalidate(r)
 }
 
 ///|
+/// Reports whether a raster currently has an active GPU renderer device attached (`r->gpu !=
+/// NULL`), meaning subsequent primitive drawing uses the GPU path. Returns 0 while drawing on
+/// the software raster.
+///
+/// - `r`: `Raster` handle to inspect. C reads `r->gpu` directly, so pass a valid raster
+///   handle.
+///
+/// Returns: 1 when an active GPU device backend is attached to the raster, 0 when using the
+/// software raster (or before GPU startup completes).
+///
+/// Asynchronous GPU startup sets `r->gpu_pending` first and only sets `r->gpu` once polling
+/// reports the device ready (`BUI_raster_gpu_poll`). Check `BUI_raster_gpu_pending` for pending
+/// startup; device creation failure or `BUI_raster_gpu_release` leaves `r->gpu == NULL` and
+/// `raster_is_gpu` 0.
+///
+/// New native windows start on GPU only when `BUI_gpu_set_default(1)` or `BUI_GPU=1` (or
+/// `window_set_gpu` per window) enabled it; plain rasters from `raster_create` stay on CPU
+/// unless attached with `BUI_raster_gpu_attach`. This raster-level check differs from
+/// `BK_window_gpu`, which reports window-level GPU presentation state.
+///
 /// C: `int BUI_raster_is_gpu(const BuiRaster * r)`
 pub fn raster_is_gpu(r : Raster) -> Int {
   ffi_BUI_raster_is_gpu(r)
 }
 
 ///|
-/// C: `void BUI_raster_line(BuiRaster * r, float x1, float y1, float x2, float y2, float width, const float * rgba)`
+/// Draws a line segment from `(x1, y1)` to `(x2, y2)` into raster `r` with thickness `width`
+/// pixels and color `rgba`. Horizontal and vertical segments draw crisp, pixel-aligned filled
+/// spans; diagonal segments draw anti-aliased capsules.
+///
+/// - `r`: Target raster (CPU or GPU-attached); drawing is clipped to `r`'s current clip
+///   rectangle.
+/// - `x1`: Start x coordinate in raster pixels (origin top-left, x increasing rightward). For
+///   horizontal lines integer coordinates address the pixel column at that x; diagonals use
+///   `(x + 0.5, y + 0.5)` pixel centers.
+/// - `y1`: Start y coordinate in raster pixels (y increasing downward). For a horizontal line
+///   (`y1 == y2`), pixel row `y1` is used at `width = 1` (span centered as `y1 - (width - 1)
+///   * 0.5`).
+/// - `x2`: End x coordinate in raster pixels. For axis-aligned lines, horizontal extent is
+///   `[min(x1, x2), max(x1, x2))` with a minimum length of 1 pixel.
+/// - `y2`: End y coordinate in raster pixels. For vertical lines, vertical extent is
+///   `[min(y1, y2), max(y1, y2))` with a minimum length of 1 pixel.
+/// - `width`: Line thickness in pixels; any value `<= 0` is replaced with `1.0` (thin 1px
+///   line, not disabled).
+/// - `rgba`: Color as `FixedArray[Float]` of at least 4 elements `[r, g, b, a]` in `0.0..1.0`
+///   (each component clamped to `0..1` when converting to 8-bit paint; alpha `<= 0` draws
+///   nothing).
+///
+/// Color channels and alpha are given straight (unpremultiplied) `0.0..1.0` floats; blending
+/// premultiplies internally. On a raster without `raster_set_alpha(r, 1)`, blended pixels store
+/// alpha byte 0 as usual.
+///
+/// Works immediately on a fresh `raster_create` raster and respects `raster_set_clip`; on a
+/// GPU-attached raster diagonal lines enqueue GPU line instances when `rgba[3] > 0`.
+///
+/// C: `void BUI_raster_line(BuiRaster * r, float x1, float y1, float x2, float y2, float width,
+/// const float * rgba)`
 pub fn raster_line(r : Raster, x1 : Float, y1 : Float, x2 : Float, y2 : Float, width : Float, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_line(r, x1, y1, x2, y2, width, rgba)
 }
 
 ///|
-/// C: `void BUI_raster_mesh(BuiRaster * r, const BuiMeshVertex * vtx, int n_vtx, const void * idx, int n_idx, int flags, int tex, const float * clip, float ox, float oy)`
+/// Draws `n_idx / 3` triangles: vertex `vtx[idx[i]]` translated by (ox, oy), colored `col *
+/// texel(u, v)` and blended source-over with straight alpha (Dear ImGui's SRC_ALPHA,
+/// ONE_MINUS_SRC_ALPHA). `tex` 0 samples white. Pixels whose centers fall inside a triangle are
+/// drawn (top-left rule, 1/256 px vertex precision, like D3D): anti-aliasing comes from the
+/// mesh itself (ImGui's AA fringes). `clip` (x0, y0, x1, y1 in vertex space, also translated;
+/// NULL = none) narrows the raster's clip, truncated to whole pixels like a scissor rectangle.
+/// Works in raster views (band threads).
+///
+/// - `clip`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_mesh(BuiRaster * r, const BuiMeshVertex * vtx, int n_vtx, const void *
+/// idx, int n_idx, int flags, int tex, const float * clip, float ox, float oy)`
 pub fn raster_mesh(r : Raster, vtx : MeshVertex, n_vtx : Int, idx : Bytes, n_idx : Int, flags : Int, tex : Int, clip : FixedArray[Float], ox : Float, oy : Float) -> Unit {
   ffi_BUI_raster_mesh(r, vtx, n_vtx, idx, n_idx, flags, tex, clip, ox, oy)
 }
 
 ///|
-/// C: `void BUI_raster_points(BuiRaster * r, const float (*)[2] coords, const float (*)[4] colors, int count, float size)`
+/// Draws `count` filled anti-aliased circular dots at given pixel centers into raster `r`, each
+/// with its own RGBA color, respecting the raster's clip rectangle and alpha mode. Each dot is
+/// drawn as a filled circle (`BUI_raster_circle` with `line_width = 0`) of radius `max(0.5,
+/// size * 0.5)` pixels.
+///
+/// - `r`: Target raster to draw into (call inside a frame, e.g. between `raster_begin_frame`
+///   and `raster_end_frame`, or a render pass).
+/// - `coords`: `FixedArray[Float]` of point center coordinates `(x, y)` in raster pixels (`x`
+///   right, `y` down from top-left), 2 floats per point with length at least `2 * count`.
+/// - `colors`: `FixedArray[Float]` of straight RGBA colors `[r, g, b, a]` (floats in
+///   `0.0..1.0`), 4 floats per point with length at least `4 * count`.
+/// - `count`: Number of points to draw. Loop runs for `0 <= i < count`, so `count <= 0` draws
+///   nothing.
+/// - `size`: Nominal dot diameter in pixels. Effective radius is `max(0.5, size * 0.5)`, so
+///   effective diameter is at least `1.0` pixel (any `size <= 1.0` draws dots of radius `0.5`
+///   px, i.e. 1 px across).
+///
+/// Does not begin or end a frame or compute damage itself; call `raster_begin_frame` before
+/// drawing and `raster_end_frame` afterwards to get damage rectangles.
+///
+/// C: `void BUI_raster_points(BuiRaster * r, const float (*)[2] coords, const float (*)[4]
+/// colors, int count, float size)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(64, 64).unwrap()
+/// raster_begin_frame(r, 64, 64)
+/// raster_clear(r, 0, 0, 64, 64)
+/// let coords : FixedArray[Float] = [16.0, 16.0, 48.0, 32.0]
+/// let colors : FixedArray[Float] = [
+///   1.0, 0.0, 0.0, 1.0,
+///   0.0, 1.0, 0.0, 1.0,
+/// ]
+/// raster_points(r, coords, colors, 2, 8.0)
+/// raster_end_frame(r)
+/// raster_free(r)
+/// ```
 pub fn raster_points(r : Raster, coords : FixedArray[Float], colors : FixedArray[Float], count : Int, size : Float) -> Unit {
   ffi_BUI_raster_points(r, coords, colors, count, size)
 }
 
 ///|
-/// C: `void BUI_raster_polygon(BuiRaster * r, const float (*)[2] points, int n, const float * rgba)`
+/// Filled polygon (even-odd), anti-aliased; `points` holds `n` x/y pairs.
+///
+/// - `points`: `FixedArray` with 2 elements per item (at least `2 * n` elements for `n`
+///   items)
+/// - `rgba`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_polygon(BuiRaster * r, const float (*)[2] points, int n, const float *
+/// rgba)`
 pub fn raster_polygon(r : Raster, points : FixedArray[Float], n : Int, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_polygon(r, points, n, rgba)
 }
 
 ///|
+/// Blit damaged regions (or everything when `full`) straight to a native window: an HWND on
+/// Windows. Returns 0 when unsupported on this platform.
+///
+/// - `window_handle`: raw C pointer address as `UInt64` (`0` for `NULL`)
+///
 /// C: `int BUI_raster_present_native(BuiRaster * r, void * window_handle, int full)`
 pub fn raster_present_native(r : Raster, window_handle : UInt64, full : Int) -> Int {
   ffi_BUI_raster_present_native(r, window_handle, full)
 }
 
 ///|
-/// C: `void BUI_raster_round_rect(BuiRaster * r, float x, float y, float w, float h, float radius, const float * rgba)`
+/// Draws a filled rounded rectangle with a uniform corner radius into raster, alpha-blending
+/// straight RGBA over existing pixels and respecting the current clip rectangle. Corners are
+/// anti-aliased on the CPU renderer, and radius is capped to half the smaller side so large
+/// radii never invert.
+///
+/// - `r`: Target raster to draw into.
+/// - `x`: Left edge x coordinate in pixels (top-left origin).
+/// - `y`: Top edge y coordinate in pixels.
+/// - `w`: Rectangle width in pixels; draws nothing when w <= 0.
+/// - `h`: Rectangle height in pixels; draws nothing when h <= 0.
+/// - `radius`: Corner radius in pixels. Internally clamped to min(w/2, h/2); effective radius
+///   <= 0.25 px (including 0 or negative) draws a plain sharp rectangle via
+///   BUI_raster_fill_rect.
+/// - `rgba`: Four floats [r, g, b, a] in a FixedArray[Float] of at least 4 elements (len =
+///   4), each clamped to 0..1 on CPU. Straight (unpremultiplied) alpha.
+///
+/// Fills the shape only; for a sharp-cornered outline stroke use raster_frame_rect (which draws
+/// four non-overlapping edge rectangles so translucent borders blend once). For a capsule/pill,
+/// pass radius = min(w, h) * 0.5.
+///
+/// C: `void BUI_raster_round_rect(BuiRaster * r, float x, float y, float w, float h, float
+/// radius, const float * rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(100, 50).unwrap()
+/// let fill : FixedArray[Float] = [0.15, 0.6, 0.35, 1.0]
+/// raster_round_rect(r, 5.0, 5.0, 90.0, 40.0, 8.0, fill)
+/// raster_round_rect(r, 5.0, 5.0, 40.0, 40.0, 20.0, fill)
+/// raster_free(r)
+/// ```
 pub fn raster_round_rect(r : Raster, x : Float, y : Float, w : Float, h : Float, radius : Float, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_round_rect(r, x, y, w, h, radius, rgba)
 }
 
 ///|
+/// Keep alpha: the frame becomes premultiplied 0xAARRGGBB, starting transparent where
+/// BUI_raster_clear clears it (a transparent window). Off (the default), the alpha byte stays 0
+/// and the frame is opaque 0x00RRGGBB. A GPU renderer takes the setting when it is attached
+/// (the window needs an alpha surface: a 32-bit visual, a composition swap chain), so set it
+/// first.
+///
 /// C: `void BUI_raster_set_alpha(BuiRaster * r, int on)`
 pub fn raster_set_alpha(r : Raster, on : Int) -> Unit {
   ffi_BUI_raster_set_alpha(r, on)
 }
 
 ///|
+/// Clip subsequent drawing; w/h <= 0 removes the clip.
+///
 /// C: `void BUI_raster_set_clip(BuiRaster * r, int x, int y, int w, int h)`
 pub fn raster_set_clip(r : Raster, x : Int, y : Int, w : Int, h : Int) -> Unit {
   ffi_BUI_raster_set_clip(r, x, y, w, h)
 }
 
 ///|
+/// Stores the font family and style flags on a raster for subsequent `BUI_raster_text` calls.
+/// Does not draw text, choose a font size (em size in pixels is passed per `BUI_raster_text`
+/// call), or immediately load glyphs.
+///
+/// - `r`: Target `Raster` handle on which text will later be drawn with `raster_text`.
+/// - `family`: Font family name or CSS font-family list string, for example `"Inter"` or `"A,
+///   'B', serif"` (list parsing splits on commas and trims surrounding spaces/quotes). Pass
+///   `""` for the default/platform UI font. C copies the string into a fixed 256-byte buffer
+///   (`font_family[256]`), truncating at 255 bytes if longer.
+/// - `flags`: Bitwise OR of `BUI_FONT_*` flags: `BUI_FONT_BOLD` (1), `BUI_FONT_ITALIC` (2),
+///   `BUI_FONT_UNDERLINE` (4, drawing decoration) and optionally Han language hints
+///   `BUI_FONT_HAN_JA` (16) or `BUI_FONT_HAN_KO` (32). Pass `0` for regular text.
+///
+/// Only the font family and flags are stored on `r` (`r->font_family` and `r->font_flags`);
+/// `BUI_raster_text` uses them together with the `size` argument passed to each text call. In
+/// `font_open`, `""` and `"TkDefaultFont"` both resolve to the default family key.
+///
+/// Independent of this raster setting, `text_measure` and `BUI_text_prepare` take explicit
+/// `family` and `flags` arguments.
+///
 /// C: `void BUI_raster_set_font(BuiRaster * r, const char * family, int flags)`
 pub fn raster_set_font(r : Raster, family : String, flags : Int) -> Unit {
   ffi_BUI_raster_set_font(r, family, flags)
 }
 
 ///|
-/// C: `void BUI_raster_shadow(BuiRaster * r, float x, float y, float w, float h, float radius, float size, float alpha)`
+/// Soft drop shadow around a rounded box (menus/popups), fading out over `size` pixels from
+/// `alpha`.
+///
+/// C: `void BUI_raster_shadow(BuiRaster * r, float x, float y, float w, float h, float radius,
+/// float size, float alpha)`
 pub fn raster_shadow(r : Raster, x : Float, y : Float, w : Float, h : Float, radius : Float, size : Float, alpha : Float) -> Unit {
   ffi_BUI_raster_shadow(r, x, y, w, h, radius, size, alpha)
 }
 
 ///|
+/// A BuiGpuSink that renders into `r` (user pointer is the raster).
+///
+/// Returns a `GpuSink?` box around a borrowed C pointer: `None` when C returns `NULL` (or when
+/// a required argument box is already freed). Do not free the underlying C object through this
+/// box.
+///
 /// C: `const BuiGpuSink * BUI_raster_sink(BuiRaster * r)`
 pub fn raster_sink(r : Raster) -> GpuSink? {
   gpusink_opt(ffi_BUI_raster_sink(r))
 }
 
 ///|
-/// C: `void BUI_raster_sphere(BuiRaster * r, float cx, float cy, float radius, const float * light, const float * rgba)`
+/// Lit sphere (normal ball): `light` is the direction (x right, y up, z out).
+///
+/// - `light`: `FixedArray` with at least 3 elements
+/// - `rgba`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_sphere(BuiRaster * r, float cx, float cy, float radius, const float *
+/// light, const float * rgba)`
 pub fn raster_sphere(r : Raster, cx : Float, cy : Float, radius : Float, light : FixedArray[Float], rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_sphere(r, cx, cy, radius, light, rgba)
 }
 
 ///|
+/// Fills all of `target` with rgba as given (nothing is premultiplied or clamped).
+///
+/// - `rgba`: `FixedArray` with at least 4 elements
+///
 /// C: `int BUI_raster_target_clear(BuiRaster * r, int target, const float * rgba)`
 pub fn raster_target_clear(r : Raster, target : Int, rgba : FixedArray[Float]) -> Int {
   ffi_BUI_raster_target_clear(r, target, rgba)
 }
 
 ///|
-/// C: `int BUI_raster_text(BuiRaster * r, float x, float y, const char * utf8, int len, float size, const float * rgba)`
+/// Draws UTF-8 text `utf8` into raster `r` at font em size `size` pixels using the raster's
+/// current font (`raster_set_font`, defaulting to the platform UI font when unset). `(x, y)`
+/// positions the pen with `y` as the text baseline in raster pixels. Returns 1 when text was
+/// drawn or nothing needed drawing, and 0 when no font face could be loaded.
+///
+/// - `r`: Target raster whose font family and flags (set via `raster_set_font(r, family,
+///   flags)`) are used.
+/// - `x`: Pen start x coordinate in raster pixels; glyph mask placement rounds to nearest
+///   pixel (`floor(x + 0.5)`).
+/// - `y`: Baseline y coordinate in raster pixels (y down: ascenders above `y`, descenders
+///   below `y`; placement also rounds `y` with `floor(y + 0.5)`).
+/// - `utf8`: UTF-8 string to draw.
+/// - `len`: Number of UTF-8 bytes to draw from `utf8`. Must be `> 0` (and `<=` the UTF-8 byte
+///   length of `utf8`): `len <= 0` draws nothing and returns 1 rather than meaning
+///   NUL-terminated. For ASCII `utf8.length()` equals byte length; for non-ASCII compute
+///   UTF-8 byte length, not MoonBit UTF-16 `String.length()`.
+/// - `size`: Font size as em size in pixels (`Float`, e.g. `14.0` or `16.0`).
+/// - `rgba`: Text color `[r, g, b, a]` in `FixedArray[Float]` of at least 4 elements,
+///   components `0.0..1.0` (alpha `<= 0` blends nothing).
+///
+/// Returns: 1 on success (including `len <= 0` or whitespace-only text that draws no glyph
+/// mask), 0 when no font face is available for the raster's font at `size`.
+///
+/// Uses `r->font_family` and `r->font_flags` set by `raster_set_font` (pass family `""` there
+/// for the platform UI font, and `BUI_FONT_*` bitmask flags such as `BUI_FONT_BOLD`). Unlike
+/// `text_width`, `len < 0` is NOT treated as NUL-terminated.
+///
+/// Internally calls `text_prepare` and `raster_text_run`. For parallel drawing across threads,
+/// prepare runs once on one thread with `text_prepare` and draw them with `raster_text_run` on
+/// workers.
+///
+/// C: `int BUI_raster_text(BuiRaster * r, float x, float y, const char * utf8, int len, float
+/// size, const float * rgba)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(200, 40).unwrap()
+/// raster_set_font(r, "", 0)
+/// let white : FixedArray[Float] = [1.0, 1.0, 1.0, 1.0]
+/// ignore(raster_text(r, 4.0, 28.0, "Hello", 5, 16.0, white))
+/// raster_free(r)
+/// ```
 pub fn raster_text(r : Raster, x : Float, y : Float, utf8 : String, len : Int, size : Float, rgba : FixedArray[Float]) -> Int {
   ffi_BUI_raster_text(r, x, y, utf8, len, size, rgba)
 }
 
 ///|
-/// C: `void BUI_raster_text_run(BuiRaster * r, float x, float y, const BuiTextRun * run, const float * rgba)`
+/// Draws a prepared text run `run` (built by `text_prepare`) into raster `r` at pen position
+/// `(x, y)` in raster pixels, where `x` is the left pen origin and `y` is the text baseline.
+/// Tint the glyph coverage with `rgba` and blend with the existing frame respecting the raster
+/// clip. This function only draws and does not advance any pen cursor or return a width.
+///
+/// - `r`: Raster to draw the text into.
+/// - `x`: Left pen x coordinate in pixels (snapped via `floorf(x + 0.5f)` for mask
+///   placement).
+/// - `y`: Baseline y coordinate in pixels (`dy = floorf(y + 0.5f) - ascent_offset`, placing
+///   the run's glyph mask relative to its baseline ascent; not the top of the text box).
+/// - `run`: Prepared text run obtained from `text_prepare(family, flags, size, utf8, len,
+///   r_width)`. Drawing a stale handle whose `text_generation()` changed since preparation is
+///   a safe no-op (the binding rejects it before calling C).
+/// - `rgba`: `FixedArray[Float]` of at least 4 floats `[r, g, b, a]` in `0.0..1.0` for the
+///   text color; alpha `<= 0.0` draws nothing.
+///
+/// Prepared runs live in the text engine's run cache (the MoonBit handle is borrowed, `owned ==
+/// 0`) and are only drawable while `BUI_text_generation()` (`text_generation()`) is unchanged
+/// (font rescans/cache flushes bump it and free old masks). `@bui` `TextRun` boxes record their
+/// generation at preparation: stale handles are rejected safely (`raster_text_run` draws
+/// nothing and `text_run_mask` returns `None`), so re-prepare with `text_prepare` to draw
+/// again.
+///
+/// `text_prepare` builds the glyph mask and should run on one thread (with `len > 0` byte
+/// length of UTF-8, returning `None` for empty or whitespace-only runs), while drawing the
+/// prepared run is read-only on `run`; position consecutive runs using the advance width
+/// written by `text_prepare`'s `r_width`.
+///
+/// C: `void BUI_raster_text_run(BuiRaster * r, float x, float y, const BuiTextRun * run, const
+/// float * rgba)`
 pub fn raster_text_run(r : Raster, x : Float, y : Float, run : TextRun, rgba : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_text_run(r, x, y, run, rgba)
 }
 
 ///|
-/// C: `void BUI_raster_triangles(BuiRaster * r, const float (*)[2] coords, const float (*)[4] colors, int count)`
+/// Draws non-indexed triangles with per-vertex colors into raster, interpolating vertex colors
+/// across each triangle and alpha-blending within the current clip rectangle. Vertices are
+/// consumed sequentially in groups of three, so count is the number of vertices, not the number
+/// of triangles.
+///
+/// - `r`: Target raster to draw into.
+/// - `coords`: Flattened vertex positions in pixels: count (x, y) pairs, requiring a
+///   FixedArray[Float] of at least 2 * count elements (stride = 2: coords[2*i] and coords[2*i
+///   + 1] are vertex i's x and y; top-left origin).
+/// - `colors`: Flattened per-vertex colors: count (r, g, b, a) quadruples, requiring a
+///   FixedArray[Float] of at least 4 * count elements (stride = 4: colors[4*i .. 4*i + 3]
+///   belong to vertex i, in 0..1 straight alpha), matched one-to-one with coords.
+/// - `count`: Number of vertices to draw (must be >= 0, and a multiple of 3 for complete
+///   triangles). C processes complete triples only (a trailing count % 3 vertices are
+///   ignored) and skips zero-area (degenerate) triangles.
+///
+/// On the CPU software path, either vertex winding order works (negative-area triangles are
+/// reoriented), and shared edges follow a top-left fill rule so adjacent triangles do not
+/// double-blend seam pixels; buffer lengths are not passed separately, so callers must size
+/// them for count.
+///
+/// C: `void BUI_raster_triangles(BuiRaster * r, const float (*)[2] coords, const float (*)[4]
+/// colors, int count)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let r = raster_create(64, 64).unwrap()
+/// let coords : FixedArray[Float] = [8.0, 8.0, 56.0, 8.0, 8.0, 56.0]
+/// let colors : FixedArray[Float] = [1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
+/// raster_triangles(r, coords, colors, 3)
+/// ignore(raster_pixels(r))
+/// raster_free(r)
+/// ```
 pub fn raster_triangles(r : Raster, coords : FixedArray[Float], colors : FixedArray[Float], count : Int) -> Unit {
   ffi_BUI_raster_triangles(r, coords, colors, count)
 }
 
 ///|
-/// C: `void BUI_raster_view(const BuiRaster * src, BuiRaster * dst, int x0, int y0, int x1, int y1)`
+/// Initializes a lightweight view raster descriptor over `src`'s existing pixels, clipped to
+/// `[x0, x1) x [y0, y1)` intersected with `src`'s current clip. Drawing into the view draws
+/// into `src`'s pixels; views themselves never run frame begin/end, compute damage or present.
+///
+/// - `src`: Source `Raster` whose struct fields and pixel buffer are shared. Its pixels and
+///   allocation must stay alive for as long as any view draws into them.
+/// - `dst`: Destination `BuiRaster` storage. In C `dst` must point at writable raw memory of
+///   at least `BUI_raster_view_size()` bytes (`sizeof(BuiRaster)`): C executes `*dst = *src`
+///   and then overwrites only `cx0, cy0, cx1, cy1`, copying every field (pixel pointers, GPU
+///   pointer, damage pointers, sink, etc.) from `src`. The MoonBit binding types this
+///   parameter as a `Raster` handle, so read `notes` carefully before passing any handle.
+/// - `x0`: Left clip edge in `src` pixel coordinates (inclusive); intersected with `src->cx0`
+///   and clamped to `[0, src->w]`.
+/// - `y0`: Top clip edge in `src` pixel coordinates (inclusive); intersected with `src->cy0`
+///   and clamped to `[0, src->h]`.
+/// - `x1`: Right clip edge in `src` pixel coordinates (exclusive); intersected with
+///   `src->cx1`, clamped to `[0, src->w]`, and lower-bounded by the resulting `cx0` so an
+///   inverted range becomes an empty clip.
+/// - `y1`: Bottom clip edge in `src` pixel coordinates (exclusive); intersected with
+///   `src->cy1`, clamped to `[0, src->h]`, and lower-bounded by the resulting `cy0` so an
+///   inverted range becomes an empty clip.
+///
+/// `dst` in upstream C is temporary caller-owned raw storage, not a raster created by
+/// `BUI_raster_create`: kit code mallocs `BUI_raster_view_size()` bytes, calls
+/// `BUI_raster_view`, draws into the view, and calls plain `free(view)` (never
+/// `BUI_raster_free(view)`). Releasing raw view storage does not touch `src`'s pixels.
+///
+/// Do not pass a normal owned `Raster` created by `raster_create` (or `window_raster`) as `dst`
+/// in MoonBit: overwriting `*dst` leaks its original pixel/damage allocations and leaves it
+/// sharing `src`'s `pix`/`prev`/`damage`/`scratch` pointers, causing double frees or invalid
+/// GPU cleanup when either owned handle is later freed. With properly separate raw view
+/// storage, the header allows drawing from multiple threads into views covering disjoint
+/// rectangles.
+///
+/// C: `void BUI_raster_view(const BuiRaster * src, BuiRaster * dst, int x0, int y0, int x1, int
+/// y1)`
 pub fn raster_view(src : Raster, dst : Raster, x0 : Int, y0 : Int, x1 : Int, y1 : Int) -> Unit {
   ffi_BUI_raster_view(src, dst, x0, y0, x1, y1)
 }
 
 ///|
+/// Parallel rasterisation. A view draws into `src`'s pixels, clipped to src's clip and the
+/// rectangle [x0, x1) x [y0, y1); views over disjoint rectangles may be drawn into from
+/// different threads. `dst` points at BUI_raster_view_size() bytes. Views only draw: no frames,
+/// damage or present.
+///
 /// C: `size_t BUI_raster_view_size(void)`
 pub fn raster_view_size() -> UInt64 {
   ffi_BUI_raster_view_size()
 }
 
 ///|
-/// C: `void BUI_raster_widget(BuiRaster * r, float x, float y, float w, float h, float radius, int corners, const float * inner_top, const float * inner_bottom, const float * outline, float outline_width, const float * emboss)`
+/// One Blender widget base (the GPU_SHADER_2D_WIDGET_BASE look) in a single pass: inner fill
+/// shaded from `inner_top` to `inner_bottom`, an `outline_width` outline inside the edge, and
+/// an emboss line just below the box. Corners not in `corners` are square. Any color may be
+/// NULL.
+///
+/// - `inner_top`: `FixedArray` with at least 4 elements
+/// - `inner_bottom`: `FixedArray` with at least 4 elements
+/// - `outline`: `FixedArray` with at least 4 elements
+/// - `emboss`: `FixedArray` with at least 4 elements
+///
+/// C: `void BUI_raster_widget(BuiRaster * r, float x, float y, float w, float h, float radius,
+/// int corners, const float * inner_top, const float * inner_bottom, const float * outline,
+/// float outline_width, const float * emboss)`
 pub fn raster_widget(r : Raster, x : Float, y : Float, w : Float, h : Float, radius : Float, corners : Int, inner_top : FixedArray[Float], inner_bottom : FixedArray[Float], outline : FixedArray[Float], outline_width : Float, emboss : FixedArray[Float]) -> Unit {
   ffi_BUI_raster_widget(r, x, y, w, h, radius, corners, inner_top, inner_bottom, outline, outline_width, emboss)
 }
 
 ///|
+/// Draws one Blender `GPU_SHADER_2D_WIDGET_BASE`-style rounded-box backdrop described by
+/// `params` into raster `r` in a single anti-aliased pass, in raster/screen pixels (origin
+/// top-left, y down). Draws the inner shaded gradient fill inside an outline band of thickness
+/// `pixelsize` and an optional emboss highlight line just below the box. Honors per-corner
+/// rounding and raster clipping on both CPU and GPU rasters.
+///
+/// - `r`: Target raster to draw onto.
+/// - `params`: `WidgetBase` struct handle (`WidgetBase::new()` plus setters). `rect`
+///   (`set_rect(0..3, v)`) is outer `x, y, w, h` in pixels (`w <= 0` or `h <= 0` draws
+///   nothing). `rad`/`radi` are outer and inner corner radii in pixels; `corners` is a
+///   `BUI_CORNER_*` mask (`BUI_CORNER_TOP_LEFT` 1, `TOP_RIGHT` 2, `BOTTOM_RIGHT` 4,
+///   `BOTTOM_LEFT` 8, `BUI_CORNER_ALL` 15). `inner1` and `inner2` (each 4 RGBA floats) are
+///   shade start (top, or left when `shade_horizontal != 0`) and shade end (bottom/right);
+///   `outline` is outline RGBA; `emboss` is bottom emboss RGBA; `alpha_checker != 0` draws a
+///   checkerboard under the inner color; `pixelsize` is the outline/border width
+///   (`U.pixelsize`).
+///
+/// `WidgetBase::new()` zero-initializes every field, and drawing is skipped entirely unless at
+/// least one of `inner1[3] > 0`, `inner2[3] > 0`, `outline[3] > 0`, `emboss[3] > 0` or
+/// `alpha_checker != 0` is true. Always set color alphas and `corners` (`BUI_CORNER_ALL` for
+/// all four rounded) explicitly.
+///
+/// `pixelsize <= 0` falls back to `1.0`; `rad` is clamped to `0 .. min(w, h)/2` and `radi` to
+/// `0 .. min(inner_w, inner_h)/2`. `inner1 == inner2` draws a flat inner fill instead of a
+/// gradient. Colors are straight RGBA `0..1` floats; for a simple widget box with explicit
+/// `outline_width` see `raster_widget` or `raster_widget_opts`.
+///
 /// C: `void BUI_raster_widget_base(BuiRaster * r, const BuiWidgetBase * params)`
 pub fn raster_widget_base(r : Raster, params : WidgetBase) -> Unit {
   ffi_BUI_raster_widget_base(r, params)
 }
 
 ///|
+/// Returns the current pixel width of raster `r`'s frame (`r->w`). Equals the width given to
+/// `raster_create` unless changed by a subsequent `raster_begin_frame(r, width, height)` with
+/// new positive dimensions.
+///
+/// - `r`: Raster whose frame width is read.
+///
+/// Returns: Current frame width in pixels (`r->w`; always at least `1` for an allocated raster
+/// because buffer allocation clamps dimensions to `>= 1` px).
+///
+/// `raster_begin_frame` only resizes when both new `width` and `height` are `> 0`; non-positive
+/// sizes keep the previous dimensions.
+///
 /// C: `int BUI_raster_width(const BuiRaster * r)`
 pub fn raster_width(r : Raster) -> Int {
   ffi_BUI_raster_width(r)
 }
 
 ///|
+/// A w x h target of `format`, transparent black until drawn into; 0 on failure.
+///
 /// C: `int BUI_target_create(int w, int h, int format)`
 pub fn target_create(w : Int, h : Int, format : Int) -> Int {
   ffi_BUI_target_create(w, h, format)
 }
 
 ///|
+/// Registers a TrueType/OpenType font (copied) under `family` with style `flags` (BUI_FONT_BOLD
+/// | BUI_FONT_ITALIC). Needed where the platform has no font folders (wasm); elsewhere it adds
+/// to them. Returns 0 on bad data.
+///
 /// C: `int BUI_text_add_font(const char * family, int flags, const void * data, int len)`
 pub fn text_add_font(family : String, flags : Int, data : Bytes, len : Int) -> Int {
   ffi_BUI_text_add_font(family, flags, data, len)
 }
 
 ///|
+/// Returns the process-global generation counter of the native text-run, font-slot and glyph
+/// caches (unsigned in C, Int in MoonBit). Prepared text runs returned by text_prepare are
+/// guaranteed valid only while this counter remains unchanged.
+///
+/// Returns: Current text cache generation number (starts at 1 and increases whenever cached
+/// runs, fonts or glyphs are flushed).
+///
+/// Increments whenever cached runs, font slots or glyph bitmaps are flushed: run cache capacity
+/// eviction, font cache capacity eviction, registering custom fonts, rescanning fonts, etc.
+/// Text measuring or preparing itself can trigger a flush.
+///
+/// `@bui` `TextRun` boxes record this generation when prepared and reject stale handles safely
+/// after it changes (`text_run_mask` returns `None`, `raster_text_run` is a no-op, never
+/// touching freed run memory). Compare `text_generation()` for your own layout/cached-advance
+/// structures, and call `text_prepare` again to get a fresh `TextRun` for drawing.
+///
 /// C: `unsigned int BUI_text_generation(void)`
 pub fn text_generation() -> Int {
   ffi_BUI_text_generation()
 }
 
 ///|
-/// C: `int BUI_text_measure(const char * family, int flags, float size, const char * utf8, int len, float * r_width)`
+/// Measures the horizontal advance width in pixels of a UTF-8 string for a font family, flags
+/// and em size, without drawing anything. Writes the width into `r_width[0]` and returns
+/// whether measurement succeeded.
+///
+/// - `family`: Font family name or CSS font-family list (e.g. `"Inter"` or `"A, 'B',
+///   serif"`); `""` (or `"TkDefaultFont"`) selects the default UI font. Stored per font slot
+///   up to the slot's family key length.
+/// - `flags`: Font style flags bitmask (`BUI_FONT_BOLD` = 1, `BUI_FONT_ITALIC` = 2, plus
+///   `BUI_FONT_UNDERLINE` = 4 or Han hints `BUI_FONT_HAN_JA` = 16 / `BUI_FONT_HAN_KO` = 32).
+///   Pass `0` for regular text; flags are part of the font-cache key.
+/// - `size`: Em size in pixels (`Float`). Font lookup rounds it to an integer pixel size
+///   `int(size + 0.5f)` and clamps that integer size to `1..512` px, and advance is measured
+///   with that font slot.
+/// - `utf8`: UTF-8 text string to measure. C reads exactly `len` bytes starting at this
+///   string (`memcpy` of `len` bytes into the run cache), so `len` must never exceed the
+///   UTF-8 byte length of `utf8`.
+/// - `len`: Number of UTF-8 bytes of `utf8` to measure (byte length, not character count for
+///   non-ASCII). Must be `> 0` to measure text: for any `len <= 0` C immediately sets width
+///   to `0.0` and returns 1 (there is no `len == -1` strlen special case here).
+/// - `r_width`: Output `FixedArray[Float]` with at least 1 element. C writes `r_width[0]`
+///   first to `0.0` unconditionally and, on success, sets `r_width[0]` to the run's advance
+///   width in pixels.
+///
+/// Returns: 1 when measurement succeeded (including `len <= 0` which yields width `0.0`), 0
+/// when the font slot or text run could not be created (width stays `0.0`).
+///
+/// Measures horizontal advance only (no height/baseline returned, and kerning is off per BUI's
+/// FreeType configuration). Results come from a process-global font/run cache shared by
+/// rasters; when those caches fill up, measurement flushes them and increments
+/// `BUI_text_generation()`, which invalidates previously prepared `BuiTextRun` pointers.
+///
+/// These global font and run caches are mutated without a lock in `font_get`/`run_get`; call on
+/// the UI/main thread (or serialize calls yourself) rather than calling concurrently with text
+/// drawing/preparation on other threads.
+///
+/// C: `int BUI_text_measure(const char * family, int flags, float size, const char * utf8, int
+/// len, float * r_width)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let w : FixedArray[Float] = [0.0]
+/// let text = "Hello"
+/// ignore(text_measure("", BUI_FONT_BOLD, 14.0, text, 5, w))
+/// ignore(w[0])
+/// ```
 pub fn text_measure(family : String, flags : Int, size : Float, utf8 : String, len : Int, r_width : FixedArray[Float]) -> Int {
   ffi_BUI_text_measure(family, flags, size, utf8, len, r_width)
 }
 
 ///|
+/// Text. `family` NULL/"" means the platform UI font; `size` is the em size in pixels; y is the
+/// baseline. Returns 0 when no native text engine exists.
+///
 /// C: `int BUI_text_native(void)`
 pub fn text_native() -> Int {
   ffi_BUI_text_native()
 }
 
 ///|
-/// C: `const BuiTextRun * BUI_text_prepare(const char * family, int flags, float size, const char * utf8, int len, float * r_width)`
+/// Measures a UTF-8 string and builds its 8-bit glyph coverage mask once on the calling thread
+/// so the prepared run can subsequently be drawn from multiple threads with `raster_text_run`
+/// (read-only drawing). `size` is em size in pixels. Returns a prepared run handle, or no run
+/// when there is nothing to draw (`len <= 0` or whitespace-only text without a mask), no font
+/// face matches, or run allocation fails.
+///
+/// - `family`: Font family name as a UTF-8 string; `""` selects the platform UI font
+///   (equivalent to C `NULL`/`""`).
+/// - `flags`: `BUI_FONT_*` bitmask: `BUI_FONT_BOLD` (1), `BUI_FONT_ITALIC` (2),
+///   `BUI_FONT_UNDERLINE` (4), `BUI_FONT_HAN_JA` (16), `BUI_FONT_HAN_KO` (32). Pass `0` for
+///   regular text.
+/// - `size`: Font em size in pixels (`Float`), used for font matching, glyph rasterization
+///   and advance width.
+/// - `utf8`: UTF-8 text string to prepare.
+/// - `len`: Number of UTF-8 bytes from `utf8` to include. Must be `> 0` and `<=` the UTF-8
+///   byte length of `utf8`; `len <= 0` returns no run and sets `r_width[0]` to `0.0` (it does
+///   not mean NUL-terminated). For non-ASCII text compute UTF-8 byte length rather than
+///   `utf8.length()`.
+/// - `r_width`: Output `FixedArray[Float]` with at least 1 element (`r_width.length() >= 1`
+///   required). C writes `0.0` into `r_width[0]` on entry, then overwrites it with the run's
+///   advance width in pixels once a cached/created text run is found.
+///
+/// Returns: Prepared text run ready to draw with `raster_text_run`, or no run when `len <= 0`,
+/// font lookup fails, or the text produces no glyph coverage mask (such as whitespace-only
+/// strings).
+///
+/// Returns a `TextRun?` box around a borrowed C pointer: `None` when C returns `NULL` (or when
+/// a required argument box is already freed). Do not free the underlying C object through this
+/// box.
+///
+/// A whitespace-only string still gets its advance width written into `r_width[0]` even though
+/// no run handle is returned (because its coverage mask is NULL); by contrast `len <= 0` or a
+/// font lookup failure leaves `r_width[0] == 0.0`. For pure measurement without a mask
+/// requirement use `text_measure(family, flags, size, utf8, len, r_width)`.
+///
+/// Prepared runs are owned by a global cache, not by the caller: their underlying C storage is
+/// reused only while `text_generation()` is unchanged (flushing the run or font caches
+/// increments the generation and frees masks). Each returned `TextRun` box stores its creation
+/// generation: after a flush, stale handles are rejected safely (`text_run_mask(run)` returns
+/// `None` and `raster_text_run` no-ops even if C reused the cache slot). Call `text_prepare`
+/// again to obtain a fresh run; compare `text_generation()` to invalidate your own derived
+/// layout caches.
+///
+/// C: `const BuiTextRun * BUI_text_prepare(const char * family, int flags, float size, const
+/// char * utf8, int len, float * r_width)`
+///
+/// Example:
+/// ```mbt nocheck
+/// let width : FixedArray[Float] = [0.0]
+/// match text_prepare("", 0, 16.0, "Hi", 2, width) {
+///   Some(run) => {
+///     let r = raster_create(64, 24).unwrap()
+///     let white : FixedArray[Float] = [1.0, 1.0, 1.0, 1.0]
+///     raster_text_run(r, 2.0, 18.0, run, white)
+///     raster_free(r)
+///   }
+///   None => ()
+/// }
+/// ignore(width[0])
+/// ```
 pub fn text_prepare(family : String, flags : Int, size : Float, utf8 : String, len : Int, r_width : FixedArray[Float]) -> TextRun? {
   textrun_opt(ffi_BUI_text_prepare(family, flags, size, utf8, len, r_width))
 }
 
 ///|
+/// Looks again for the fallback font files that were missing (a font downloaded since).
+///
 /// C: `void BUI_text_rescan_fonts(void)`
 pub fn text_rescan_fonts() -> Unit {
   ffi_BUI_text_rescan_fonts()
 }
 
 ///|
-/// C: `int BUI_text_vmetrics(const char * family, int flags, float * r_ascent, float * r_descent, float * r_gap)`
+/// The vertical metrics, in em, of the face `family` (a CSS list: its first found family) draws
+/// with: ascent and descent (both positive) and line gap, as the glyphs are placed (the OS/2
+/// Windows metrics when present). 0 without one.
+///
+/// - `r_ascent`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_descent`: output `FixedArray` that C writes into (pre-allocate enough elements for
+///   the result)
+/// - `r_gap`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
+/// C: `int BUI_text_vmetrics(const char * family, int flags, float * r_ascent, float *
+/// r_descent, float * r_gap)`
 pub fn text_vmetrics(family : String, flags : Int, r_ascent : FixedArray[Float], r_descent : FixedArray[Float], r_gap : FixedArray[Float]) -> Int {
   ffi_BUI_text_vmetrics(family, flags, r_ascent, r_descent, r_gap)
 }
 
 ///|
+/// -- textures and textured meshes Indexed triangle meshes with per-vertex position, texture
+/// coordinates and color, sampling one texture: the geometry immediate-mode UIs emit (Dear
+/// ImGui's ImDrawList, see bindings/imgui). Every renderer draws them: the software raster,
+/// Direct3D 11 and OpenGL.
+///
+/// Textures are RGBA8 (bytes R, G, B, A in memory; straight alpha), owned by the library and
+/// shared by every raster, CPU or GPU: a GPU device uploads a texture on first use and only the
+/// changed rectangles after an update. Ids are > 0 and fit in an int (or an ImTextureID).
+/// Create, update and free them on the thread that draws; drawing only reads them (also from
+/// band threads).
+///
+/// rgba NULL: transparent;
+///
 /// C: `int BUI_texture_create(int w, int h, const void * rgba, int pitch)`
 pub fn texture_create(w : Int, h : Int, rgba : Bytes, pitch : Int) -> Int {
   ffi_BUI_texture_create(w, h, rgba, pitch)
 }
 
 ///|
+/// Frees a texture from BUI's process-global integer texture registry by its integer id `tex`
+/// (as returned by `texture_create` / `BUI_texture_create`), releasing its CPU RGBA copy and
+/// registry slot. Safe no-op for `0`, negative, unknown or already-freed texture ids.
+///
+/// - `tex`: Texture id returned by `texture_create` (`> 0` on creation success, `0` indicated
+///   creation failure). `tex <= 0` is ignored.
+///
+/// Texture ids are global across all rasters (shared registry used by textured meshes and kit
+/// images), not per-raster resources. Ids carry slot serial checks, so freeing a stale id never
+/// frees a newer texture that later reused the same slot.
+///
+/// After freeing, subsequent `texture_update` or `texture_size` calls for that id report
+/// failure (`0`); free textures once you are done drawing meshes or frames that reference them.
+///
 /// C: `void BUI_texture_free(int tex)`
 pub fn texture_free(tex : Int) -> Unit {
   ffi_BUI_texture_free(tex)
 }
 
 ///|
+/// Queries the pixel dimensions of a live `BUI_texture` from its integer texture id. When `tex`
+/// identifies a live texture, the texture's width and height in pixels are written to `r_w` and
+/// `r_h` and 1 is returned; when `tex` is 0, out of range, already freed, or otherwise not a
+/// live texture, 0 is written to both outputs and 0 is returned. Texture ids come from
+/// `BUI_texture_create` (and helpers such as `BK_video_texture` that return or update them) and
+/// cease to be live after `BUI_texture_free`.
+///
+/// 0 when `tex` is not a live texture
+///
+/// - `tex`: Integer texture identifier to query (as returned by `BUI_texture_create`).
+/// - `r_w`: Out-buffer receiving 1 `int`: the texture width in pixels, or 0 when `tex` is not
+///   a live texture. Pass a `FixedArray[Int]` with at least 1 element. (In C a NULL pointer
+///   skips the write.)
+/// - `r_h`: Out-buffer receiving 1 `int`: the texture height in pixels, or 0 when `tex` is
+///   not a live texture. Pass a `FixedArray[Int]` with at least 1 element. (In C a NULL
+///   pointer skips the write.)
+///
+/// Returns: 1 when `tex` is a live texture, or 0 when `tex` is not a live texture.
+///
 /// C: `int BUI_texture_size(int tex, int * r_w, int * r_h)`
 pub fn texture_size(tex : Int, r_w : FixedArray[Int], r_h : FixedArray[Int]) -> Int {
   ffi_BUI_texture_size(tex, r_w, r_h)
 }
 
 ///|
-/// C: `int BUI_texture_update(int tex, int x, int y, int w, int h, const void * rgba, int pitch)`
+/// Copies a w x h block into the texture at x, y (clipped). Returns 0 for a bad id.
+///
+/// C: `int BUI_texture_update(int tex, int x, int y, int w, int h, const void * rgba, int
+/// pitch)`
 pub fn texture_update(tex : Int, x : Int, y : Int, w : Int, h : Int, rgba : Bytes, pitch : Int) -> Int {
   ffi_BUI_texture_update(tex, x, y, w, h, rgba, pitch)
 }
 
 ///|
+/// Returns the render sink currently installed via bui_set_render_sink (or C
+/// GPU_backend_sink_set), which receives screen-space primitives and vertex batches emitted
+/// through BUI's GPU immediate-mode / null-backend seam. Initially no sink is installed (None),
+/// and the null backend simply discards all geometry.
+///
+/// Returns: The currently installed render sink handle, or None when no sink is installed.
+///
+/// Returns a `GpuSink?` box around a borrowed C pointer: `None` when C returns `NULL` (or when
+/// a required argument box is already freed). Do not free the underlying C object through this
+/// box.
+///
+/// Process-global pointer stored without copying by C (one sink per process, replacing any
+/// previous sink). An installed sink and its user pointer must remain alive until replaced or
+/// uninstalled.
+///
+/// This seam belongs to the GPU_* / null-backend dispatch layer; BuiRaster software primitives
+/// such as raster_fill_rect draw directly into their target raster (CPU buffer or attached GPU
+/// device) and do not emit to this sink.
+///
 /// C: `const BuiGpuSink * bui_get_render_sink(void)`
 pub fn bui_get_render_sink() -> GpuSink? {
   gpusink_opt(ffi_bui_get_render_sink())
 }
 
 ///|
+/// Library version, mirroring the CMake project() version.
+///
+/// - `r_major`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_minor`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+/// - `r_patch`: output `FixedArray` that C writes into (pre-allocate enough elements for the
+///   result)
+///
 /// C: `void bui_get_version(int * r_major, int * r_minor, int * r_patch)`
 pub fn bui_get_version(r_major : FixedArray[Int], r_minor : FixedArray[Int], r_patch : FixedArray[Int]) -> Unit {
   ffi_bui_get_version(r_major, r_minor, r_patch)
 }
 
 ///|
+/// Install the primitive sink that receives everything the toolkit draws.
+///
 /// C: `void bui_set_render_sink(const BuiGpuSink * sink)`
 pub fn bui_set_render_sink(sink : GpuSink) -> Unit {
   ffi_bui_set_render_sink(sink)
 }
 
 ///|
+/// Record the viewport the host renders into (pixels).
+///
 /// C: `void bui_set_viewport(int width, int height)`
 pub fn bui_set_viewport(width : Int, height : Int) -> Unit {
   ffi_bui_set_viewport(width, height)
 }
 
 ///|
+/// Returns the library's human-readable version string: `"BUI "` followed by
+/// `BUI_KIT_VERSION_STRING` (`"BUI 0.6.0"` with this snapshot's `0.6.0` header). Useful for
+/// diagnostics, about dialogs and logging.
+///
+/// Returns: The version string `"BUI " + BUI_KIT_VERSION_STRING`.
+///
+/// The NUL-terminated C string is copied into a new MoonBit `String` (so it stays valid after C
+/// reuses or frees its buffer); returns `None` when C returns `NULL`.
+///
+/// Comes from the same `BUI_KIT_VERSION_*` macros in `BUI_kit.h` that `bui_get_version` splits
+/// into `major`, `minor` and `patch` integers, prefixed with `"BUI "`.
+///
 /// C: `const char * bui_version_string(void)`
 pub fn bui_version_string() -> String? {
   cstr_to_opt(ffi_bui_version_string())
 }
 ///|
-/// Frees an owned `Node` handle. A borrowed handle is left untouched.
+/// Releases an owned `Node` handle via `BK_node_free` and clears this box (`is_owned()` becomes
+/// `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// Freeing an owned node also detaches it from its parent and frees C-owned children in C;
+/// borrowed boxes pointing to children destroyed this way are not nulled automatically and must
+/// not be used afterwards. Freeing a node attached as a context header (or containing an
+/// attached header in the freed subtree) safely detaches it from its context (`bk_forget` +
+/// `BK_context_set_header`) before `BK_node_free`, so the context never dereferences a freed
+/// header or clears its unrelated `root`. Explicit `node_free` also removes this package's
+/// MoonBit row-icon callback registry entries for nodes freed by that call; the GC finalizer
+/// performs the safe C header detach and node free but does not sweep MoonBit callback maps
+/// (use `tree_set_row_icon` with `None` or explicit `node_free` for deterministic callback
+/// registry cleanup).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_node_free`
 pub fn node_free(node : Node) -> Unit {
+  node_forget_callback_maps_before_free(node)
   ffi_BK_node_free(node)
 }
 
 ///|
-/// Frees an owned `Context` handle. A borrowed handle is left untouched.
+/// Releases an owned `Context` handle via `BK_context_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// Explicit `context_free` also removes this box's `host_registry` entry installed by
+/// `context_set_host` before releasing the C context; GC finalization on a leaked owned context
+/// frees the C context but does not sweep MoonBit callback maps.
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_context_free`
 pub fn context_free(node : Context) -> Unit {
+  context_forget_host(node)
   ffi_BK_context_free(node)
 }
 
 ///|
-/// Frees an owned `Window` handle. A borrowed handle is left untouched.
+/// Releases an owned `Window` handle via `BK_window_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// Explicit `window_free` also removes this box's `window_cb_registry` entry installed by
+/// `window_set_callbacks` before releasing the window; GC finalization on a leaked owned window
+/// does not sweep MoonBit callback maps.
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_window_free`
 pub fn window_free(node : Window) -> Unit {
+  window_forget_callbacks(node)
   ffi_BK_window_free(node)
 }
 
 ///|
-/// Frees an owned `Raster` handle. A borrowed handle is left untouched.
+/// Releases an owned `Raster` handle via `BUI_raster_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BUI_raster_free`
 pub fn raster_free(node : Raster) -> Unit {
   ffi_BUI_raster_free(node)
 }
 
 ///|
-/// Frees an owned `TreeItem` handle. A borrowed handle is left untouched.
+/// Releases an owned `TreeItem` handle via `BK_tree_item_free` and clears this box
+/// (`is_owned()` becomes `false`). Borrowed boxes and already-released boxes are untouched
+/// (no-op; never double-frees).
+///
+/// Borrowed `TreeItem` boxes pointing to items destroyed by this free (directly or via
+/// last-hold release) are cleared so their getters and setters become safe no-ops returning
+/// zero/`None`; `tree_item_free` on a borrowed box itself is a no-op.
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_tree_item_free`
 pub fn tree_item_free(node : TreeItem) -> Unit {
   ffi_BK_tree_item_free(node)
 }
 
 ///|
-/// Frees an owned `ImBuf` handle. A borrowed handle is left untouched.
+/// Releases an owned `ImBuf` handle via `BK_imbuf_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_imbuf_free`
 pub fn imbuf_free(node : ImBuf) -> Unit {
   ffi_BK_imbuf_free(node)
 }
 
 ///|
-/// Frees an owned `AnimFrames` handle. A borrowed handle is left untouched.
+/// Releases an owned `AnimFrames` handle via `BK_anim_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_anim_free`
 pub fn anim_free(node : AnimFrames) -> Unit {
   ffi_BK_anim_free(node)
 }
 
 ///|
-/// Frees an owned `Video` handle. A borrowed handle is left untouched.
+/// Releases an owned `Video` handle via `BK_video_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// Explicit `video_free` also removes the `video_set_listener` listener registry entry keyed by
+/// this box's C pointer before freeing the C player; GC finalization on a leaked owned video
+/// does not sweep MoonBit callback maps.
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_video_free`
 pub fn video_free(node : Video) -> Unit {
+  video_forget_listener_before_free(node)
   ffi_BK_video_free(node)
 }
 
 ///|
-/// Frees an owned `Sound` handle. A borrowed handle is left untouched.
+/// Releases an owned `Sound` handle via `BK_sound_free` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_sound_free`
 pub fn sound_free(node : Sound) -> Unit {
   ffi_BK_sound_free(node)
 }
 
 ///|
-/// Frees an owned `Tray` handle. A borrowed handle is left untouched.
+/// Releases an owned `Tray` handle via `BK_tray_free` and clears this box (`is_owned()` becomes
+/// `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_tray_free`
 pub fn tray_free(node : Tray) -> Unit {
   ffi_BK_tray_free(node)
 }
 
 ///|
-/// Frees an owned `Motion` handle. A borrowed handle is left untouched.
+/// Releases an owned `Motion` handle via `BK_motion_release` and clears this box (`is_owned()`
+/// becomes `false`). Borrowed boxes and already-released boxes are untouched (no-op; never
+/// double-frees).
+///
+/// A GC finalizer also releases boxes that still own their C object. C: `BK_motion_release`
 pub fn motion_release(node : Motion) -> Unit {
   ffi_BK_motion_release(node)
 }

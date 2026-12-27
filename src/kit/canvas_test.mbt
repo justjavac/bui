@@ -184,3 +184,117 @@ test "canvas shapes, shadow and image item render" {
   let _ = root.free()
   @bui.text_sync()
 }
+
+///|
+test "canvas functions safely no-op on non-canvas and dead nodes" {
+  let canvas = @kit.Node::new(@kit.NodeKind::Canvas).unwrap()
+  let red = @kit.Rgba::rgb(1.0, 0.0, 0.0)
+  let item = @kit.CanvasItem::rect(7, 0.0, 0.0, 10.0, 10.0, fill=red)
+  @kit.canvas_set_item(canvas, item)
+  assert_eq(@kit.canvas_count(canvas), 1)
+
+  let label = @kit.Node::new(@kit.NodeKind::Label).unwrap()
+  let frame = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
+  let targets = [label, frame]
+  for i = 0; i < targets.length(); i = i + 1 {
+    let t = targets[i]
+    assert_eq(@kit.canvas_count(t), 0)
+    @kit.canvas_set_item(t, item)
+    @kit.canvas_add_item(t, item)
+    @kit.canvas_put_item(t, 0, item)
+    assert_eq(@kit.canvas_count(t), 0)
+    @kit.canvas_truncate(t, 0)
+    @kit.canvas_delete(t, 7)
+    @kit.canvas_delete(t, -1)
+    @kit.canvas_raise(t, 7, true)
+    @kit.canvas_raise(t, 7, false)
+    assert_eq(@kit.canvas_count(t), 0)
+  }
+  assert_eq(label.kind(), "label")
+  assert_eq(frame.kind(), "frame")
+  assert_eq(@kit.canvas_count(canvas), 1)
+
+  let dead = @kit.Node::new(@kit.NodeKind::Canvas).unwrap()
+  @kit.canvas_set_item(dead, item)
+  assert_eq(@kit.canvas_count(dead), 1)
+  assert_true(dead.free())
+  assert_eq(@kit.canvas_count(dead), 0)
+  @kit.canvas_set_item(dead, item)
+  @kit.canvas_add_item(dead, item)
+  @kit.canvas_put_item(dead, 0, item)
+  @kit.canvas_truncate(dead, 0)
+  @kit.canvas_delete(dead, 7)
+  @kit.canvas_delete(dead, -1)
+  @kit.canvas_raise(dead, 7, true)
+  assert_eq(@kit.canvas_count(dead), 0)
+  assert_eq(@kit.canvas_count(canvas), 1)
+
+  assert_true(canvas.free())
+  assert_true(label.free())
+  assert_true(frame.free())
+  @bui.text_sync()
+}
+
+///|
+test "CanvasItem pass maps fill into effect_floats for effect 0" {
+  let fill = @kit.Rgba::new(0.2, 0.4, 0.6, 0.8)
+  let p1 = @kit.CanvasItem::pass(1, 0.0, 0.0, 32.0, 32.0, 99, fill=fill)
+  assert_eq(p1.kind.to_int(), 9)
+  assert_eq(p1.effect_floats.length(), 4)
+  assert_true((p1.effect_floats[0] - 0.2).abs() < 1.0e-12)
+  assert_true((p1.effect_floats[1] - 0.4).abs() < 1.0e-12)
+  assert_true((p1.effect_floats[2] - 0.6).abs() < 1.0e-12)
+  assert_true((p1.effect_floats[3] - 0.8).abs() < 1.0e-12)
+
+  let p2 = @kit.CanvasItem::pass(
+    2,
+    0.0,
+    0.0,
+    32.0,
+    32.0,
+    99,
+    effect=0,
+    floats=[0.5, 0.25],
+    fill=fill,
+  )
+  assert_eq(p2.effect_floats.length(), 2)
+  assert_true((p2.effect_floats[0] - 0.5).abs() < 1.0e-12)
+  assert_true((p2.effect_floats[1] - 0.25).abs() < 1.0e-12)
+
+  let p3 = @kit.CanvasItem::pass(3, 0.0, 0.0, 32.0, 32.0, 99)
+  assert_eq(p3.effect_floats.length(), 0)
+
+  let p4 = @kit.CanvasItem::pass(
+    4,
+    0.0,
+    0.0,
+    32.0,
+    32.0,
+    99,
+    effect=5,
+    floats=[1.0, 2.0],
+    fill=fill,
+  )
+  assert_eq(p4.effect_floats.length(), 2)
+  assert_true((p4.effect_floats[0] - 1.0).abs() < 1.0e-12)
+  assert_true((p4.effect_floats[1] - 2.0).abs() < 1.0e-12)
+  let p4b = @kit.CanvasItem::pass(40, 0.0, 0.0, 32.0, 32.0, 99, effect=5, fill=fill)
+  assert_eq(p4b.effect_floats.length(), 0)
+
+  let p5 = @kit.CanvasItem::pass(
+    5,
+    0.0,
+    0.0,
+    32.0,
+    32.0,
+    99,
+    fill=@kit.Rgba::new(0.0, 0.0, 0.0, 0.0),
+  )
+  assert_eq(p5.effect_floats.length(), 4)
+  for i = 0; i < 4; i = i + 1 {
+    assert_true(p5.effect_floats[i] == 0.0)
+  }
+
+  p1.fill = @kit.Rgba::new(1.0, 1.0, 1.0, 1.0)
+  assert_true((p1.effect_floats[0] - 0.2).abs() < 1.0e-12)
+}

@@ -162,3 +162,24 @@ test "tree row icon painter is called for marks" {
   let _ = raster.free()
   @bui.text_sync()
 }
+
+///|
+test "borrowed TreeItem handles are auto-invalidated when C item is freed" {
+  let root = @kit.TreeItem::new("Root").unwrap()
+  let child = @kit.TreeItem::new("Child").unwrap()
+  root.add(child)
+  let borrowed = root.child(0).unwrap()
+  assert_true(!borrowed.is_owned())
+  assert_true(child.free())
+  assert_eq(borrowed.label().unwrap(), "Child")
+  assert_eq(borrowed.child_count(), 0)
+  assert_true(root.free())
+  assert_true(borrowed.label() is None)
+  assert_eq(borrowed.child_count(), 0)
+  assert_true(!borrowed.is_owned())
+  borrowed.set_label("no-op after free")
+  assert_true(borrowed.label() is None)
+  assert_true(!borrowed.free())
+  assert_true(!child.free())
+  @bui.text_sync()
+}

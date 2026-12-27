@@ -43,6 +43,12 @@ static void *mbx_node_box_owned(BKNode *p);
 static void *mbx_treeitem_box_owned(BKTreeItem *p);
 static void mbx_treeitem_drop_box(BKTreeItem *p);
 
+/* Non-static helpers defined in wrapper_manual.c, also called from wrapper_gen.c. */
+void mbx_free_owned_cstrs(char **slots, int n);
+void mbx_node_free_raw(BKNode *p);
+void mbx_treeitem_track_box(MbBox *b, BKTreeItem *p);
+void mbx_treeitem_untrack_box(MbBox *b);
+
 /* ---- UTF-16 (MoonBit String) <-> UTF-8 ----------------------------------- */
 
 static char *mb_utf16_to_utf8_len(moonbit_string_t s, int32_t *out_len) {
