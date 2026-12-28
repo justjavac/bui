@@ -5,10 +5,11 @@ import {
   "justjavac/bui/ui",
   "justjavac/bui/ui/style",
   "moonbitlang/core/async",
+  "moonbitlang/core/async/external_loop_integration",
 }
 
 // Values
-pub async fn run_window(@ui.App, title? : String, width? : Int32, height? : Int32, theme? : @style.Theme, on_start? : (@async.TaskGroup) -> Unit, on_close? : () -> Unit) -> Unit
+pub async fn run_window(@ui.App, title? : String, width? : Int32, height? : Int32, theme? : @style.Theme, on_start? : (@async.TaskGroup) -> Unit, on_close? : () -> Unit, on_mounted? : (@ui.WindowHost) -> Unit) -> Unit
 
 // Errors
 
@@ -18,6 +19,7 @@ pub fn WindowEventLoop::attach_host(Self, @ui.WindowHost) -> Unit
 pub fn WindowEventLoop::new() -> Self
 pub fn WindowEventLoop::poll(Self, timeout? : Int32) -> Unit
 pub fn WindowEventLoop::terminate(Self) -> Unit
+pub impl @external_loop_integration.ExternalEventLoop for WindowEventLoop
 
 // Type aliases
 

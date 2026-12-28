@@ -825,6 +825,87 @@ pub fn Window::set_topmost(self : Window, on : Bool) -> Unit {
 }
 
 ///|
+/// Requests OS activation of this window: restores it if `wm_get("state")`
+/// reports minimized (`1`) or hidden/withdrawn (`2`), then brings it to the
+/// foreground and requests keyboard focus. Returns `Unit` and takes no
+/// parameters. Typical use is re-activating the main window when a
+/// single-instance app receives a second-launch or protocol-focus event.
+///
+/// Behavior and safety:
+/// - Safe no-op (never panics) when the window is already closed via `close()`,
+///   freed via `free()` (`is_open()` is `false` and the native handle is null),
+///   or on a backend without native window support.
+/// - Only restores via `wm("state", 0.0, 0.0)` when `wm_get("state")` returns
+///   `Some((s, _))` with `s == 1.0` or `s == 2.0`. A maximized window
+///   (`s == 3.0`) is left maximized — it is never un-maximized by this call.
+/// - Then sends `wm("focus", 0.0, 0.0)`.
+/// - **Threading**: must be called on the main / UI thread that owns the window
+///   (Cocoa `wm`/`wm_get` and AppKit activation require the main thread).
+/// - Activation is a request to the OS / window manager, not a guarantee: this
+///   method never raises or reports an error when the OS declines.
+///
+/// Platform behavior and limits:
+/// - **Windows (Win32)**: `state 0` maps to `SW_RESTORE` (restores minimized or
+///   hidden windows), then `"focus"` calls `SetForegroundWindow(hwnd)` and
+///   `SetFocus(hwnd)`. Windows enforces foreground-lock rules: a background
+///   process requesting foreground may be denied by the OS (the OS may only
+///   flash the taskbar button instead). This is system policy; the call still
+///   succeeds without error and does not guarantee foreground focus.
+/// - **macOS (Cocoa)**: `state 0` runs `deminiaturize:` when miniaturized and
+///   `makeKeyAndOrderFront:` when not visible, then `"focus"` calls
+///   `[NSApp activateIgnoringOtherApps:YES]` and `[nw makeKeyAndOrderFront:nil]`.
+/// - **X11**: `"focus"` calls `XSetInputFocus(display, xid, RevertToParent, CurrentTime)`.
+///   Note X11 `wm_get("state")` only reports `3` (maximized) or `0` (other), so
+///   the `1`/`2` pre-restore branch does not fire on X11. Also `XSetInputFocus`
+///   alone does not call `XRaiseWindow` or send an EWMH `_NET_ACTIVE_WINDOW`
+///   client message, so the window manager may not raise the window in the
+///   stacking order or mark it active.
+/// - **Wayland / null / other backends**: best-effort or no-op. Current Wayland
+///   `wm` ignores `"focus"` (and `wm_get("state")` only reports `0` or `3`, so
+///   no `state 0` unmaximize is sent); the null backend ignores `wm` entirely.
+///
+/// Example:
+/// ```mbt nocheck
+/// fn doc_focus_one_window(win : Window) -> Unit {
+///   win.request_focus()
+/// }
+///
+/// fn doc_request_focus_example() -> Unit {
+///   if window_supported() {
+///     let root : Node = Node::new(NodeKind::Frame).unwrap()
+///     let ctx : Context = Context::new(root)
+///     match Window::new(ctx, "Focus", 640, 480) {
+///       Some(win) => {
+///         win.show()
+///         win.request_focus()
+///         win.close()
+///         win.request_focus() // Safe no-op after close().
+///         let _ = win.free()
+///         win.request_focus() // Safe no-op after free().
+///       }
+///       None => ()
+///     }
+///     let _ = ctx.free()
+///     let _ = root.free()
+///   }
+/// }
+/// ```
+///
+/// C: `void BK_window_wm(BKWindow * win, const char * key, double a, double b)` and `int BK_window_wm_get(BKWindow * win, const char * key, double * r_a, double * r_b)`
+pub fn Window::request_focus(self : Window) -> Unit {
+  if !self.is_open() {
+    return
+  }
+  match self.wm_get("state") {
+    Some((s, _)) => if s == 1.0 || s == 2.0 {
+      self.wm("state", 0.0, 0.0)
+    }
+    None => ()
+  }
+  self.wm("focus", 0.0, 0.0)
+}
+
+///|
 /// Typed shorthand for `wm("alpha", alpha, 0.0)`: sets whole-window opacity
 /// `alpha` where `0.0` is fully transparent and `1.0` is fully opaque. Values
 /// outside `0.0..1.0` are clamped by C on Windows and macOS (`BK_CLAMP`).

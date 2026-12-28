@@ -397,6 +397,51 @@ pub fn WindowHost::request_repaint(self : WindowHost) -> Unit {
 }
 
 ///|
+/// Requests OS foreground activation and keyboard focus for this host's
+/// native window, restoring it first if `wm_get("state")` reports minimized
+/// (`1`) or hidden/withdrawn (`2`). Takes no parameters and returns `Unit`.
+/// Delegates directly to `Window::request_focus()` on the underlying window.
+///
+/// Semantics and ownership:
+/// - Typical use is bringing an existing single-instance window back to the
+///   foreground when a second instance or protocol URL asks for focus.
+/// - Safe no-op after `close()` or `free()` (and on windows whose native handle
+///   is already gone): `is_open()` is `false`, so nothing is called and no
+///   panic occurs. Maximizing is preserved (`state 3` is not reset to `0`).
+/// - Must be called on the main / UI thread that owns the window. Activation
+///   is subject to OS / window-manager policy (for example Windows foreground
+///   lock may refuse to hand foreground to a background process) and is never
+///   reported as an error.
+/// - Does not change ownership or lifetime: the host still owns its window,
+///   context and borrowed `session()`; this method never frees or closes them.
+///   See `Window::request_focus` for full per-platform details.
+///
+/// Example:
+/// ```mbt nocheck
+/// fn doc_window_host_request_focus() -> Unit {
+///   if @kit.window_supported() {
+///     let app : App = App::new(fn() -> Val[Html] {
+///       Val::constant(@html.div(id="focus-root", "Focus target"))
+///     })
+///     match app.mount_window(title="Focus", width=320, height=200) {
+///       Some(host) => {
+///         host.request_focus()
+///         host.request_repaint()
+///         host.close()
+///         host.request_focus() // Safe no-op after close().
+///         host.free()
+///         host.request_focus() // Safe no-op after free().
+///       }
+///       None => ()
+///     }
+///   }
+/// }
+/// ```
+pub fn WindowHost::request_focus(self : WindowHost) -> Unit {
+  self.win.request_focus()
+}
+
+///|
 /// Requests closing the native window (`win.close()` / `BK_window_close`).
 ///
 /// Once closed, `is_open()` returns `false`. The window's `on_close` callback

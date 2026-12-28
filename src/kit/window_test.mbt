@@ -50,3 +50,46 @@ test "window_supported reports a bool and size rejects non-positive" {
   let _ = ctx.free()
   let _ = root.free()
 }
+
+///|
+#cfg(platform="windows")
+fn request_focus_keeps_maximized(win : @kit.Window) -> Bool {
+  win.wm("state", 3.0, 0.0)
+  win.request_focus()
+  match win.wm_get("state") {
+    Some((s, _)) => s == 3.0
+    None => false
+  }
+}
+
+///|
+#cfg(not(platform="windows"))
+fn request_focus_keeps_maximized(_win : @kit.Window) -> Bool {
+  true
+}
+
+///|
+test "Window request_focus is safe on open, closed and freed windows" {
+  if !@kit.window_supported() {
+    return
+  }
+  let root = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
+  let ctx = @kit.Context::new(root)
+  match @kit.Window::new(ctx, "focus-test", 320, 200) {
+    Some(win) => {
+      win.show()
+      win.request_focus()
+      assert_true(request_focus_keeps_maximized(win))
+      win.close()
+      assert_true(!win.is_open())
+      win.request_focus()
+      let _ = win.free()
+      assert_true(!win.is_open())
+      win.request_focus()
+      win.request_focus()
+    }
+    None => ()
+  }
+  let _ = ctx.free()
+  let _ = root.free()
+}

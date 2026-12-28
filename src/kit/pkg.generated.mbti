@@ -1623,6 +1623,7 @@ pub fn Window::new(Context, String, Int32, Int32) -> Self?
 pub fn Window::raster(Self) -> Raster?
 pub fn Window::raw(Self) -> @bui.Window
 pub fn Window::render_now(Self) -> Unit
+pub fn Window::request_focus(Self) -> Unit
 pub fn Window::request_frame(Self, Bool) -> Unit
 pub fn Window::set_callbacks(Self, WindowCallbacks?) -> Unit
 pub fn Window::set_gpu(Self, Bool) -> Unit

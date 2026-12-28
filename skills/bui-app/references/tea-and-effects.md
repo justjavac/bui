@@ -71,6 +71,11 @@ Under default `App::run` and headless `mount_headless`, `effect`/`perform`/`atte
 
 For concurrent network I/O without blocking the UI thread (the pattern proven in `src/examples/download_tool`), use the **`justjavac/bui/ui/async_window`** subpackage (`@async_window`). It bundles `WindowEventLoop` (an official `moonbitlang/core/async` `ExternalEventLoop` implementation over `WindowHost`), `@kit.wake_init`, `@async.set_external_event_loop` and the window-close `TaskGroup` lifecycle into one call — no per-app `MsgWaitForMultipleObjectsEx` or `ExternalEventLoop` boilerplate.
 
+Full `run_window` signature (all options keyword-optional, `on_mounted?` appended last for positional backward compatibility):
+`run_window(app, title?=..., width?=..., height?=..., theme?=..., on_start?=..., on_close?=..., on_mounted?=...)`.
+
+`WindowEventLoop`'s `ExternalEventLoop` implementation is public (`pub impl`), so custom loop drivers can also construct `@async_window.WindowEventLoop::new()` and pass it directly to `@async.set_external_event_loop(extloop)` (then `@kit.wake_init(None)`, `attach_host(host)`, and pump via `extloop.poll(...)` / let `core/async` drive `poll`). Prefer `run_window` for normal apps; never mix manual `set_external_event_loop` with `run_window` in the same process (`set_external_event_loop` aborts on duplicate registration or after the default loop has started).
+
 In `moon.pkg` import `"justjavac/bui/ui" @ui`, `"justjavac/bui/ui/html" @html`, `"justjavac/bui/ui/cmd" @cmd`, `"justjavac/bui/ui/async_window" @async_window` and `"moonbitlang/core/async" @async` (keep `cc-link-flags` from `gen_link_config.py --print-flags`). Self-contained example (compiles as a native executable):
 
 ```mbt
@@ -109,22 +114,34 @@ async fn main {
       // Runs on window close before group cancellation joins child tasks.
       println("window closed")
     },
+    on_mounted=fn(host : @ui.WindowHost) -> Unit {
+      // Runs synchronously before on_start, at most once on mount success.
+      // `host` and `host.session()` are borrowed: never free() either of them.
+      let session : @ui.Session = host.session()
+      ignore(session)
+      host.request_focus()
+      // Secondary instance of a single-instance app: call host.close() here to
+      // self-close immediately (on_close still runs normally).
+    },
   )
 }
 ```
 
 - `run_window` keeps **all MoonBit coroutines and UI callbacks on the main thread**; `core/async` only uses C threads to wait for IO and wake the main thread via `@kit.wake()`. Never call blocking OS `Sleep` in coroutines — use `@async.sleep`.
+- `on_mounted(host)` runs once right after `attach_host(host)` and before `with_task_group` / `on_start`, so a `host.session()` reference saved there is visible to `on_start` and its coroutines. `host` and `host.session()` are **borrowed** (never call `host.free()` or `session.free()`). Allowed calls include `host.session()`, `host.request_focus()`, `host.request_repaint()`, and `host.close()` — `host.close()` makes `host.is_open()` `false` immediately so `run_window` skips the 50 ms loop and still runs `on_close` cleanly (ideal for single-instance secondary processes self-closing).
 - Closing the window ends `run_window` after `on_close` and cancellation/join of remaining `group` tasks; `host.free()` runs later in `ExternalEventLoop::terminate` after `async fn main` returns (do not call `host.free()` manually).
 - Keep coroutine/TEA communication via thread-safe-in-model `emit(Msg)` (e.g. from polled progress or coroutine callbacks marshaled onto the main thread) or `@sub.every(ms, emit(Tick))` state polling, never raw OS threads touching MoonBit refs.
-- Lower-level `app.mount_window(...)` (`WindowHost`) is still available when you drive your own external event loop (`src/ui/window_host.mbt`); in that custom case follow `ExternalEventLoop` rules in `AGENTS.md` §7.
+- Lower-level `app.mount_window(...)` (`WindowHost`) is still available when you drive your own external event loop (`src/ui/window_host.mbt`), or you can pair `WindowEventLoop::new()` with `@async.set_external_event_loop` (see above); in those custom cases follow `ExternalEventLoop` rules in `AGENTS.md` §7 and never combine them with `run_window`.
 
 `WindowHost` lifecycle methods (`src/ui/window_host.mbt`):
 
 - `host.pump() -> Unit` — process pending window events and repaint.
-- `host.is_open() -> Bool` — `false` once the user closes the window.
+- `host.is_open() -> Bool` — `false` once the user closes the window, `close()` is called, or `free()` runs.
 - `host.wake_delay() -> Int32?` — milliseconds until the next timer/animation wakeup (`None` when idle).
 - `host.frames() -> Int32` — number of frames presented to the window so far; idle pumps and unchanged no-op moves do not advance it.
-- `host.request_repaint() -> Unit`, `host.close() -> Unit`, `host.free() -> Unit` — call `free()` once at shutdown.
+- `host.session() -> Session` — borrowed session owned by `host` (never call `session.free()`; invalid after `host.free()`), useful for imperative `focus_id`/`blur`/`scroll_to` calls.
+- `host.request_focus() -> Unit` — restores minimized/hidden (`state` `1`/`2`, leaves maximized `3` alone) and requests OS foreground focus; call on the main thread. Safe no-op after `close()`/`free()`; OS foreground lock (Windows) and WM policy (X11 `XSetInputFocus` does not itself raise or send `_NET_ACTIVE_WINDOW`) can limit foreground stealing. Also available on `@kit.Window`.
+- `host.request_repaint() -> Unit`, `host.close() -> Unit`, `host.free() -> Unit` — call `free()` once at shutdown (never inside `run_window`'s `on_mounted`).
 
 ## `Sub` (`justjavac/bui/ui/sub`, `@sub`)
 

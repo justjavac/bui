@@ -2,30 +2,35 @@
 
 Bridges `@ui.WindowHost` with `moonbitlang/core/async` coroutines so an app can run async HTTP/filesystem work alongside a native BUI window. Import `justjavac/bui/ui/async_window` as `@async_window` and call `@async_window.run_window` synchronously **before any `async` suspension** (the first line of `async fn main`, or right after synchronous CLI-only branches that `return`).
 
+- **Window closing** ends the internal `is_open` loop, runs `on_close`, cancels and joins remaining child coroutines, then returns from `run_window`.
+- **`on_mounted(host)`** (last optional parameter, after `on_close?`) runs at most once on mount success, synchronously after `attach_host` and **before** `on_start(group)`. `host` is **borrowed**: never call `host.free()` or `host.session().free()`. You may save `host.session()` (valid only while the host lives) and call `host.request_focus()`, `host.request_repaint()` or `host.close()`. `host.close()` skips the open loop and still runs `on_close` normally (e.g. a secondary instance self-closing).
+- **Resource cleanup** (`host.free()`) runs in `ExternalEventLoop::terminate` after `async fn main` returns, as required by `core/async`.
+- **Custom loop drivers**: `WindowEventLoop`'s `ExternalEventLoop` impl is public, so you can pass `@async_window.WindowEventLoop::new()` directly to `@async.set_external_event_loop` and attach a host via `attach_host`. Never combine manual `set_external_event_loop` with `run_window` in one process — duplicate registration aborts.
+- **Coroutines still run on the main thread**: never call blocking OS `Sleep` in coroutines; use `@async.sleep` so window messages and IO progress together.
+
+Example (import `justjavac/bui/ui` and `justjavac/bui/ui/async_window` in `moon.pkg`):
+
 ```mbt nocheck
-async fn main {
-  let app = @ui.elmish(model=init_model(), view~, update~, subscriptions~)
+async fn run_aurora_app() -> Unit {
+  let app = @ui.App::new(fn() -> @ui.Val[@ui.Html] {
+    @ui.Val::constant(@ui.canvas("root-canvas", fn(_r, _w, _h, _x, _y) { () }))
+  })
   @async_window.run_window(
     app,
     title="Aurora Flow",
     width=1040,
     height=780,
-    theme=demo_theme(),
-    on_start=fn(group) {
-      // Runs synchronously on the main thread inside a TaskGroup.
-      // Spawn download/IO coroutines here with `group.spawn` / `group.spawn_bg`.
-      dl_attach_group(group)
+    on_mounted=fn(host : @ui.WindowHost) -> Unit {
+      // Borrowed host/session: never call host.free() or session.free() here.
+      let session : @ui.Session = host.session()
+      ignore(session)
+      host.request_focus()
     },
-    on_close=fn() {
-      // Runs on the main thread once the window closes, before group teardown.
-      dl_shutdown()
+    on_close=fn() -> Unit {
+      println("window closed")
     },
   )
-  // Optional extra cleanup after the task group has joined all child tasks.
-  dl_detach_group()
 }
 ```
 
-- **Window closing** ends the internal `is_open` loop, runs `on_close`, cancels and joins remaining child coroutines, then returns from `run_window`.
-- **Resource cleanup** (`host.free()`) runs in `ExternalEventLoop::terminate` after `async fn main` returns, as required by `core/async`.
-- **Coroutines still run on the main thread**: never call blocking OS `Sleep` in coroutines; use `@async.sleep` so window messages and IO progress together.
+See [`pkg.generated.mbti`](pkg.generated.mbti) and [AGENTS.md §7](../../../AGENTS.md) for full contracts.

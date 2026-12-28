@@ -221,6 +221,7 @@ pub fn WindowHost::frames(Self) -> Int32
 pub fn WindowHost::free(Self) -> Unit
 pub fn WindowHost::is_open(Self) -> Bool
 pub fn WindowHost::pump(Self) -> Unit
+pub fn WindowHost::request_focus(Self) -> Unit
 pub fn WindowHost::request_repaint(Self) -> Unit
 pub fn WindowHost::session(Self) -> Session
 pub fn WindowHost::wake_delay(Self) -> Int32?
