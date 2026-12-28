@@ -1146,6 +1146,12 @@ pub fn key_taken(Context) -> Unit
 
 pub fn link_fields(FixedArray[Node]) -> Unit
 
+pub fn loop_wait(Int32) -> Int32
+
+pub fn loop_wake_init() -> Bool
+
+pub fn loop_wake_signal() -> Unit
+
 pub fn magnify(Context, Int32, Int32, Float, Int32) -> Int32
 
 pub fn menu_row_count(Node) -> Int32

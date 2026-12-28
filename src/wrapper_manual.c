@@ -2838,3 +2838,102 @@ MOONBIT_FFI_EXPORT void mbx_gpu_sink_wbtest_emit(void) {
   }
   if (s->end_frame) s->end_frame(s->user);
 }
+
+
+/* ---- External event-loop cross-thread wake/wait primitives -----------------
+ * Pure C synchronization objects only (no MoonBit heap, closures or refcounts).
+ * Safe to signal from foreign C threads (e.g. the core/async IOCP waiter thread).
+ */
+
+#ifdef _WIN32
+static HANDLE g_mbx_loop_wake_ev = NULL;
+
+static HANDLE mbx_loop_wake_event_handle(void) {
+  HANDLE cur = (HANDLE)g_mbx_loop_wake_ev;
+  if (cur != NULL) return cur;
+  /* Auto-reset, initially nonsignaled, non-inheritable, unnamed, process lifetime. */
+  HANDLE created = CreateEventW(NULL, FALSE, FALSE, NULL);
+  if (created == NULL) return NULL;
+  HANDLE prev = (HANDLE)InterlockedCompareExchangePointer(
+      (PVOID volatile *)&g_mbx_loop_wake_ev, (PVOID)created, NULL);
+  if (prev != NULL) {
+    CloseHandle(created);
+    return prev;
+  }
+  return created;
+}
+#endif
+
+MOONBIT_FFI_EXPORT int32_t mbx_loop_wake_init(void) {
+#ifdef _WIN32
+  return mbx_loop_wake_event_handle() != NULL ? 1 : 0;
+#else
+  return 1;
+#endif
+}
+
+MOONBIT_FFI_EXPORT void mbx_loop_wake_signal(void) {
+#ifdef _WIN32
+  HANDLE ev = mbx_loop_wake_event_handle();
+  if (ev != NULL) SetEvent(ev);
+#endif
+}
+
+MOONBIT_FFI_EXPORT int32_t mbx_loop_wait(int32_t timeout_ms) {
+#ifdef _WIN32
+  DWORD ms = timeout_ms < 0 ? INFINITE : (DWORD)timeout_ms;
+  /* QS_ALLINPUT | QS_ALLPOSTMESSAGE: 0x1CFF | 0x0100 = 0x1DFF. The dedicated
+   * auto-reset event handle lives in the kernel object table, so pumping and
+   * removing WM_BK_WAKE messages before waiting cannot swallow a core/async wake. */
+  const DWORD wake_mask = 0x1DFFu;
+  HANDLE ev = mbx_loop_wake_event_handle();
+  DWORD r;
+  if (ev != NULL) {
+    r = MsgWaitForMultipleObjectsEx(1, &ev, ms, wake_mask, MWMO_INPUTAVAILABLE);
+  } else {
+    r = MsgWaitForMultipleObjectsEx(0, NULL, ms, wake_mask, MWMO_INPUTAVAILABLE);
+  }
+  if (r == WAIT_FAILED) {
+    DWORD fallback_ms = (timeout_ms < 0 || timeout_ms > 10) ? 10u : (DWORD)timeout_ms;
+    if (fallback_ms > 0) Sleep(fallback_ms);
+    return -1;
+  }
+  return (int32_t)r;
+#else
+  (void)timeout_ms;
+  return 0;
+#endif
+}
+
+/* Whitebox test helpers: declared only in *_wbtest.mbt (never in main targets). */
+
+MOONBIT_FFI_EXPORT double mbx_loop_wbtest_now_ms(void) {
+  return bk_time() * 1000.0;
+}
+
+#ifdef _WIN32
+static DWORD WINAPI mbx_loop_wbtest_signal_thread(void *param) {
+  DWORD delay_ms = (DWORD)(uintptr_t)param;
+  if (delay_ms > 0) Sleep(delay_ms);
+  mbx_loop_wake_signal();
+  return 0;
+}
+#endif
+
+MOONBIT_FFI_EXPORT void mbx_loop_wbtest_spawn_signal_thread(int32_t delay_ms) {
+#ifdef _WIN32
+  HANDLE h = CreateThread(NULL, 0, mbx_loop_wbtest_signal_thread,
+                          (LPVOID)(uintptr_t)(delay_ms < 0 ? 0 : delay_ms), 0, NULL);
+  if (h != NULL) CloseHandle(h);
+#else
+  (void)delay_ms;
+#endif
+}
+
+
+MOONBIT_FFI_EXPORT void mbx_loop_wbtest_reset_event(void) {
+#ifdef _WIN32
+  HANDLE ev = mbx_loop_wake_event_handle();
+  if (ev != NULL) ResetEvent(ev);
+#endif
+}

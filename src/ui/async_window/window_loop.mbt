@@ -7,60 +7,9 @@
 // BUI window callbacks run on the main thread. `poll` bounds native waiting by
 // `min(async timeout, host.wake_delay())`, dispatches BUI window messages via
 // `WindowHost::pump()` (`@kit.pump()`), and never busy-polls. The C waiter thread
-// wakes it through `@kit.wake()` (a coalesced `PostMessageW` with no MoonBit
-// heap/refcount work, satisfying `ExternalEventLoop` thread-safety rules).
-
-///|
-const QS_ALLINPUT_MASK : Int32 = 0x1CFF
-
-///|
-const MWMO_INPUTAVAILABLE_FLAG : Int32 = 0x0004
-
-///|
-const INFINITE_MS : Int32 = -1
-
-///|
-#cfg(platform="windows")
-#borrow(handles)
-extern "c" fn msg_wait_objects_ex(
-  ncount : Int32,
-  handles : Bytes,
-  ms : Int32,
-  wake_mask : Int32,
-  flags : Int32,
-) -> Int32 = "MsgWaitForMultipleObjectsEx"
-
-///|
-#cfg(not(platform="windows"))
-extern "c" fn usleep_ffi(usec : Int32) -> Int32 = "usleep"
-
-///|
-#cfg(platform="windows")
-fn wait_native_events(timeout_ms : Int32?) -> Unit {
-  let ms = match timeout_ms {
-    Some(m) => if m < 0 { 0 } else { m }
-    None => INFINITE_MS
-  }
-  let _ = msg_wait_objects_ex(
-    0,
-    b"",
-    ms,
-    QS_ALLINPUT_MASK,
-    MWMO_INPUTAVAILABLE_FLAG,
-  )
-}
-
-///|
-#cfg(not(platform="windows"))
-fn wait_native_events(timeout_ms : Int32?) -> Unit {
-  let slice_ms : Int32 = match timeout_ms {
-    Some(m) => if m <= 0 { 0 } else if m > 40 { 40 } else { m }
-    None => 40
-  }
-  if slice_ms > 0 {
-    let _ = usleep_ffi(slice_ms * 1000)
-  }
-}
+// wakes it through `@kit.external_loop_wake_signal()` (a pure C `SetEvent` on
+// a process-wide auto-reset event handle, with no MoonBit heap/refcount work,
+// satisfying `ExternalEventLoop` thread-safety rules).
 
 ///|
 fn min_timeout(a : Int32?, b : Int32?) -> Int32? {
@@ -85,9 +34,9 @@ fn min_timeout(a : Int32?, b : Int32?) -> Int32? {
 ///   [`WindowEventLoop::poll`]). The loop callback in `core/async` polls this
 ///   adapter instead of running its default native message loop.
 /// - `get_wakeup_callback_for_foreign_thread` returns the non-capturing closure
-///   `() => @kit.wake()`. `@kit.wake()` performs only an atomic coalescing flag
-///   store and `PostMessageW` to the native window, with zero MoonBit heap,
-///   GC, or reference-count work, which makes it safe to call from
+///   `() => @kit.external_loop_wake_signal()`. It performs only a pure C
+///   `SetEvent` on a process-wide auto-reset event handle, with zero MoonBit
+///   heap, GC, or reference-count work, which makes it safe to call from
 ///   `core/async`'s foreign IO-waiter C thread.
 /// - `terminate` calls [`WindowEventLoop::terminate`] (idempotently releases
 ///   the attached `WindowHost`).
@@ -96,7 +45,8 @@ fn min_timeout(a : Int32?, b : Int32?) -> Int32? {
 /// - `core/async` runs all MoonBit coroutines, BUI `Session` updates, and native
 ///   window callbacks on the **main thread**; it spawns only a C IO-waiter
 ///   thread to wait on OS IO readiness and wake the main thread through
-///   `@kit.wake()`. Never spawn raw OS threads that touch MoonBit values or
+///   `@kit.external_loop_wake_signal()` (`SetEvent` on Windows). Never spawn
+///   raw OS threads that touch MoonBit values or
 ///   block the main thread with OS `Sleep` inside coroutines.
 /// - The adapter stores an optional `@ui.WindowHost` handle. `WindowEventLoop::new`
 ///   leaves it `None`; `WindowEventLoop::attach_host` sets it;
@@ -133,8 +83,8 @@ struct WindowEventLoop {
 /// Example:
 /// ```mbt nocheck
 /// let extloop = WindowEventLoop::new()
+/// let _ = @kit.external_loop_wake_init()
 /// @async.set_external_event_loop(extloop)
-/// let _ = @kit.wake_init(None)
 /// extloop.poll(timeout=0)
 /// extloop.terminate()
 /// extloop.terminate()
@@ -194,15 +144,16 @@ pub fn WindowEventLoop::attach_host(
 ///    and returns right after step 2's `host.pump()`.
 /// 5. When it waits, it waits for native window / thread message events and then
 ///    calls `host.pump()` a second time after waking, so messages posted during
-///    the wait (including `@kit.wake()` from the IO-waiter thread) are dispatched
-///    before `core/async` resumes coroutines.
+///    the wait are dispatched before `core/async` resumes coroutines.
 ///
-/// Platform wait details:
-/// - Windows: calls `MsgWaitForMultipleObjectsEx` with zero handles,
-///   `QS_ALLINPUT` wake mask (`0x1CFF`) and `MWMO_INPUTAVAILABLE` (`0x4`) so
-///   already-peeked input still wakes it (preventing lost wakeups between pump
-///   and wait). `None` maps to `INFINITE_MS` (`-1`). `@kit.wake()` posts a
-///   coalesced `WM_BK_WAKE` window message which wakes this wait.
+/// Platform wait details (via `@kit.external_loop_wait`):
+/// - Windows: calls `MsgWaitForMultipleObjectsEx` with `nCount = 1` on a
+///   process-wide auto-reset wake `Event` handle plus wake mask
+///   `QS_ALLINPUT | QS_ALLPOSTMESSAGE` (`0x1DFF`) and `MWMO_INPUTAVAILABLE`
+///   (`0x4`). The event signal lives in a kernel object rather than a window
+///   message, so the `host.pump()` before waiting cannot swallow an IO wake,
+///   and window-directed `PostMessageW` messages (including `@kit.wake()`) also
+///   wake the wait via `QS_ALLPOSTMESSAGE`. `None` maps to `INFINITE` (`-1`).
 /// - Non-Windows: sleeps via `usleep` in slices capped at 40 ms (`None` uses a
 ///   40 ms slice, `Some(m)` clamps `m` to `0..40` ms), then pumps the host again.
 ///
@@ -224,7 +175,11 @@ fn WindowEventLoop::poll_loop(self : WindowEventLoop, timeout : Int32?) -> Unit 
         None => true
       }
       if do_wait {
-        wait_native_events(eff)
+        let ms = match eff {
+          Some(m) => m
+          None => -1
+        }
+        let _ = @kit.external_loop_wait(ms)
         host.pump()
       }
     }
@@ -281,13 +236,13 @@ pub impl @external_loop.ExternalEventLoop for WindowEventLoop with fn poll(
 
 ///|
 /// `ExternalEventLoop::get_wakeup_callback_for_foreign_thread` implementation:
-/// returns the non-capturing closure `() => @kit.wake()`, which performs only
-/// C-level wake posting and is safe to invoke from `core/async`'s C IO-waiter
-/// thread.
+/// returns the non-capturing closure `() => @kit.external_loop_wake_signal()`,
+/// which performs only a C `SetEvent` and is safe to invoke from `core/async`'s
+/// C IO-waiter thread.
 pub impl @external_loop.ExternalEventLoop for WindowEventLoop with fn get_wakeup_callback_for_foreign_thread(
   _self,
 ) {
-  () => @kit.wake()
+  () => @kit.external_loop_wake_signal()
 }
 
 ///|
@@ -386,10 +341,11 @@ pub impl @external_loop.ExternalEventLoop for WindowEventLoop with fn terminate(
 ///
 /// Lifecycle and ordering guarantees:
 /// 1. Synchronously (before any coroutine suspension in `run_window`): creates
-///    a `WindowEventLoop`, calls `@async.set_external_event_loop(extloop)` and
-///    `@kit.wake_init(None)` (enables kit cross-thread wake posting with no
-///    MoonBit callback; `@kit.wake()` from the C IO-waiter thread posts a
-///    coalesced `WM_BK_WAKE` message without touching MoonBit heap/refcounts),
+///    a `WindowEventLoop`, calls `@async.set_external_event_loop(extloop)`,
+///    `@kit.external_loop_wake_init()` (initializes the kernel-event external
+///    loop wake object signaled by the C IO-waiter thread without touching
+///    MoonBit heap/refcounts) and `@kit.wake_init(None)` (keeps bui's own
+///    `@kit.wake()` image/message wake mechanism alive),
 ///    then calls `app.mount_window(...)`. `mount_window` drains initial
 ///    commands, paints the first frame, creates and shows the native window,
 ///    and arms its timer from `wake_delay()`.
@@ -529,6 +485,7 @@ pub async fn run_window(
 ) -> Unit {
   let extloop = WindowEventLoop::new()
   @async.set_external_event_loop(extloop)
+  let _ = @kit.external_loop_wake_init()
   let _ = @kit.wake_init(None)
   match app.mount_window(title?=title, width?=width, height?=height, theme?=theme) {
     None => return

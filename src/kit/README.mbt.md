@@ -39,6 +39,7 @@ test "readme hello" {
 - **Pure custom-UI helpers**: `ScrollMetrics` maps scroll offset ↔ scrollbar thumb geometry without TEA; `HitStack[T]` tests immediate-mode hit regions topmost-last-added first (push a modal scrim after background rows and before modal buttons to block click-through).
 - **Rendering**: `ctx.render(raster, w, h, full=...)` returns redrawn region count; `raster.pixels()` is premultiplied `0xAARRGGBB` after `set_alpha(true)`. `Raster` also draws directly; prefer `text_ellipsize`/`text_fit` (which set family+flags so bold applies cleanly) over bare `text` with `flags`.
 - **Windows, canvas and custom draw**: `Window::new` (when `window_supported()`) uses `WindowCallbacks` (`on_close` returns `true` to allow close) and `run_event_loop` (or `pump`). Use `NodeKind::Canvas` with `CanvasItem` or attach `CustomClass` to a `Custom` node: `draw` rect and raster are window-space (use `rect.to_local()`), while `CustomEvent.x`/`y` are node-local.
+- **External `core/async` loop wake/wait (no TEA needed)**: custom `ExternalEventLoop` adapters on `@kit` can use `external_loop_wake_init()` (once before `@async.set_external_event_loop`), `() => external_loop_wake_signal()` as `get_wakeup_callback_for_foreign_thread`, and `external_loop_wait(timeout_ms)` inside `poll` between `@kit.pump()` calls (`0` = event wake, `1` = message queue, `258` = timeout on Windows). The kernel auto-reset event signal survives message pumping, avoiding lost-wakeup stalls.
 
 ## Ownership
 

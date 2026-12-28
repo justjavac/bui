@@ -51,6 +51,46 @@ test "WindowEventLoop manual attach_host polls and releases host safely" {
 }
 
 ///|
+#cfg(platform="windows")
+test "WindowEventLoop foreign wake closure signals loop event" {
+  if !@kit.window_supported() {
+    return
+  }
+  assert_true(@kit.external_loop_wake_init())
+  let app = @ui.App::new(fn() -> @ui.Val[@ui.Html] {
+    @ui.Val::constant(
+      @ui.canvas("async-window-wake-test", fn(_r, _w, _h, _x, _y) { () }),
+    )
+  })
+  match app.mount_window(title="loop-wake-test", width=320, height=200) {
+    Some(host) => {
+      let l = @async_window.WindowEventLoop::new()
+      l.attach_host(host)
+      for _ in 0..<8 {
+        if @kit.external_loop_wait(0) != 0 {
+          break
+        }
+      }
+      let cb = @external_loop.ExternalEventLoop::get_wakeup_callback_for_foreign_thread(
+        l,
+      )
+      cb()
+      // Pump messages before waiting (must not swallow kernel event wake).
+      l.poll(timeout=0)
+      let r_after_pump = @kit.external_loop_wait(0)
+      assert_true(r_after_pump == 0 || r_after_pump == 1)
+      l.poll(timeout=0)
+      l.poll(timeout=25)
+      host.close()
+      l.terminate()
+      l.terminate()
+      assert_true(!host.is_open())
+    }
+    None => ()
+  }
+}
+
+///|
 test "WindowHost request_focus is safe while open and after close or free" {
   if !@kit.window_supported() {
     return

@@ -204,6 +204,12 @@ pub fn custom_set_touch(Node, TouchMode) -> Unit
 
 pub fn eval_number(String) -> Double?
 
+pub fn external_loop_wait(Int32) -> Int32
+
+pub fn external_loop_wake_init() -> Bool
+
+pub fn external_loop_wake_signal() -> Unit
+
 pub fn file_dialog(String, FileDialogMode, dir? : String, file? : String, filters? : Array[String], multiple? : Bool) -> Array[String]
 
 pub fn font_size_points() -> Double
