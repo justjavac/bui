@@ -220,6 +220,7 @@ pub fn WindowHost::close(Self) -> Unit
 pub fn WindowHost::frames(Self) -> Int32
 pub fn WindowHost::free(Self) -> Unit
 pub fn WindowHost::is_open(Self) -> Bool
+pub fn WindowHost::post_cmd(Self, @cmd.Cmd) -> Unit
 pub fn WindowHost::pump(Self) -> Unit
 pub fn WindowHost::request_focus(Self) -> Unit
 pub fn WindowHost::request_repaint(Self) -> Unit

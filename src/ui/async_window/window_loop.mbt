@@ -344,7 +344,7 @@ pub impl @external_loop.ExternalEventLoop for WindowEventLoop with fn terminate(
 ///   - Allowed operations: `host.session()` (borrow the `Session` for later
 ///     imperative focus/scroll calls; it becomes invalid once the host is freed
 ///     after loop exit — never use it afterwards), `host.request_focus()`,
-///     `host.request_repaint()`, and `host.close()`.
+///     `host.request_repaint()`, `host.post_cmd(...)` and `host.close()`.
 ///   - Calling `host.close()` closes the native window so `host.is_open()` is
 ///     `false`. `run_window` then observes `!host.is_open()` (immediately on
 ///     entry to `while host.is_open()` when closed inside `on_mounted`, so the

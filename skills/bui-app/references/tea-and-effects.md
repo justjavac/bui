@@ -83,10 +83,11 @@ enum Msg {
   Tick
 }
 
-fn async_counter_app() -> @ui.App {
+fn async_counter_app(emit_ref : Ref[@cmd.Emit[Msg]?]) -> @ui.App {
   @ui.elmish(
     model=0,
-    view=fn(n : Int, _emit : @cmd.Emit[Msg]) {
+    view=fn(n : Int, emit : @cmd.Emit[Msg]) {
+      emit_ref.val = Some(emit)
       @html.div([@html.span("count: " + n.to_string())])
     },
     update=fn(n : Int, msg : Msg, _emit : @cmd.Emit[Msg]) {
@@ -98,17 +99,26 @@ fn async_counter_app() -> @ui.App {
 }
 
 async fn main {
+  let host_ref : Ref[@ui.WindowHost?] = Ref(None)
+  let emit_ref : Ref[@cmd.Emit[Msg]?] = Ref(None)
   // Synchronous before any async suspension: installs the external event loop
   // on the main thread, then hosts the window until closed.
   @async_window.run_window(
-    async_counter_app(),
+    async_counter_app(emit_ref),
     title="Async Counter",
     width=400,
     height=240,
     on_start=fn(group) {
       // Runs synchronously on the main thread inside a TaskGroup. Spawn HTTP,
       // socket or file coroutines here (`group.spawn_bg` / `group.spawn`).
-      group.spawn_bg(async fn() -> Unit { @async.sleep(1000) })
+      group.spawn_bg(async fn() -> Unit {
+        @async.sleep(1000)
+        // Coroutines run on the main thread: post `emit(Msg)` via `host.post_cmd`.
+        match (host_ref.val, emit_ref.val) {
+          (Some(host), Some(emit)) => host.post_cmd(emit(Tick))
+          _ => ()
+        }
+      })
     },
     on_close=fn() {
       // Runs on window close before group cancellation joins child tasks.
@@ -119,6 +129,7 @@ async fn main {
       // `host` and `host.session()` are borrowed: never free() either of them.
       let session : @ui.Session = host.session()
       ignore(session)
+      host_ref.val = Some(host)
       host.request_focus()
       // Secondary instance of a single-instance app: call host.close() here to
       // self-close immediately (on_close still runs normally).
@@ -128,9 +139,9 @@ async fn main {
 ```
 
 - `run_window` keeps **all MoonBit coroutines and UI callbacks on the main thread**; `core/async` only uses C threads to wait for IO and wake the main thread via `@kit.wake()`. Never call blocking OS `Sleep` in coroutines — use `@async.sleep`.
-- `on_mounted(host)` runs once right after `attach_host(host)` and before `with_task_group` / `on_start`, so a `host.session()` reference saved there is visible to `on_start` and its coroutines. `host` and `host.session()` are **borrowed** (never call `host.free()` or `session.free()`). Allowed calls include `host.session()`, `host.request_focus()`, `host.request_repaint()`, and `host.close()` — `host.close()` makes `host.is_open()` `false` immediately so `run_window` skips the 50 ms loop and still runs `on_close` cleanly (ideal for single-instance secondary processes self-closing).
+- `on_mounted(host)` runs once right after `attach_host(host)` and before `with_task_group` / `on_start`, so a `host.session()` reference saved there is visible to `on_start` and its coroutines. `host` and `host.session()` are **borrowed** (never call `host.free()` or `session.free()`). Allowed calls include `host.session()`, `host.request_focus()`, `host.request_repaint()`, `host.post_cmd(...)` and `host.close()` — `host.close()` makes `host.is_open()` `false` immediately so `run_window` skips the 50 ms loop and still runs `on_close` cleanly (ideal for single-instance secondary processes self-closing).
 - Closing the window ends `run_window` after `on_close` and cancellation/join of remaining `group` tasks; `host.free()` runs later in `ExternalEventLoop::terminate` after `async fn main` returns (do not call `host.free()` manually).
-- Keep coroutine/TEA communication via thread-safe-in-model `emit(Msg)` (e.g. from polled progress or coroutine callbacks marshaled onto the main thread) or `@sub.every(ms, emit(Tick))` state polling, never raw OS threads touching MoonBit refs.
+- `emit(msg)` is **lazy**: it only constructs a `Cmd` and does not enqueue `update` until that `Cmd` runs through `@ui`'s command runtime. To deliver a result from a `group.spawn_bg` coroutine, save the borrowed `host` in `on_mounted` and call `host.post_cmd(emit(Msg...))` on the main thread (or `@sub.every(ms, emit(Tick))` when pure Model-driven polling is intended). Never push to a global array and expect a conditional `@sub.every` timer to notice it later — pushing to an array does not change `Model` or re-diff subscriptions, so a timer whose condition turned false can stay cancelled forever. Never call `drain()` manually from coroutines and never let raw OS threads touch MoonBit refs.
 - Lower-level `app.mount_window(...)` (`WindowHost`) is still available when you drive your own external event loop (`src/ui/window_host.mbt`), or you can pair `WindowEventLoop::new()` with `@async.set_external_event_loop` (see above); in those custom cases follow `ExternalEventLoop` rules in `AGENTS.md` §7 and never combine them with `run_window`.
 
 `WindowHost` lifecycle methods (`src/ui/window_host.mbt`):
@@ -141,6 +152,7 @@ async fn main {
 - `host.frames() -> Int32` — number of frames presented to the window so far; idle pumps and unchanged no-op moves do not advance it.
 - `host.session() -> Session` — borrowed session owned by `host` (never call `session.free()`; invalid after `host.free()`), useful for imperative `focus_id`/`blur`/`scroll_to` calls.
 - `host.request_focus() -> Unit` — restores minimized/hidden (`state` `1`/`2`, leaves maximized `3` alone) and requests OS foreground focus; call on the main thread. Safe no-op after `close()`/`free()`; OS foreground lock (Windows) and WM policy (X11 `XSetInputFocus` does not itself raise or send `_NET_ACTIVE_WINDOW`) can limit foreground stealing. Also available on `@kit.Window`.
+- `host.post_cmd(cmd : @cmd.Cmd) -> Unit` — execute a non-blocking `Cmd` (typically `emit(Msg...)`) from external main-thread code such as a `group.spawn_bg` coroutine, drain resulting jobs/after-render effects, queue tight scene-diff damage, re-arm native timers and `@kit.wake()`. Call on the main thread outside `draw` and active event dispatch; safe no-op after `free()`. Do not pass `effect`/`perform`/`attempt` commands under `run_window`.
 - `host.request_repaint() -> Unit`, `host.close() -> Unit`, `host.free() -> Unit` — call `free()` once at shutdown (never inside `run_window`'s `on_mounted`).
 
 ## `Sub` (`justjavac/bui/ui/sub`, `@sub`)

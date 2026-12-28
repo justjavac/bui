@@ -24,6 +24,9 @@
 ///   host.wake_delay())`), and never block when the effective timeout is
 ///   `Some(0)`. The host also arms kit one-shot timers for animations and timer
 ///   commands, which `pump()` dispatches.
+/// - `post_cmd(cmd)` executes a non-blocking `@cmd` from external main-thread
+///   code (such as an async coroutine), drains jobs, queues scene-diff damage,
+///   re-arms native timers and wakes the loop via `@kit.wake()`.
 /// - Pointer/key/timer callbacks advance the virtual clock from real monotonic
 ///   elapsed time and queue scene-diff damage automatically; `draw` itself is a
 ///   pure paint pass and never advances the clock. Check `frames()` to verify
@@ -42,7 +45,31 @@ pub struct WindowHost {
   priv frame : @kit.Node
   priv custom : @kit.Node
   priv session : Session
+  priv timer_id : Ref[Int32]
+  priv last_wall : Ref[Int32]
   priv mut freed : Bool
+}
+
+///|
+fn arm_next_window_timer(
+  w : @kit.Window,
+  timer_id : Ref[Int32],
+  session : Session,
+) -> Unit {
+  let old = timer_id.val
+  timer_id.val = -1
+  if old >= 0 {
+    w.cancel_timer(old)
+  }
+  match
+    window_wake_delay(
+      session.has_active_animations(),
+      min_delay_timer_ms(),
+      min_every_ms(),
+    ) {
+    Some(ms) => timer_id.val = w.timer(ms)
+    None => ()
+  }
 }
 
 ///|
@@ -138,20 +165,7 @@ pub fn App::mount_window(
   match @kit.Window::new(ctx, t, w, h) {
     Some(win) => {
       let arm_next = fn(w : @kit.Window) -> Unit {
-        let old = timer_id.val
-        timer_id.val = -1
-        if old >= 0 {
-          w.cancel_timer(old)
-        }
-        match
-          window_wake_delay(
-            session.has_active_animations(),
-            min_delay_timer_ms(),
-            min_every_ms(),
-          ) {
-          Some(ms) => timer_id.val = w.timer(ms)
-          None => ()
-        }
+        arm_next_window_timer(w, timer_id, session)
       }
       let kit_clip : FixedArray[Int] = FixedArray::make(4, 0)
       let cls = @kit.CustomClass::new(
@@ -211,7 +225,7 @@ pub fn App::mount_window(
       win.show()
       custom.invalidate()
       arm_next(win)
-      Some({ win, ctx, frame, custom, session, freed: false })
+      Some({ win, ctx, frame, custom, session, timer_id, last_wall, freed: false })
     }
     None => {
       let _ = ctx.free()
@@ -394,6 +408,77 @@ pub fn WindowHost::wake_delay(self : WindowHost) -> Int32? {
 /// `free()` the custom node handle is null and this call is a safe no-op.
 pub fn WindowHost::request_repaint(self : WindowHost) -> Unit {
   self.custom.invalidate()
+}
+
+///|
+/// Executes a `@cmd` command from external main-thread code (such as a
+/// `core/async` coroutine spawned on the `TaskGroup` of `@async_window.run_window`
+/// or another non-reentrant external loop callback), drains the resulting
+/// runtime jobs, queues precise scene-diff window damage, re-arms native kit
+/// timers, and wakes the native event loop via `@kit.wake()`.
+///
+/// Why this exists:
+/// - `emit(msg)` (see `Emit::run`) only **builds** a `Cmd` value; it does not
+///   execute the command or call `update` by itself. `run_cmd` is internal to
+///   `@ui`, and plain `drain()` alone does not advance the window clock from real
+///   elapsed time, re-arm native timers, queue window damage or wake a blocked
+///   external event loop.
+/// - `post_cmd` performs that exact bridge using the same clock/damage/timer
+///   path as `WindowHost`'s own timer callbacks, without entering a nested
+///   `core/async` event loop and without forcing a whole-widget repaint.
+///
+/// Semantics and ordering:
+/// - First advances the shared virtual clock by real monotonic elapsed time
+///   (`pump_window_clock`, capped at 1000 ms per wake) and drains jobs already
+///   due, so newly registered `delay` timers start from the current time rather
+///   than being aged by stale elapsed milliseconds.
+/// - Executes `cmd` via the runtime command runner and drains queued jobs and
+///   after-render effects (`drain()`). Elmish `emit(msg)` messages enqueue their
+///   `update` call on the FIFO job queue, so `update` does not run reentrantly
+///   inside `run_cmd`; by the time `post_cmd` returns on the caller's thread,
+///   those queued `update` calls have been processed synchronously.
+/// - Calls `session.mark_window_repaint()` (tight scene-diff damage, or nothing
+///   when the scene is unchanged), re-arms the window's native one-shot timer
+///   for pending animations/`delay`/`every` deadlines, and calls `@kit.wake()`
+///   so a blocked `WindowEventLoop` native wait wakes immediately.
+///
+/// Thread, reentrancy and lifecycle rules:
+/// - **Main/UI thread only**: call on the thread that owns `host` and runs
+///   `host.pump()` / `WindowEventLoop`. Coroutines spawned with
+///   `group.spawn_bg` inside `run_window` run on that thread.
+/// - Do **not** call inside the custom `draw` callback (paint must stay pure), and
+///   avoid reentrant calls inside active DOM `event` dispatch or `update`; post
+///   from coroutines, external loop hooks or after-render callbacks instead.
+/// - Safe no-op after `free()` (`self.freed` guard; borrowed `host` references
+///   never become dangling pointers that crash here, though you must drop them
+///   after teardown). After `close()` but before `free()` the native window is
+///   closed and `mark_window_repaint` only queues damage on still-live kit nodes.
+/// - Inside `@async_window.run_window` (as with `WindowHost` events/timers),
+///   pass non-blocking commands (`emit(msg)`, `custom_cmd`, `batch`, `delay`);
+///   do **not** build `effect`/`perform`/`attempt` commands whose async bodies
+///   bridge through blocking `run_async`.
+///
+/// Example:
+/// ```mbt nocheck
+/// fn doc_window_host_post_cmd_example(emit_tick : @cmd.Emit[Int]) -> Unit {
+///   let host_opt : WindowHost? = None
+///   match host_opt {
+///     Some(host) =>
+///       host.post_cmd(emit_tick(1)) // called on main thread from a coroutine
+///     None => ()
+///   }
+/// }
+/// ```
+pub fn WindowHost::post_cmd(self : WindowHost, cmd : Cmd) -> Unit {
+  if self.freed {
+    return
+  }
+  let _ = pump_window_clock(self.last_wall)
+  run_cmd(cmd)
+  let _ = drain()
+  self.session.mark_window_repaint()
+  arm_next_window_timer(self.win, self.timer_id, self.session)
+  @kit.wake()
 }
 
 ///|
