@@ -312,7 +312,8 @@ fn configure_native_control(
 
 ///|
 /// Converts a kit RGBA colour to the `0xAARRGGBB` integer expected by the
-/// HTML-look `text_color` property.
+/// HTML-look `text_color` property. Arithmetic stays in `Double` so the
+/// 32-bit result never overflows a signed MoonBit `Int`.
 fn rgba_to_argb(c : @kit.Rgba) -> Double {
   let a = (c.a.clamp(min=0.0, max=1.0) * 255.0 + 0.5)
     .to_int()
@@ -326,7 +327,10 @@ fn rgba_to_argb(c : @kit.Rgba) -> Double {
   let bl = (c.b.clamp(min=0.0, max=1.0) * 255.0 + 0.5)
     .to_int()
     .clamp(min=0, max=255)
-  (a * 16777216 + r * 65536 + g * 256 + bl).to_double()
+  a.to_double() * 16777216.0 +
+  r.to_double() * 65536.0 +
+  g.to_double() * 256.0 +
+  bl.to_double()
 }
 
 // ---- Attribute helpers -----------------------------------------------------
