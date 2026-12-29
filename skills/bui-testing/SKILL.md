@@ -188,7 +188,7 @@ Classification rules (`goldens/README.md`):
 - **P1**: max channel diff `≤ 8/255`, changed pixels `≤ 0.1%`, grayscale SSIM `≥ 0.995` — allowed only **without** `--strict`.
 - **P2**: anything else → fails, writes red-highlight diff masks under `_analysis/golden_diff/<demo>/<mode>/`.
 
-Never re-capture baselines to silence an unexplained failure. Investigate first (see `bui-debug`), and capture deliberately only when a visual change is intended — then review the PNG diffs together with `manifest.json`. Full pixel goldens run in CI on `windows-latest` only (fonts differ on Linux/macOS); C oracle parity (`python -B scripts/check_oracle.py`) compares C and MoonBit binaries on the **same machine**, so it runs on both Windows and Linux.
+Never re-capture baselines to silence an unexplained failure. Investigate first (see `bui-debug`), and capture deliberately only when a visual change is intended — then review the PNG diffs together with `manifest.json`. Full pixel goldens run in CI on `windows-latest` only (fonts differ on Linux/macOS); C oracle parity (`python -B scripts/check_oracle.py`) compares C and MoonBit binaries on the **same machine**, so it runs on Windows, Linux and macOS.
 
 Read [references/golden-and-determinism.md](references/golden-and-determinism.md) for determinism rules, storyboard design and cross-machine font pitfalls.
 

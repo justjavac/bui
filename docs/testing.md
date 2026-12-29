@@ -232,7 +232,7 @@ python scripts/golden.py storyboard-compare DIR_A DIR_B --strict
 
 ### 8.5 CI (Zero Rust)
 
-`.github/workflows/ci.yml` (Windows + Linux matrix plus a standalone Windows ASan job) uses only official MoonBit packages/install scripts, CMake/Ninja/MSVC, and the Python standard library:
+`.github/workflows/ci.yml` (Windows + Linux + macOS matrix plus a standalone Windows ASan job) uses only official MoonBit packages/install scripts, CMake/Ninja/MSVC, and the Python standard library:
 - `build-test-oracle`: `check_no_rust.py` → install MoonBit (Windows official binary zip + core zip + `moon -C core bundle --warn-list -a --target native`; Linux official `install/unix.sh`) → `moon update` → `build_kit.py` (four static libraries) → `gen_link_config.py --write` → coverage and parity/kit `--check` (including generated-doc drift check) / style / HTML drift static gates → `moon check`/`moon test --target native` → `check_oracle.py` (byte-for-byte comparison of PPM/stdout between C oracle and `@kit` examples on the same machine) → `golden.py self-test`; Windows additionally runs `golden.py compare --strict` (font metrics differ across OSes, so static golden pixel comparison is pinned to the Windows platform used for capture).
 - `asan` (Windows): `run_asan.py --build-libs-only` builds the ASan static libraries, then `run_asan.py --no-build --with-examples -- -j 2` runs the full tests and 8 examples with limited concurrency (preceded by `check_no_rust.py` and `moon update`; explicit `-j 2` overrides the script's default `-j 4`, and Windows default `ASAN_OPTIONS` automatically includes `malloc_context_size=1:quarantine_size_mb=32` to avoid stack-capture blowup).
 
