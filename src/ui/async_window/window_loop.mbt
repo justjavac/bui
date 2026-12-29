@@ -301,8 +301,8 @@ pub impl @external_loop.ExternalEventLoop for WindowEventLoop with fn poll(
 ///|
 /// `ExternalEventLoop::get_wakeup_callback_for_foreign_thread` implementation:
 /// returns the non-capturing closure `() => @kit.external_loop_wake_signal()`,
-/// which performs only a C `SetEvent` and is safe to invoke from `core/async`'s
-/// C IO-waiter thread.
+/// which performs a pure C wake (`SetEvent` on Windows, a one-byte self-pipe
+/// write on POSIX) and is safe to invoke from `core/async`'s C IO-waiter thread.
 pub impl @external_loop.ExternalEventLoop for WindowEventLoop with fn get_wakeup_callback_for_foreign_thread(
   _self,
 ) {

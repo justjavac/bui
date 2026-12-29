@@ -20,6 +20,9 @@
 /// Driving contract (always on the main thread):
 /// - Call `pump()` to dispatch pending native window messages non-blockingly;
 ///   `draw`, `event` and `on_timer` callbacks run synchronously inside `pump`.
+/// - Register `set_close_listener(Some(...))` to observe a window close (a user
+///   close request delivered by `pump()`, or `close()`) without polling
+///   `is_open()`; the listener fires once per open-to-closed transition.
 /// - Bound external event waits by `wake_delay()` (`min(external_timeout,
 ///   host.wake_delay())`), and never block when the effective timeout is
 ///   `Some(0)`. The host also arms kit one-shot timers for animations and timer
