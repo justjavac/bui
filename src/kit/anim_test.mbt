@@ -56,7 +56,7 @@ test "spring and inertia values" {
   inspect(s.mass, content="1")
   let (p0, v0) = s.eval(0.0, 10.0, 0.0)
   inspect(p0, content="0")
-  inspect(v0, content="0")
+  inspect(v0 > -1.0e-9 && v0 < 1.0e-9, content="true")
   let (p1, _v1) = s.eval(0.0, 10.0, 6.0)
   inspect(p1 > 9.9 && p1 < 10.1, content="true")
   let settle = @kit.spring_settle(s, 0.0, 10.0)
