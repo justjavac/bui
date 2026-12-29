@@ -354,14 +354,38 @@ test "native input text is painted into the session raster" {
   let w = s.width()
   let (bx, by, bw, bh) = s.bounds("painted").unwrap()
   let mut bright = 0
+  let mut max_b = -1
+  let mut max_r = 0
+  let mut max_g = 0
+  let mut max_x = 0
+  let mut max_y = 0
+  let mut c60 = 0
+  let mut c100 = 0
   for y = by.to_int(); y < (by + bh).to_int(); y = y + 1 {
     for x = bx.to_int(); x < (bx + bw).to_int(); x = x + 1 {
       let o = (y * w + x) * 4
-      if px[o + 2].to_int() > 140 {
+      let b = px[o + 2].to_int()
+      if b > max_b {
+        max_b = b
+        max_r = px[o].to_int()
+        max_g = px[o + 1].to_int()
+        max_x = x
+        max_y = y
+      }
+      if b > 60 {
+        c60 = c60 + 1
+      }
+      if b > 100 {
+        c100 = c100 + 1
+      }
+      if b > 140 {
         bright = bright + 1
       }
     }
   }
+  println(
+    "MACDIAG bounds=\{bx},\{by},\{bw},\{bh} max_b=\{max_b} rgb=\{max_r},\{max_g},\{max_b} at=\{max_x},\{max_y} c60=\{c60} c100=\{c100} bright=\{bright} scale=\{@kit.scale()} pts=\{@kit.font_size_points()} unit=\{@kit.unit()}",
+  )
   assert_true(bright > 10)
   s.free()
   @ui.reset_runtime()
