@@ -1,19 +1,25 @@
 // Blackbox tests for `@kit` external event-loop wake/wait wrappers.
 
-#cfg(platform="windows")
-test "kit external loop event wake survives pump and auto-resets" {
+///|
+test "kit external loop wake survives pump and is consumed once" {
   assert_true(@kit.external_loop_wake_init())
+  // Drain any wake left pending by another test sharing the process-wide object.
+  let _ = @kit.external_loop_wait(0)
   let _ = @kit.pump()
   @kit.external_loop_wake_signal()
-  // Message-pump before waiting cannot remove kernel event signal.
+  // A message pump before waiting cannot swallow the wake (kernel event on
+  // Windows, self-pipe byte on POSIX).
   let _ = @kit.pump()
   assert_eq(@kit.external_loop_wait(2000), 0)
+  // The pending wake was consumed exactly once: the next wait times out.
+  assert_eq(@kit.external_loop_wait(40), 258)
 }
 
-#cfg(not(platform="windows"))
-test "kit external loop wrappers are callable on non-windows" {
+///|
+test "kit external loop wait with zero timeout polls without blocking" {
   assert_true(@kit.external_loop_wake_init())
+  let _ = @kit.external_loop_wait(0)
+  assert_eq(@kit.external_loop_wait(0), 258)
   @kit.external_loop_wake_signal()
-  let r = @kit.external_loop_wait(0)
-  let _ = r
+  assert_eq(@kit.external_loop_wait(0), 0)
 }
