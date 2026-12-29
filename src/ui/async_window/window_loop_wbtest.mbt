@@ -10,6 +10,17 @@ test "min_timeout picks earliest bounded deadline" {
 }
 
 ///|
+test "remaining_timeout_ms charges pump elapsed time against the budget" {
+  assert_eq(remaining_timeout_ms(None, 12.5), None)
+  assert_eq(remaining_timeout_ms(Some(30), 0.0), Some(30))
+  assert_eq(remaining_timeout_ms(Some(30), 12.9), Some(18))
+  assert_eq(remaining_timeout_ms(Some(30), 30.0), Some(0))
+  assert_eq(remaining_timeout_ms(Some(30), 45.0), Some(0))
+  // Clock skew / non-positive elapsed time never grows the budget.
+  assert_eq(remaining_timeout_ms(Some(30), -4.0), Some(30))
+}
+
+///|
 test "WindowEventLoop without host never blocks in poll and terminates idempotently" {
   let l = WindowEventLoop::new()
   l.poll(timeout=0)

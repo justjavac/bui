@@ -51,7 +51,6 @@ test "WindowEventLoop manual attach_host polls and releases host safely" {
 }
 
 ///|
-#cfg(platform="windows")
 test "WindowEventLoop foreign wake closure signals loop event" {
   if !@kit.window_supported() {
     return
@@ -75,7 +74,8 @@ test "WindowEventLoop foreign wake closure signals loop event" {
         l,
       )
       cb()
-      // Pump messages before waiting (must not swallow kernel event wake).
+      // Pump messages before waiting (must not swallow the kernel event on
+      // Windows or the self-pipe byte on POSIX).
       l.poll(timeout=0)
       let r_after_pump = @kit.external_loop_wait(0)
       assert_true(r_after_pump == 0 || r_after_pump == 1)
@@ -113,6 +113,81 @@ test "WindowHost request_focus is safe while open and after close or free" {
       assert_true(!host.is_open())
       host.request_focus()
       host.request_focus()
+    }
+    None => ()
+  }
+}
+
+///|
+test "WindowHost close listener fires once on close and is cleared by free" {
+  if !@kit.window_supported() {
+    return
+  }
+  let app = @ui.App::new(fn() -> @ui.Val[@ui.Html] {
+    @ui.Val::constant(
+      @ui.canvas("window-host-close-listener-test", fn(_r, _w, _h, _x, _y) {
+        ()
+      }),
+    )
+  })
+  match app.mount_window(title="close-listener-test", width=320, height=200) {
+    Some(host) => {
+      let calls = Ref(0)
+      host.set_close_listener(Some(fn() { calls.val = calls.val + 1 }))
+      host.close()
+      assert_eq(calls.val, 1)
+      assert_true(!host.is_open())
+      // Closing an already-closed window does not fire the listener again.
+      host.close()
+      assert_eq(calls.val, 1)
+      // A replacement listener is not invoked by free() nor by later calls.
+      let replacement = Ref(0)
+      host.set_close_listener(
+        Some(fn() { replacement.val = replacement.val + 1 }),
+      )
+      host.free()
+      assert_eq(replacement.val, 0)
+      host.set_close_listener(
+        Some(fn() { replacement.val = replacement.val + 1 }),
+      )
+      host.close()
+      assert_eq(replacement.val, 0)
+    }
+    None => ()
+  }
+}
+
+///|
+test "WindowHost cleared close listener is not invoked" {
+  if !@kit.window_supported() {
+    return
+  }
+  let app = @ui.App::new(fn() -> @ui.Val[@ui.Html] {
+    @ui.Val::constant(
+      @ui.canvas("window-host-close-listener-clear-test", fn(
+        _r,
+        _w,
+        _h,
+        _x,
+        _y,
+      ) {
+        ()
+      }),
+    )
+  })
+  match
+    app.mount_window(title="close-listener-clear-test", width=320, height=200) {
+    Some(host) => {
+      let calls = Ref(0)
+      host.set_close_listener(Some(fn() { calls.val = calls.val + 1 }))
+      host.set_close_listener(None)
+      host.close()
+      assert_eq(calls.val, 0)
+      // Setting a listener on an already-closed window does not fire it.
+      host.set_close_listener(Some(fn() { calls.val = calls.val + 1 }))
+      assert_eq(calls.val, 0)
+      host.free()
+      assert_eq(calls.val, 0)
     }
     None => ()
   }
