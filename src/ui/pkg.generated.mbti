@@ -225,6 +225,7 @@ pub fn WindowHost::pump(Self) -> Unit
 pub fn WindowHost::request_focus(Self) -> Unit
 pub fn WindowHost::request_repaint(Self) -> Unit
 pub fn WindowHost::session(Self) -> Session
+pub fn WindowHost::set_close_listener(Self, (() -> Unit)?) -> Unit
 pub fn WindowHost::wake_delay(Self) -> Int32?
 
 // Type aliases

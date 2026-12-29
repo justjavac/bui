@@ -47,7 +47,17 @@ pub struct WindowHost {
   priv session : Session
   priv timer_id : Ref[Int32]
   priv last_wall : Ref[Int32]
+  priv close_listener : Ref[(() -> Unit)?]
   priv mut freed : Bool
+}
+
+///|
+/// Invokes the current close listener, if any.
+fn notify_close_listener(listener : Ref[(() -> Unit)?]) -> Unit {
+  match listener.val {
+    Some(f) => f()
+    None => ()
+  }
 }
 
 ///|
@@ -160,6 +170,7 @@ pub fn App::mount_window(
   let _ = frame.add(custom)
   let last_wall = Ref(window_clock_ms_ffi())
   let timer_id : Ref[Int32] = Ref(-1)
+  let close_listener : Ref[(() -> Unit)?] = Ref(None)
   let ctx = @kit.Context::new(frame)
   ctx.set_header(None)
   match @kit.Window::new(ctx, t, w, h) {
@@ -218,14 +229,27 @@ pub fn App::mount_window(
                 arm_next(w)
               }
             },
-            on_close=fn(_w : @kit.Window) -> Bool { true },
+            on_close=fn(_w : @kit.Window) -> Bool {
+              notify_close_listener(close_listener)
+              true
+            },
           ),
         ),
       )
       win.show()
       custom.invalidate()
       arm_next(win)
-      Some({ win, ctx, frame, custom, session, timer_id, last_wall, freed: false })
+      Some({
+        win,
+        ctx,
+        frame,
+        custom,
+        session,
+        timer_id,
+        last_wall,
+        close_listener,
+        freed: false,
+      })
     }
     None => {
       let _ = ctx.free()
@@ -535,8 +559,49 @@ pub fn WindowHost::request_focus(self : WindowHost) -> Unit {
 /// afterwards to release the session, subscriptions and rendering resources
 /// (or call `free()` directly to do both without an extra message-loop pump).
 /// Calling `close()` after `free()` is a no-op on the null window handle.
+///
+/// When `close()` closes an open window it invokes the registered
+/// `set_close_listener` closure once, right after the close request is issued.
 pub fn WindowHost::close(self : WindowHost) -> Unit {
+  if self.freed {
+    return
+  }
+  let was_open = self.win.is_open()
   self.win.close()
+  if was_open {
+    notify_close_listener(self.close_listener)
+  }
+}
+
+///|
+/// Installs (`Some(listener)`) or removes (`None`) a closure invoked when the
+/// hosted window becomes closed, for both close paths: a user close request
+/// (dispatched from `pump()` through the native `on_close` callback) and an
+/// explicit `WindowHost::close()` on an open window.
+///
+/// Semantics:
+/// - Main/UI thread only, like every other `WindowHost` operation. The closure
+///   runs synchronously at the point the close is observed.
+/// - Fires once per transition from open to closed: repeated `close()` on an
+///   already-closed window does not invoke it, and `free()` never invokes it.
+/// - Setting a listener replaces the previous one; clearing with `None` never
+///   invokes it. Both are no-ops after `free()`.
+/// - Because the closure may run inside `pump()`, keep it tiny: set a flag,
+///   signal a `@async.Cond`, and return. Do not pump, free the host, or block
+///   from inside it.
+///
+/// Example:
+/// ```mbt nocheck
+/// let closed = Ref(false)
+/// host.set_close_listener(Some(fn() { closed.val = true }))
+/// ```
+pub fn WindowHost::set_close_listener(
+  self : WindowHost,
+  listener : (() -> Unit)?,
+) -> Unit {
+  if !self.freed {
+    self.close_listener.val = listener
+  }
 }
 
 ///|
@@ -554,7 +619,8 @@ pub fn WindowHost::close(self : WindowHost) -> Unit {
 ///    before a short-lived program exits (long-running apps never need it).
 ///
 /// Afterwards `pump()` is a no-op, `is_open()` returns `false` and `frames()`
-/// returns `0`. The `Session` previously returned by `session()` is now freed —
+/// returns `0`; any registered close listener is cleared without being invoked.
+/// The `Session` previously returned by `session()` is now freed —
 /// do not use it. Note `free()` frees the session without closing any shared
 /// global runtime timers belonging to other sessions (use `reset_runtime()`
 /// between isolated headless tests when needed).
@@ -563,6 +629,7 @@ pub fn WindowHost::free(self : WindowHost) -> Unit {
     return
   }
   self.freed = true
+  self.close_listener.val = None
   let _ = self.win.free()
   let _ = self.ctx.free()
   let _ = self.frame.free()
