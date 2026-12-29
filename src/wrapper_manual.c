@@ -8,6 +8,10 @@
  * small counter) in its `data`/`user` slot; the MoonBit trampoline looks the
  * handler closures up in a registry and drops calls for unknown tokens.
  */
+#ifndef _WIN32
+/* clock_gettime / CLOCK_MONOTONIC, nanosleep and FD_CLOEXEC under strict -std=. */
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "bui_common.h"
 #include "kit_intern.h"
 #include "GPU_backend_sink.h"
@@ -22,8 +26,12 @@
 #include <windows.h>
 #include <direct.h>
 #else
+#include <fcntl.h>
+#include <poll.h>
+#include <pthread.h>
 #include <time.h>
 #include <sys/types.h>
+#include <unistd.h>
 #endif
 
 /* ---- wrap raw C pointers into borrowed MoonBit handles -------------------- */
@@ -2842,8 +2850,21 @@ MOONBIT_FFI_EXPORT void mbx_gpu_sink_wbtest_emit(void) {
 
 /* ---- External event-loop cross-thread wake/wait primitives -----------------
  * Pure C synchronization objects only (no MoonBit heap, closures or refcounts).
- * Safe to signal from foreign C threads (e.g. the core/async IOCP waiter thread).
+ * Safe to signal from foreign C threads (e.g. the core/async IO waiter thread).
+ *
+ * Both platforms implement the same contract:
+ *   init()        -> 1 when the wake object is ready, 0 when creation failed.
+ *   signal()      -> thread-safe, callable from any thread, never blocks;
+ *                    pending signals coalesce into "at least one wait returns 0".
+ *   wait(ms)      -> blocks until signaled or `ms` elapsed (< 0: no limit);
+ *                    returns 0 (signaled and consumed), 258 (timeout) or -1.
  */
+
+/* Shared monotonic clock in milliseconds (never wall-clock). Exported so
+ * `@async_window` can charge `host.pump()` time against its poll budget. */
+MOONBIT_FFI_EXPORT double mbx_loop_now_ms(void) {
+  return bk_time() * 1000.0;
+}
 
 #ifdef _WIN32
 static HANDLE g_mbx_loop_wake_ev = NULL;
@@ -2862,13 +2883,66 @@ static HANDLE mbx_loop_wake_event_handle(void) {
   }
   return created;
 }
+#else
+/* Self-pipe wake object: `signal` writes one non-blocking byte, `wait` polls the
+ * read end and drains every pending byte. A full pipe already means "wake
+ * pending", so coalescing matches the Win32 auto-reset event. */
+static int g_mbx_loop_wake_pipe[2] = { -1, -1 };
+static pthread_once_t g_mbx_loop_wake_once = PTHREAD_ONCE_INIT;
+
+/* Marks `fd` non-blocking (so a foreign-thread wake write can never block) and
+ * close-on-exec (so child processes do not inherit the wake pipe). */
+static int mbx_fd_set_nonblock_cloexec(int fd) {
+  const int fl = fcntl(fd, F_GETFL, 0);
+  if (fl < 0 || fcntl(fd, F_SETFL, fl | O_NONBLOCK) < 0) return -1;
+  const int fdfl = fcntl(fd, F_GETFD, 0);
+  if (fdfl < 0 || fcntl(fd, F_SETFD, fdfl | FD_CLOEXEC) < 0) return -1;
+  return 0;
+}
+
+/* Sleeps `ms` milliseconds, resuming with the remaining time after EINTR. */
+static void mbx_posix_sleep_ms(int32_t ms) {
+  if (ms <= 0) return;
+  struct timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+  while (nanosleep(&ts, &ts) < 0 && errno == EINTR) {
+    /* `nanosleep` already stored the remaining time back into `ts`. */
+  }
+}
+
+static void mbx_loop_wake_pipe_init(void) {
+  int fds[2];
+  if (pipe(fds) != 0) return;
+  if (mbx_fd_set_nonblock_cloexec(fds[0]) != 0 ||
+      mbx_fd_set_nonblock_cloexec(fds[1]) != 0) {
+    const int closed_r = close(fds[0]);
+    const int closed_w = close(fds[1]);
+    (void)closed_r;
+    (void)closed_w;
+    return;
+  }
+  g_mbx_loop_wake_pipe[0] = fds[0];
+  g_mbx_loop_wake_pipe[1] = fds[1];
+}
+
+static void mbx_loop_wake_ensure(void) {
+  (void)pthread_once(&g_mbx_loop_wake_once, mbx_loop_wake_pipe_init);
+}
+
+static void mbx_loop_wake_drain(void) {
+  char buf[64];
+  for (;;) {
+    const ssize_t n = read(g_mbx_loop_wake_pipe[0], buf, sizeof buf);
+    if (n <= 0) break; /* EAGAIN: pipe drained; EINTR/error: stop retrying. */
+  }
+}
 #endif
 
 MOONBIT_FFI_EXPORT int32_t mbx_loop_wake_init(void) {
 #ifdef _WIN32
   return mbx_loop_wake_event_handle() != NULL ? 1 : 0;
 #else
-  return 1;
+  mbx_loop_wake_ensure();
+  return g_mbx_loop_wake_pipe[1] >= 0 ? 1 : 0;
 #endif
 }
 
@@ -2876,6 +2950,15 @@ MOONBIT_FFI_EXPORT void mbx_loop_wake_signal(void) {
 #ifdef _WIN32
   HANDLE ev = mbx_loop_wake_event_handle();
   if (ev != NULL) SetEvent(ev);
+#else
+  mbx_loop_wake_ensure();
+  int fd = g_mbx_loop_wake_pipe[1];
+  if (fd >= 0) {
+    const char byte = 1;
+    /* A failed write means the pipe is full: a wake is already pending. */
+    const ssize_t written = write(fd, &byte, 1);
+    (void)written;
+  }
 #endif
 }
 
@@ -2900,15 +2983,47 @@ MOONBIT_FFI_EXPORT int32_t mbx_loop_wait(int32_t timeout_ms) {
   }
   return (int32_t)r;
 #else
-  (void)timeout_ms;
-  return 0;
+  mbx_loop_wake_ensure();
+  int fd = g_mbx_loop_wake_pipe[0];
+  if (fd < 0) {
+    /* Wake pipe unavailable: bounded fallback sleep so callers never busy-spin. */
+    int32_t fallback_ms = (timeout_ms < 0 || timeout_ms > 10) ? 10 : timeout_ms;
+    mbx_posix_sleep_ms(fallback_ms);
+    return -1;
+  }
+  /* Deadline-based so an EINTR retry never extends the caller's timeout. */
+  const double deadline_ms = mbx_loop_now_ms() + (double)timeout_ms;
+  for (;;) {
+    int slice_ms;
+    if (timeout_ms < 0) {
+      slice_ms = -1;
+    } else {
+      const double left_ms = deadline_ms - mbx_loop_now_ms();
+      slice_ms = left_ms <= 0.0 ? 0 : (int)ceil(left_ms);
+    }
+    struct pollfd pfd;
+    pfd.fd = fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    const int r = poll(&pfd, 1, slice_ms);
+    if (r < 0) {
+      if (errno == EINTR) continue;
+      return -1;
+    }
+    if (r == 0) return 258; /* WAIT_TIMEOUT parity with the Win32 path */
+    if (pfd.revents & POLLIN) {
+      mbx_loop_wake_drain();
+      return 0;
+    }
+    return -1; /* POLLERR / POLLHUP / POLLNVAL */
+  }
 #endif
 }
 
 /* Whitebox test helpers: declared only in *_wbtest.mbt (never in main targets). */
 
 MOONBIT_FFI_EXPORT double mbx_loop_wbtest_now_ms(void) {
-  return bk_time() * 1000.0;
+  return mbx_loop_now_ms();
 }
 
 #ifdef _WIN32
@@ -2918,22 +3033,34 @@ static DWORD WINAPI mbx_loop_wbtest_signal_thread(void *param) {
   mbx_loop_wake_signal();
   return 0;
 }
+#else
+static void *mbx_loop_wbtest_signal_thread(void *param) {
+  int delay_ms = (int)(intptr_t)param;
+  mbx_posix_sleep_ms(delay_ms);
+  mbx_loop_wake_signal();
+  return NULL;
+}
 #endif
 
 MOONBIT_FFI_EXPORT void mbx_loop_wbtest_spawn_signal_thread(int32_t delay_ms) {
+  void *arg = (void *)(intptr_t)(delay_ms < 0 ? 0 : delay_ms);
 #ifdef _WIN32
-  HANDLE h = CreateThread(NULL, 0, mbx_loop_wbtest_signal_thread,
-                          (LPVOID)(uintptr_t)(delay_ms < 0 ? 0 : delay_ms), 0, NULL);
+  HANDLE h = CreateThread(NULL, 0, mbx_loop_wbtest_signal_thread, arg, 0, NULL);
   if (h != NULL) CloseHandle(h);
 #else
-  (void)delay_ms;
+  pthread_t th;
+  if (pthread_create(&th, NULL, mbx_loop_wbtest_signal_thread, arg) == 0) {
+    (void)pthread_detach(th);
+  }
 #endif
 }
-
 
 MOONBIT_FFI_EXPORT void mbx_loop_wbtest_reset_event(void) {
 #ifdef _WIN32
   HANDLE ev = mbx_loop_wake_event_handle();
   if (ev != NULL) ResetEvent(ev);
+#else
+  mbx_loop_wake_ensure();
+  if (g_mbx_loop_wake_pipe[0] >= 0) mbx_loop_wake_drain();
 #endif
 }

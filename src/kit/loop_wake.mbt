@@ -7,8 +7,9 @@
 /// Call once on the message-loop thread before installing an external
 /// `core/async` event loop (`@async.set_external_event_loop`), or rely on lazy
 /// initialization inside `external_loop_wait`/`external_loop_wake_signal`.
-/// Idempotent; returns `true` when ready (`false` only if Windows event handle
-/// creation failed). No `core/async` runtime dependency is added to `@kit`.
+/// Idempotent; returns `true` when ready (`false` only if the OS wake object
+/// could not be created: a Win32 event handle or the POSIX wake pipe). No
+/// `core/async` runtime dependency is added to `@kit`.
 ///
 /// Example:
 /// ```mbt nocheck
@@ -22,13 +23,14 @@ pub fn external_loop_wake_init() -> Bool {
 ///|
 /// Signals a blocked external event loop from any thread (C-only wake).
 ///
-/// Performs a pure C `SetEvent` on the process-wide auto-reset wake handle on
-/// Windows without touching MoonBit heap values, closures or refcounts. Use
-/// from `ExternalEventLoop::get_wakeup_callback_for_foreign_thread` as a
-/// non-capturing closure `() => external_loop_wake_signal()`. Unlike
+/// Performs a pure C operation without touching MoonBit heap values, closures or
+/// refcounts: `SetEvent` on the process-wide auto-reset wake handle on Windows,
+/// or a one-byte non-blocking write into the wake self-pipe on POSIX
+/// (macOS/Linux). Use from `ExternalEventLoop::get_wakeup_callback_for_foreign_thread`
+/// as a non-capturing closure `() => external_loop_wake_signal()`. Unlike
 /// `PostMessageW` to a message-only window, this signal cannot be swallowed by
-/// pumping window messages before waiting. Coalesces multiple pending signals
-/// via the OS auto-reset event. No-op on non-Windows platforms.
+/// pumping window messages before waiting. Multiple pending signals coalesce
+/// (auto-reset event stays signaled; a full pipe already means "wake pending").
 ///
 /// Example:
 /// ```mbt nocheck
@@ -41,20 +43,28 @@ pub fn external_loop_wake_signal() -> Unit {
 ///|
 /// Blocks for external-loop wakeups natively without pumping window messages.
 ///
-/// `timeout_ms` is in milliseconds: `< 0` infinite (`INFINITE` on Windows),
-/// `0` non-blocking poll (Windows only — Windows path calls
-/// `MsgWaitForMultipleObjectsEx` directly even for `0`), `> 0` bounded wait in
-/// ms. On Windows waits simultaneously on the external wake `Event` handle and
-/// the thread message queue with `QS_ALLINPUT | QS_ALLPOSTMESSAGE` (`0x1DFF`)
-/// and `MWMO_INPUTAVAILABLE`. Callers implementing `ExternalEventLoop::poll`
-/// should pump window messages before and after calling this, never only
-/// before it, so messages posted during the wait are dispatched promptly.
+/// `timeout_ms` is in milliseconds: `< 0` waits indefinitely, `0` polls without
+/// blocking, `> 0` bounds the wait to at most `timeout_ms` ms.
 ///
-/// Returns on Windows: `0` wake event signaled (selected), `1` message queue
-/// ready (Windows may return `1` when both event and queue are ready), `258`
-/// (`WAIT_TIMEOUT`) timeout elapsed, `-1` on `WAIT_FAILED` (C already slept a
-/// bounded ≤10 ms fallback to prevent spin loops). On non-Windows sleeps one
-/// bounded `usleep` slice of at most 40 ms and returns `0`.
+/// - **Windows**: waits simultaneously on the external wake `Event` handle and
+///   the thread message queue with `QS_ALLINPUT | QS_ALLPOSTMESSAGE` (`0x1DFF`)
+///   and `MWMO_INPUTAVAILABLE`, so window messages and wake signals both end
+///   the wait.
+/// - **POSIX (macOS/Linux)**: `poll` on the wake self-pipe. Only
+///   `external_loop_wake_signal()` ends the wait early; native window events are
+///   delivered by BUI's pump and are not a wake source here, so callers that
+///   must stay responsive to window input bound the wait by a short UI slice
+///   (see `@async_window.WindowEventLoop`).
+///
+/// Callers implementing `ExternalEventLoop::poll` should pump window messages
+/// before and after calling this, never only before it, so messages posted
+/// during the wait are dispatched promptly.
+///
+/// Returns `0` when the wake signal was consumed (on POSIX after draining every
+/// pending wake byte), `1` on Windows when message-queue input is ready (Windows
+/// may return `1` when both event and queue are ready), `258` when `timeout_ms`
+/// elapsed, and `-1` when the OS wait failed (C already slept a bounded ≤10 ms
+/// fallback to prevent spin loops).
 ///
 /// Example:
 /// ```mbt nocheck
