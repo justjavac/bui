@@ -35,8 +35,13 @@ foreach(oracle kit_hello kit_headless kit_gallery kit_canvas kit_custom kit_scre
   if(WIN32)
     target_link_libraries(${oracle} PRIVATE ${KIT_ARCHIVES} user32 gdi32 imm32)
   elseif(APPLE)
-    target_link_libraries(${oracle} PRIVATE ${KIT_ARCHIVES} m pthread "-lc++"
-      "-framework Cocoa" "-framework CoreGraphics" "-framework CoreFoundation")
+    target_link_libraries(${oracle} PRIVATE ${KIT_ARCHIVES} m pthread "-lc++" objc
+      "-framework Cocoa" "-framework CoreGraphics" "-framework CoreFoundation"
+      "-Wl,-weak_framework,AVFoundation"
+      "-Wl,-weak_framework,CoreMedia"
+      "-Wl,-weak_framework,CoreVideo"
+      "-Wl,-weak_framework,AudioToolbox"
+      "-Wl,-weak_framework,ImageIO")
   else()
     target_link_libraries(${oracle} PRIVATE
       "-Wl,--start-group" ${KIT_ARCHIVES} "-Wl,--end-group" m pthread dl stdc++)
