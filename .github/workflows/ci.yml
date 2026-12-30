@@ -234,8 +234,9 @@ jobs:
         run: |
           moon build dev/src/examples/download_tool --target native --release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $exe = "_build/native/release/build/examples/download_tool/download_tool.exe"
-          & $exe --screenshot "$env:RUNNER_TEMP/dl_smoke.png" --size 1040x780
+          $exe = Get-ChildItem -Path "_build/native/release/build" -Recurse -Filter "download_tool.exe" | Select-Object -First 1
+          if (-not $exe) { throw "download_tool.exe not found under _build/native/release/build" }
+          & $exe.FullName --screenshot "$env:RUNNER_TEMP/dl_smoke.png" --size 1040x780
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "$env:RUNNER_TEMP/dl_smoke.png")) { throw "smoke screenshot missing" }
 
@@ -244,7 +245,9 @@ jobs:
         run: |
           $stage = "dist/package"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "_build/native/release/build/examples/download_tool/download_tool.exe" $stage
+          $exe = Get-ChildItem -Path "_build/native/release/build" -Recurse -Filter "download_tool.exe" | Select-Object -First 1
+          if (-not $exe) { throw "download_tool.exe not found under _build/native/release/build" }
+          Copy-Item $exe.FullName $stage
           Copy-Item "dev/src/examples/download_tool/README.mbt.md" "$stage/README.md"
           Copy-Item "README.md", "LICENSE" $stage
           New-Item -ItemType Directory -Force -Path "dist/release" | Out-Null
