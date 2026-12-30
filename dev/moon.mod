@@ -1,6 +1,6 @@
 name = "justjavac/bui-dev"
 
-version = "0.2.1"
+version = "0.2.2"
 
 private = true
 
@@ -15,7 +15,7 @@ preferred_target = "native"
 supported_targets = "native"
 
 import {
-  "justjavac/bui@0.2.1",
-  "justjavac/bui-rabbita@0.2.1",
+  "justjavac/bui@0.2.2",
+  "justjavac/bui-rabbita@0.2.2",
   "mizchi/image@0.5.0",
 }
