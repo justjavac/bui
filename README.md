@@ -30,6 +30,8 @@ Everything runs on the native MoonBit target with no Rust in the library, tests 
 | `@common` | `justjavac/bui-rabbita/common` | Shared event types (`Keyboard`, `Mouse`, `Scroll`, `Enumerate`) | [rabbita/src/common/README.mbt.md](rabbita/src/common/README.mbt.md) |
 | `@async_window` | `justjavac/bui-rabbita/async_window` | Optional bridge that hosts `@ui` native windows inside `moonbitlang/core/async` coroutines (`@async_window.run_window`) so async HTTP/socket/file work overlaps UI frames without hand-written event-loop glue | [rabbita/src/async_window/README.mbt.md](rabbita/src/async_window/README.mbt.md) |
 | `@ext` | `justjavac/bui/ext` | Native widget islands, `Canvas`, `ShaderEffect`/`Fx`, docking `Screen`, desktop `Shell` | [src/ext/README.mbt.md](src/ext/README.mbt.md) |
+| `@font_inter` | `justjavac/bui/font_inter` | Opt-in embedded Inter variable font (`install()` registers wght 400/700); core builds ship no embedded font | [src/font_inter/README.mbt.md](src/font_inter/README.mbt.md) |
+| `@icons_blender` | `justjavac/bui/icons_blender` | Opt-in Blender SVG icon table (781 icons; `install()`, `find()`, `all()`); core builds ship an empty table | [src/icons_blender/README.mbt.md](src/icons_blender/README.mbt.md) |
 
 ## Using `bui` from your own module
 
@@ -183,6 +185,7 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 | [goldens/README.md](goldens/README.md) | Pixel baseline layout and `golden.py` commands |
 | [docs/testing.md](docs/testing.md) | Reference for the verification commands and test suites |
 | [docs/performance.md](docs/performance.md) | C build feature profiles, binary size trade-offs and runtime performance notes |
+| [docs/icons-gallery.html](docs/icons-gallery.html) | Browsable gallery of all 781 built-in Blender SVG icons, grouped by kind |
 | [skills/README.md](skills/README.md) | Agent skills for building apps with `bui` and for contributors (`npx skills add justjavac/bui`) |
 
 Every public function, method, struct field and enum variant also carries detailed English doc comments with units, ownership and examples. Query them from your module with `moon ide doc` — for example `moon ide doc "Session::type_text"`, `moon ide doc "Node::geom_set"` or `moon ide doc "node_new"`.

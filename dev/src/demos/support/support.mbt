@@ -1030,6 +1030,8 @@ pub fn run_app_with_args(
   story? : (Story) -> Unit,
   frames? : (String) -> Unit
 ) -> Unit {
+  ignore(@font_inter.install())
+  ignore(@icons_blender.install())
   let base_w = width.unwrap_or(640)
   let base_h = height.unwrap_or(480)
   let (w, h) = match find_arg(args, "--size") {

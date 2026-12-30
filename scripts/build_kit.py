@@ -15,6 +15,14 @@ and keeps its C API, which reports the missing part at runtime):
     media    Upstream `media` runtime (adds image formats/video; `build/kit-media`).
     full     Everything including EXR/AVIF/JXL (outputs `build/kit-full`).
 
+Every profile compiles the C libraries without the two optional built-in asset
+tables (embedded Inter font and Blender SVG icons). `scripts/cmake/
+bui_optional_assets.cmake` uses upstream's `BUI_NO_INTER` switch, compiles a
+build-dir generated copy of `gpu_raster.c` with optional Inter hooks, and keeps
+`kit_icons_svg.c` out of `bui_kit`; the MoonBit subpackages
+`justjavac/bui/font_inter` and `justjavac/bui/icons_blender` opt back in through
+their own APIs when imported (see `generate_gpu_raster_overlay`).
+
 Usage:
     python scripts/build_kit.py [--profile default|base|media|full] [--clean] [--jobs N]
     python scripts/build_kit.py --generator Ninja   # or "Visual Studio 17 2022"
@@ -286,6 +294,69 @@ def cmake_platform_setup(
     return cfg, bcfg, env, gen
 
 
+def generate_gpu_raster_overlay(build_dir: str) -> str:
+    """Generate the patched bui_gpu raster source inside `build_dir`.
+
+    Upstream third_party/bui stays untouched. The three targeted substitutions
+    route BUI_NO_INTER generic-sans lookup and BUI_text_default_font() through
+    the optional Inter registration helpers appended from
+    scripts/cmake/bui_gpu_raster_optional.c, so importing
+    justjavac/bui/font_inter restores upstream rendering for every CSS generic
+    sans alias (Inter, sans-serif, system-ui, Tk names, ...) and italic styles.
+    """
+    upstream = os.path.join(SRC, "gpu", "intern", "gpu_raster.c")
+    appendix = os.path.join(ROOT, "scripts", "cmake", "bui_gpu_raster_optional.c")
+    src = open(upstream, encoding="utf-8").read()
+    appendix_src = open(appendix, encoding="utf-8").read()
+    patches = [
+        (
+            "static int face_lookup(const char *family, int style, int *r_have, int strict)\n{",
+            "static int bui_optional_inter_lookup(int bold, int style, int *r_have);\n\n"
+            "static int face_lookup(const char *family, int style, int *r_have, int strict)\n{",
+            1,
+        ),
+        (
+            "#  ifdef BUI_NO_INTER\n  (void)generic;\n#  else",
+            "#  ifdef BUI_NO_INTER\n"
+            "  if (fam == 0 && generic) {\n"
+            "    int have = 0;\n"
+            "    const int f = bui_optional_inter_lookup(want & 1, style, &have);\n"
+            "    if (f >= 0) {\n"
+            "      *r_have = have;\n"
+            "      return f;\n"
+            "    }\n"
+            "  }\n"
+            "#  else",
+            1,
+        ),
+        (
+            "const void *BUI_text_default_font(int *r_len)\n{\n  if (r_len) {\n    *r_len = 0;\n  }\n  return NULL;\n}",
+            "static const void *bui_optional_inter_default_font(int *r_len);\n"
+            "const void *BUI_text_default_font(int *r_len)\n{\n"
+            "  return bui_optional_inter_default_font(r_len);\n}",
+            2,
+        ),
+    ]
+    for old, new, expected in patches:
+        found = src.count(old)
+        if found != expected:
+            raise SystemExit(
+                f"gpu_raster.c overlay anchor changed: expected {expected}, found {found}: {old[:60]!r}"
+            )
+        src = src.replace(old, new)
+    out = src + "\n" + appendix_src
+    out_dir = os.path.join(build_dir, "generated")
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "bui_gpu_raster_optional.c")
+    old_content = None
+    if os.path.isfile(out_path):
+        old_content = open(out_path, encoding="utf-8").read()
+    if old_content != out:
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(out)
+    return out_path
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -356,7 +427,15 @@ def main() -> int:
 
     # Always configure: cached CMakeCache.txt must not silently ignore changed
     # CRT/sanitizer/profile flags or leave a failed configure half-generated.
+    overlay_src = generate_gpu_raster_overlay(build_dir)
     cmd = ["cmake", "-S", SRC, "-B", build_dir] + gen_cfg + extra
+    cmd += [
+        f"-DCMAKE_PROJECT_INCLUDE={os.path.join(ROOT, 'scripts', 'cmake', 'bui_optional_assets.cmake')}",
+        f"-DBUI_GPU_RASTER_OVERLAY={overlay_src}",
+        f"-DBUI_GPU_INTERN_INCLUDE={os.path.join(SRC, 'gpu', 'intern')}",
+        f"-DBUI_EMPTY_ICONS_FORCE_INCLUDE={os.path.join(ROOT, 'scripts', 'cmake', 'bui_empty_icons_include.h')}",
+        f"-DBUI_EMPTY_ICONS_FALLBACK_SRC={os.path.join(ROOT, 'scripts', 'cmake', 'bui_empty_icons_fallback.c')}",
+    ]
     for k, v in defs.items():
         cmd.append(f"-D{k}={v}")
     run(cmd, env=env)

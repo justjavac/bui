@@ -103,6 +103,7 @@ test "tree widget shows rows, selects, collapses and reports row rects" {
 
 ///|
 test "tree row icon painter is called for marks" {
+  ignore(@icons_blender.install())
   let root = @kit.Node::new(@kit.NodeKind::Frame).unwrap()
   let tree = @kit.Node::new(@kit.NodeKind::Tree).unwrap()
   tree.geom_set_manager(@kit.GeomManager::Pack)

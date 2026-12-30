@@ -3,6 +3,10 @@ import {
   "moonbitlang/core/string",
 }
 
+import {
+  "justjavac/bui/icons_blender" @icons_blender,
+} for "test"
+
 pkgtype(kind: "library")
 
 // BEGIN gen-link-config

@@ -71,6 +71,8 @@ fn main {
   let app = @ui.new(counter)
   match @support.arg_value("--out") {
     Some(_) => {
+      ignore(@font_inter.install())
+      ignore(@icons_blender.install())
       let session = app.mount_headless(width=320, height=180)
       let clicks = int_arg("--clicks")
       for i = 0; i < clicks; i = i + 1 {

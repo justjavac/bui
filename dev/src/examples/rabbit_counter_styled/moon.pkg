@@ -1,6 +1,8 @@
 import {
   "justjavac/bui-rabbita" @ui,
   "justjavac/bui/kit" @kit,
+  "justjavac/bui/font_inter" @font_inter,
+  "justjavac/bui/icons_blender" @icons_blender,
   "justjavac/bui-rabbita/html" @html,
   "justjavac/bui-rabbita/style" @style,
   "justjavac/bui-dev/examples/support" @support,

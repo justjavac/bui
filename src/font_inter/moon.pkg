@@ -1,0 +1,18 @@
+import {
+  "justjavac/bui" @bui,
+  "justjavac/bui/kit" @kit,
+} for "test"
+
+pkgtype(kind: "library")
+
+
+// BEGIN gen-link-config
+options(
+  "native-stub": [ "font_stub.c" ],
+  link: {
+    "native": {
+      "cc-link-flags": "build/kit-full/kit/bui_kit.lib build/kit-full/api/bui_api.lib build/kit-full/gpu/bui_gpu.lib build/kit-full/core/bui_core.lib user32.lib gdi32.lib imm32.lib",
+    },
+  },
+)
+// END gen-link-config

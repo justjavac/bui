@@ -46,4 +46,11 @@ fn main {
 
 In tests use `counter_app().mount_headless(...)` to render offscreen without opening a window.
 
-Package guides: [@ui](rabbita/src/README.mbt.md), [@kit](src/kit/README.mbt.md), [@ext](src/ext/README.mbt.md). Runnable demos: [dev/src/examples](dev/src/examples), [dev/src/demos](dev/src/demos).
+Package guides: [@ui](rabbita/src/README.mbt.md), [@kit](src/kit/README.mbt.md), [@ext](src/ext/README.mbt.md), [@font_inter](src/font_inter/README.mbt.md), [@icons_blender](src/icons_blender/README.mbt.md). Runnable demos: [dev/src/examples](dev/src/examples), [dev/src/demos](dev/src/demos).
+
+## Optional embedded assets
+
+The default C libraries do not embed the Inter font or the Blender SVG icon table, so apps that do not use them ship without that data. Import the opt-in packages and call their `install()` explicitly (for example before the first render) to restore them:
+
+- `justjavac/bui/font_inter` (`@font_inter.install()`): registers the pinned Inter variable font as the default face at `wght` 400 and 700.
+- `justjavac/bui/icons_blender` (`@icons_blender.install()`): links the 781-icon Blender table into `@kit.icon_id` / `@kit.icon_name` / `@kit.icon_svg`; browse every icon at [docs/icons-gallery.html](docs/icons-gallery.html).

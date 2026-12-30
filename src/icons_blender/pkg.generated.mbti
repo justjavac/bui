@@ -1,0 +1,52 @@
+// Generated file, DON'T EDIT IT
+package "justjavac/bui/icons_blender"
+
+// Values
+pub const ICON_KIND_COLLECTION : Int32 = 2
+
+pub const ICON_KIND_COLORED : Int32 = -1
+
+pub const ICON_KIND_FOLDER : Int32 = 7
+
+pub const ICON_KIND_FUND : Int32 = 8
+
+pub const ICON_KIND_MODIFIER : Int32 = 5
+
+pub const ICON_KIND_MONO : Int32 = 0
+
+pub const ICON_KIND_OBJECT : Int32 = 3
+
+pub const ICON_KIND_OBJECT_DATA : Int32 = 4
+
+pub const ICON_KIND_SCENE : Int32 = 1
+
+pub const ICON_KIND_SHADING : Int32 = 6
+
+pub fn all() -> Array[SvgIcon]
+
+pub fn count() -> Int32
+
+pub fn find(String) -> SvgIcon?
+
+pub fn install() -> Bool
+
+pub fn kind(Int32) -> Int32?
+
+pub fn name(Int32) -> String?
+
+pub fn names() -> Array[String]
+
+pub fn svg(Int32) -> String?
+
+// Errors
+
+// Types and methods
+pub(all) struct SvgIcon {
+  name : String
+  kind : Int32
+  svg : String
+}
+
+// Type aliases
+
+// Traits

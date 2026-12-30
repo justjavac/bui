@@ -41,6 +41,8 @@ Use `python3` instead of `python` on systems where Python is `python3`. Use `<BU
 
 **About `--profile default`**: the default C feature profile follows upstream's own default features — PNG, JPEG, WebP, GIF, BMP, TGA, QOI, TIFF, HDR, PNM, HEIC, SVG, video, GPU, FreeType, anim, shell and filebrowser are enabled, while the optional EXR, AVIF and JPEG XL codecs (upstream-disabled by default too) are skipped. Skipping them makes executables ~21–29% smaller and C kit builds much faster, while keeping every C API symbol present (they report the missing part at runtime). Only if the app actually decodes `.exr`, `.avif` or `.jxl` files, build with `--profile full` instead.
 
+**Optional built-in assets** (default builds omit both to save size): if the app wants the built-in Inter UI font or Blender SVG icon names (`CHECKBOX_HLT`, `DISCLOSURE_TRI_DOWN`, …), add the subpackages and call `install()` once before creating windows/sessions: `"justjavac/bui/font_inter" @font_inter` → `@font_inter.install()`, and `"justjavac/bui/icons_blender" @icons_blender` → `@icons_blender.install()`. Without them, text uses system fonts and the Blender icon table is empty. Browse all 781 icons in `docs/icons-gallery.html`.
+
 ### Option B: From a local checkout (`moon.work`)
 
 Use this when editing `bui` alongside your app. Use this layout (app package in `app/`):
