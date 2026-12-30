@@ -1,5 +1,4 @@
 import {
-  "justjavac/bui" @bui,
   "justjavac/bui/kit" @kit,
 } for "test"
 

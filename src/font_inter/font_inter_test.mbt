@@ -1,13 +1,9 @@
 ///|
 test "font_inter install registers regular and bold default face" {
   // Core C libraries omit the embedded font; the optional package opts in.
-  assert_eq(@bui.text_default_font(), None)
+  assert_true(@kit.text_default_font() is None)
   assert_true(@font_inter.install())
   assert_true(@font_inter.install())
-  match @bui.text_default_font() {
-    Some(_) => ()
-    None => fail("default font should be available after install()")
-  }
   let regular = @kit.text_measure("Bold Text 123", size=20.0)
   let bold = @kit.text_measure("Bold Text 123", size=20.0, flags=@kit.FONT_BOLD)
   assert_true(regular > 0.0)

@@ -10,6 +10,11 @@ import {
   "moonbitlang/core/math" @math,
 }
 
+import {
+  "justjavac/bui/font_inter" @font_inter,
+  "justjavac/bui/icons_blender" @icons_blender,
+} for "wbtest"
+
 pkgtype(kind: "executable")
 
 // BEGIN gen-link-config

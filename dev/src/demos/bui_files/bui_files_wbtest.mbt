@@ -17,6 +17,10 @@ fn test_kb(key : String, mods : Int) -> @common.Keyboard {
 }
 
 fn mount_wb() -> @ui.Session {
+  // Headless tests bypass `run_app_with_args`; install the same optional UI
+  // assets as the demo runtime so font metrics and widgets stay identical.
+  ignore(@font_inter.install())
+  ignore(@icons_blender.install())
   files_app().mount_headless(width=1360, height=820, theme=demo_theme())
 }
 
