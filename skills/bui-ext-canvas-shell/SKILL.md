@@ -14,7 +14,7 @@ metadata:
 
 **Decide first whether you actually need `@ext` islands:**
 
-- **Inside an `@ui` TEA app**, just use `@html.input`, `@html.textarea`, `@html.select` and `@html.button` — `@ui` already hosts real kit controls in `@ext.IslandHost` for you, compositing their native pixels inside the element's transform, filter, clip-path, rounded corners and `opacity` (see `docs/ext-reference.md` final note and `src/ui/input_island.mbt`). Do **not** try to mount your own `IslandHost` on top of a `@ui` tree to get text boxes.
+- **Inside an `@ui` TEA app**, just use `@html.input`, `@html.textarea`, `@html.select` and `@html.button` — `@ui` already hosts real kit controls in `@ext.IslandHost` for you, compositing their native pixels inside the element's transform, filter, clip-path, rounded corners and `opacity` (see `docs/ext-reference.md` final note and `rabbita/src/input_island.mbt`). Do **not** try to mount your own `IslandHost` on top of a `@ui` tree to get text boxes.
 - Use `@ext.IslandHost` directly for **`@kit`/self-drawn pages outside TEA**, or custom offscreen surfaces where you paint the background yourself and position real native widgets on top.
 - Use `@ext` for `Canvas`/`Painter` drawing, `Fx`/`ShaderEffect` shaders, render targets, `Screen` docking, and `Shell` OS integrations from either `@kit` or `@ui` apps.
 
@@ -111,13 +111,13 @@ Key APIs (`src/ext/fx.mbt`):
 - `Fx::render(raster, name, source, x, y, w, h, fallback?=..., inputs?=..., floats?=...) -> Bool` — compiles, draws with fallback and frees the temporary effect in one step. It infers interface counts from the arrays passed to it (`src/ext/fx.mbt`): `n_in = min(inputs.length(), 8)` and `n_fl = min(floats.length(), 256)` (omitted arrays default to `[]`), calls `ShaderEffect::new(name, source, inputs=n_in, floats=n_fl)`, draws via `Fx::draw_with_fallback` with `inputs`/`floats` forwarded, and calls `eff.free()` before returning. Pass `inputs`/`floats` directly to `Fx::render` and keep every `U[i]` / input index `i` inside those arrays (`i < floats.length()` and `i < inputs.length()`); use `ShaderEffect::new` + `Fx::draw_with_fallback` + `eff.free()` for reusable effects drawn repeatedly.
 - Source helpers: `Fx::solid_source(r, g, b, a)` and `Fx::gradient_source(r1, g1, b1, r2, g2, b2)` (`Double` `0..1` color floats). `solid_source` returns premultiplied RGBA `vec4(r*a, g*a, b*a, a)` (matching `BUI_raster_effect`'s `ONE`/`INV_SRC_ALPHA` blend; for `a = 1.0` RGB is unchanged — use custom raw-channel shader source for unpremultiplied data textures in `draw_to`). `gradient_source` returns a vertical gradient from color1 at the top (`t` near `0`) to color2 at the bottom (`t` near `1`) normalized by prelude `box_size.y` (`clamp(p.y / box_size.y, 0.0, 1.0)`), with opaque alpha `1.0` and no `U` uniforms or texture inputs required (works with `Fx::render` default `floats` and `Fx::compile` defaults).
 
-Always provide a `fallback` for headless screenshots and tests: CI and software-raster runs do not execute GPU shaders, so an app that relies on shader output alone produces a blank area in screenshots unless a fallback (or CPU preview, like `src/demos/hud/fx_minimap.mbt`) is painted.
+Always provide a `fallback` for headless screenshots and tests: CI and software-raster runs do not execute GPU shaders, so an app that relies on shader output alone produces a blank area in screenshots unless a fallback (or CPU preview, like `dev/src/demos/hud/fx_minimap.mbt`) is painted.
 
 `RenderTarget` / `GpuTarget` (`RenderTarget::new(w, h, format?=...)`, `id()`, `as_texture()`, `clear(raster, color)`, `free()`) manage offscreen GPU textures for multi-pass effects (`@kit.Texture` passed via `inputs=`).
 
 ## 4. Docking screens (`@ext.Screen`)
 
-`Screen` wraps a kit `"screen"` node for IDE-style docking areas (`Screen::new`, `node()`, `layout()`, `set_layout(...)`, `split(...)`, `free()`). Free functions operate on docked areas by id: `area_split`, `area_join`, `area_dock`, `area_swap`, `area_close`, `new_area_node`, `area_info`, `screen_layout`, `set_screen_layout` (enums `ScreenAxis`, `Dock`, `AreaEvent`, `AreaInfo` re-exported from `@kit`). See `src/examples/kit_screen` and `src/kit/screen.mbt` for layout string formats and area events before writing custom layout strings.
+`Screen` wraps a kit `"screen"` node for IDE-style docking areas (`Screen::new`, `node()`, `layout()`, `set_layout(...)`, `split(...)`, `free()`). Free functions operate on docked areas by id: `area_split`, `area_join`, `area_dock`, `area_swap`, `area_close`, `new_area_node`, `area_info`, `screen_layout`, `set_screen_layout` (enums `ScreenAxis`, `Dock`, `AreaEvent`, `AreaInfo` re-exported from `@kit`). See `dev/src/examples/kit_screen` and `src/kit/screen.mbt` for layout string formats and area events before writing custom layout strings.
 
 ## 5. Desktop `Shell`, clipboard and dialogs
 

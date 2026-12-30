@@ -3,7 +3,7 @@
   "entries": [
     {
       "demo": "rabbit_counter",
-      "package": "src/examples/rabbit_counter",
+      "package": "dev/src/examples/rabbit_counter",
       "mode": "screenshot",
       "size": [
         320,
@@ -25,7 +25,7 @@
     },
     {
       "demo": "rabbit_counter",
-      "package": "src/examples/rabbit_counter",
+      "package": "dev/src/examples/rabbit_counter",
       "mode": "storyboard",
       "size": [
         320,
@@ -68,7 +68,7 @@
     },
     {
       "demo": "rabbit_counter_styled",
-      "package": "src/examples/rabbit_counter_styled",
+      "package": "dev/src/examples/rabbit_counter_styled",
       "mode": "screenshot",
       "size": [
         320,
@@ -90,7 +90,7 @@
     },
     {
       "demo": "rabbit_counter_styled",
-      "package": "src/examples/rabbit_counter_styled",
+      "package": "dev/src/examples/rabbit_counter_styled",
       "mode": "storyboard",
       "size": [
         320,
@@ -133,7 +133,7 @@
     },
     {
       "demo": "shaders",
-      "package": "src/demos/shaders",
+      "package": "dev/src/demos/shaders",
       "mode": "screenshot",
       "size": [
         990,
@@ -155,7 +155,7 @@
     },
     {
       "demo": "shaders",
-      "package": "src/demos/shaders",
+      "package": "dev/src/demos/shaders",
       "mode": "storyboard",
       "size": [
         990,
@@ -240,7 +240,7 @@
     },
     {
       "demo": "glass",
-      "package": "src/demos/glass",
+      "package": "dev/src/demos/glass",
       "mode": "screenshot",
       "size": [
         900,
@@ -262,7 +262,7 @@
     },
     {
       "demo": "glass",
-      "package": "src/demos/glass",
+      "package": "dev/src/demos/glass",
       "mode": "storyboard",
       "size": [
         900,
@@ -312,7 +312,7 @@
     },
     {
       "demo": "pipeline",
-      "package": "src/demos/pipeline",
+      "package": "dev/src/demos/pipeline",
       "mode": "screenshot",
       "size": [
         1210,
@@ -334,7 +334,7 @@
     },
     {
       "demo": "pipeline",
-      "package": "src/demos/pipeline",
+      "package": "dev/src/demos/pipeline",
       "mode": "storyboard",
       "size": [
         1210,
@@ -419,7 +419,7 @@
     },
     {
       "demo": "editor",
-      "package": "src/demos/editor",
+      "package": "dev/src/demos/editor",
       "mode": "screenshot",
       "size": [
         1240,
@@ -441,7 +441,7 @@
     },
     {
       "demo": "velvet",
-      "package": "src/demos/velvet",
+      "package": "dev/src/demos/velvet",
       "mode": "screenshot",
       "size": [
         1280,
@@ -463,7 +463,7 @@
     },
     {
       "demo": "velvet",
-      "package": "src/demos/velvet",
+      "package": "dev/src/demos/velvet",
       "mode": "storyboard",
       "size": [
         1280,
@@ -639,7 +639,7 @@
     },
     {
       "demo": "phantom",
-      "package": "src/demos/phantom",
+      "package": "dev/src/demos/phantom",
       "mode": "screenshot",
       "size": [
         1280,
@@ -661,7 +661,7 @@
     },
     {
       "demo": "phantom",
-      "package": "src/demos/phantom",
+      "package": "dev/src/demos/phantom",
       "mode": "storyboard",
       "size": [
         1280,
@@ -816,7 +816,7 @@
     },
     {
       "demo": "failed",
-      "package": "src/demos/failed",
+      "package": "dev/src/demos/failed",
       "mode": "screenshot",
       "size": [
         1100,
@@ -838,7 +838,7 @@
     },
     {
       "demo": "failed",
-      "package": "src/demos/failed",
+      "package": "dev/src/demos/failed",
       "mode": "storyboard",
       "size": [
         1100,
@@ -1000,7 +1000,7 @@
     },
     {
       "demo": "morning",
-      "package": "src/demos/morning",
+      "package": "dev/src/demos/morning",
       "mode": "screenshot",
       "size": [
         390,
@@ -1022,7 +1022,7 @@
     },
     {
       "demo": "morning",
-      "package": "src/demos/morning",
+      "package": "dev/src/demos/morning",
       "mode": "storyboard",
       "size": [
         390,
@@ -1282,7 +1282,7 @@
     },
     {
       "demo": "clock",
-      "package": "src/demos/clock",
+      "package": "dev/src/demos/clock",
       "mode": "screenshot",
       "size": [
         1240,
@@ -1304,7 +1304,7 @@
     },
     {
       "demo": "headphones",
-      "package": "src/demos/headphones",
+      "package": "dev/src/demos/headphones",
       "mode": "screenshot",
       "size": [
         1600,
@@ -1326,7 +1326,7 @@
     },
     {
       "demo": "dream",
-      "package": "src/demos/dream",
+      "package": "dev/src/demos/dream",
       "mode": "screenshot",
       "size": [
         1280,
@@ -1348,7 +1348,7 @@
     },
     {
       "demo": "ascii",
-      "package": "src/demos/ascii",
+      "package": "dev/src/demos/ascii",
       "mode": "screenshot",
       "size": [
         1280,
@@ -1370,7 +1370,7 @@
     },
     {
       "demo": "ascii",
-      "package": "src/demos/ascii",
+      "package": "dev/src/demos/ascii",
       "mode": "storyboard",
       "size": [
         1280,
@@ -1476,7 +1476,7 @@
     },
     {
       "demo": "tasks",
-      "package": "src/demos/tasks",
+      "package": "dev/src/demos/tasks",
       "mode": "screenshot",
       "size": [
         1120,
@@ -1498,7 +1498,7 @@
     },
     {
       "demo": "hud",
-      "package": "src/demos/hud",
+      "package": "dev/src/demos/hud",
       "mode": "screenshot",
       "size": [
         1600,
@@ -1520,7 +1520,7 @@
     },
     {
       "demo": "intro",
-      "package": "src/demos/intro",
+      "package": "dev/src/demos/intro",
       "mode": "screenshot",
       "size": [
         1280,
@@ -1542,7 +1542,7 @@
     },
     {
       "demo": "intro",
-      "package": "src/demos/intro",
+      "package": "dev/src/demos/intro",
       "mode": "storyboard",
       "size": [
         1280,
@@ -1774,7 +1774,7 @@
     },
     {
       "demo": "aero",
-      "package": "src/demos/aero",
+      "package": "dev/src/demos/aero",
       "mode": "screenshot",
       "size": [
         1200,
@@ -1796,7 +1796,7 @@
     },
     {
       "demo": "amp",
-      "package": "src/demos/amp",
+      "package": "dev/src/demos/amp",
       "mode": "screenshot",
       "size": [
         560,
@@ -1818,7 +1818,7 @@
     },
     {
       "demo": "y2k",
-      "package": "src/demos/y2k",
+      "package": "dev/src/demos/y2k",
       "mode": "screenshot",
       "size": [
         1280,
@@ -1840,7 +1840,7 @@
     },
     {
       "demo": "y2k",
-      "package": "src/demos/y2k",
+      "package": "dev/src/demos/y2k",
       "mode": "storyboard",
       "size": [
         1280,
@@ -2079,7 +2079,7 @@
     },
     {
       "demo": "bui_timer",
-      "package": "src/demos/bui_timer",
+      "package": "dev/src/demos/bui_timer",
       "mode": "screenshot",
       "size": [
         1280,
@@ -2101,7 +2101,7 @@
     },
     {
       "demo": "bui_timer",
-      "package": "src/demos/bui_timer",
+      "package": "dev/src/demos/bui_timer",
       "mode": "storyboard",
       "size": [
         1280,
@@ -2354,7 +2354,7 @@
     },
     {
       "demo": "bui_chat",
-      "package": "src/demos/bui_chat",
+      "package": "dev/src/demos/bui_chat",
       "mode": "screenshot",
       "size": [
         1440,
@@ -2376,7 +2376,7 @@
     },
     {
       "demo": "bui_chat",
-      "package": "src/demos/bui_chat",
+      "package": "dev/src/demos/bui_chat",
       "mode": "storyboard",
       "size": [
         1440,
@@ -2636,7 +2636,7 @@
     },
     {
       "demo": "bui_calendar",
-      "package": "src/demos/bui_calendar",
+      "package": "dev/src/demos/bui_calendar",
       "mode": "screenshot",
       "size": [
         1500,
@@ -2658,7 +2658,7 @@
     },
     {
       "demo": "bui_calendar",
-      "package": "src/demos/bui_calendar",
+      "package": "dev/src/demos/bui_calendar",
       "mode": "storyboard",
       "size": [
         1500,
@@ -2813,7 +2813,7 @@
     },
     {
       "demo": "bui_files",
-      "package": "src/demos/bui_files",
+      "package": "dev/src/demos/bui_files",
       "mode": "screenshot",
       "size": [
         1360,
@@ -2835,7 +2835,7 @@
     },
     {
       "demo": "bui_files",
-      "package": "src/demos/bui_files",
+      "package": "dev/src/demos/bui_files",
       "mode": "storyboard",
       "size": [
         1360,
@@ -3095,7 +3095,7 @@
     },
     {
       "demo": "bui_mail",
-      "package": "src/demos/bui_mail",
+      "package": "dev/src/demos/bui_mail",
       "mode": "screenshot",
       "size": [
         1440,
@@ -3117,7 +3117,7 @@
     },
     {
       "demo": "bui_mail",
-      "package": "src/demos/bui_mail",
+      "package": "dev/src/demos/bui_mail",
       "mode": "storyboard",
       "size": [
         1440,
@@ -3370,7 +3370,7 @@
     },
     {
       "demo": "bui_notes",
-      "package": "src/demos/bui_notes",
+      "package": "dev/src/demos/bui_notes",
       "mode": "screenshot",
       "size": [
         1440,
@@ -3392,7 +3392,7 @@
     },
     {
       "demo": "bui_notes",
-      "package": "src/demos/bui_notes",
+      "package": "dev/src/demos/bui_notes",
       "mode": "storyboard",
       "size": [
         1440,
@@ -3554,7 +3554,7 @@
     },
     {
       "demo": "bui_writer",
-      "package": "src/demos/bui_writer",
+      "package": "dev/src/demos/bui_writer",
       "mode": "screenshot",
       "size": [
         1440,
@@ -3576,7 +3576,7 @@
     },
     {
       "demo": "bui_writer",
-      "package": "src/demos/bui_writer",
+      "package": "dev/src/demos/bui_writer",
       "mode": "storyboard",
       "size": [
         1440,
@@ -3899,7 +3899,7 @@
     },
     {
       "demo": "bui_sheet",
-      "package": "src/demos/bui_sheet",
+      "package": "dev/src/demos/bui_sheet",
       "mode": "screenshot",
       "size": [
         1440,
@@ -3921,7 +3921,7 @@
     },
     {
       "demo": "bui_sheet",
-      "package": "src/demos/bui_sheet",
+      "package": "dev/src/demos/bui_sheet",
       "mode": "storyboard",
       "size": [
         1440,
@@ -4076,7 +4076,7 @@
     },
     {
       "demo": "editor",
-      "package": "src/demos/editor",
+      "package": "dev/src/demos/editor",
       "mode": "storyboard",
       "size": [
         1240,
@@ -4147,7 +4147,7 @@
     },
     {
       "demo": "clock",
-      "package": "src/demos/clock",
+      "package": "dev/src/demos/clock",
       "mode": "storyboard",
       "size": [
         1240,
@@ -4449,7 +4449,7 @@
     },
     {
       "demo": "headphones",
-      "package": "src/demos/headphones",
+      "package": "dev/src/demos/headphones",
       "mode": "storyboard",
       "size": [
         1600,
@@ -4653,7 +4653,7 @@
     },
     {
       "demo": "dream",
-      "package": "src/demos/dream",
+      "package": "dev/src/demos/dream",
       "mode": "storyboard",
       "size": [
         1280,
@@ -4913,7 +4913,7 @@
     },
     {
       "demo": "tasks",
-      "package": "src/demos/tasks",
+      "package": "dev/src/demos/tasks",
       "mode": "storyboard",
       "size": [
         1120,
@@ -5166,7 +5166,7 @@
     },
     {
       "demo": "hud",
-      "package": "src/demos/hud",
+      "package": "dev/src/demos/hud",
       "mode": "storyboard",
       "size": [
         1600,
@@ -5419,7 +5419,7 @@
     },
     {
       "demo": "aero",
-      "package": "src/demos/aero",
+      "package": "dev/src/demos/aero",
       "mode": "storyboard",
       "size": [
         1200,
@@ -5539,7 +5539,7 @@
     },
     {
       "demo": "amp",
-      "package": "src/demos/amp",
+      "package": "dev/src/demos/amp",
       "mode": "storyboard",
       "size": [
         560,
@@ -5799,7 +5799,7 @@
     },
     {
       "demo": "gambit",
-      "package": "src/demos/gambit",
+      "package": "dev/src/demos/gambit",
       "mode": "screenshot",
       "size": [
         1280,
@@ -5821,7 +5821,7 @@
     },
     {
       "demo": "gambit",
-      "package": "src/demos/gambit",
+      "package": "dev/src/demos/gambit",
       "mode": "storyboard",
       "size": [
         1280,

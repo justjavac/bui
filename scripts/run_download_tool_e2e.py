@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end test for the Rabbita BUI download tool example (`src/examples/download_tool`).
+"""End-to-end test for the Rabbita BUI download tool example (`dev/src/examples/download_tool`).
 
 Starts a local stdlib HTTP server on 127.0.0.1 with deterministic payloads and
 runs `download_tool.exe --self-test` against it through real UI typing and
@@ -365,7 +365,7 @@ def main() -> int:
     if not args.no_build:
         try:
             r = run_guarded(
-                ["moon", "build", "src/examples/download_tool", "--target", "native"],
+                ["moon", "build", "dev/src/examples/download_tool", "--target", "native"],
                 cwd=ROOT,
                 timeout=600,
             )

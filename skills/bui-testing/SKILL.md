@@ -12,7 +12,7 @@ metadata:
 
 `@ui` headless sessions mount the real layout, paint and input pipeline into an offscreen `Raster` — no window, no display server, no DOM. `@kit` apps can render a `Context` directly into `@kit.Raster` (`bui-kit-ffi`).
 
-For the snippets below, import `"justjavac/bui/ui" @ui`, `"justjavac/bui/ui/html" @html` and `"justjavac/bui/ui/cmd" @cmd` in the test package's `moon.pkg` (plus `"justjavac/bui/kit" @kit` where `@kit.text_sync()` is called).
+For the snippets below, import `"justjavac/bui-rabbita" @ui`, `"justjavac/bui-rabbita/html" @html` and `"justjavac/bui-rabbita/cmd" @cmd` in the test package's `moon.pkg` (plus `"justjavac/bui/kit" @kit` where `@kit.text_sync()` is called).
 
 Tests need `cc-link-flags` in the test package's `moon.pkg` `link.native` section (same flags as executables — `python <BUI>/scripts/gen_link_config.py --print-flags` for external apps, or `python -B scripts/gen_link_config.py --write` inside the `bui` repo). Always pass `--target native`.
 
@@ -86,7 +86,7 @@ Rules that keep `Session` tests reliable:
 
 ## 3. `Session` methods cheat sheet (verified signatures)
 
-All from `src/ui/pkg.generated.mbti` and `src/ui/input_island.mbt`:
+All from `rabbita/src/pkg.generated.mbti` and `rabbita/src/input_island.mbt`:
 
 | Purpose | Method and return type |
 |---|---|
@@ -102,16 +102,16 @@ All from `src/ui/pkg.generated.mbti` and `src/ui/input_island.mbt`:
 | Native islands | `native_input_count() -> Int32`, `native_input_text(id) -> String?`, `native_input_checked(id) -> Bool?`, `native_select_index(id) -> Int32?` |
 | Pixels & lifetime | `pixels() -> Bytes?`, `save_png(path : String) -> Bool` (writes RGB PNG directly), `width() -> Int32`, `height() -> Int32`, `free()` |
 
-Typing characters and named keys with `session.key(text, keysym, mods)` (from `src/demos/support/support.mbt`):
+Typing characters and named keys with `session.key(text, keysym, mods)` (from `dev/src/demos/support/support.mbt`):
 
 - Named keys: `session.key("", "Return", 0)`, `session.key("", "Tab", 0)`, `session.key("", "Escape", 0)`, `session.key("", "Down", 0)`.
 - For typing whole strings into an input, prefer `session.type_text(text, into="input-id")` — it clicks/focuses the input and sends each character with the right `"space"` keysym. Use `session.key` directly for named/control keys.
-- `mods` bitmask (from `src/ui/app.mbt` `keyboard_from`): bit `1` = Shift, `2` = Ctrl, `4` = Alt, `8` = Meta (`0` = none, `3` = Ctrl+Shift, `6` = Ctrl+Alt).
+- `mods` bitmask (from `rabbita/src/app.mbt` `keyboard_from`): bit `1` = Shift, `2` = Ctrl, `4` = Alt, `8` = Meta (`0` = none, `3` = Ctrl+Shift, `6` = Ctrl+Alt).
 - `session.key` notifies **both** DOM `keydown` handlers (`on_keydown` bubbling) and `@sub.on_key_down` subscriptions (`emit_key_down`). Do not put the same app shortcut in both places — it will fire twice. For global single-letter shortcuts on root `on_keydown`, put `.stop_plain_keydown()` on text input `attrs` and check `@ui.is_plain_shortcut(k, key)` in the handler.
 
 ## 4. Exporting screenshots from a headless session
 
-`session.pixels()` returns **premultiplied `0xAARRGGBB` little-endian bytes** — i.e. per pixel byte order **`B, G, R, A`** (`src/ui/app.mbt:316` doc comment: bytes B, G, R, A). On the opaque headless raster `A` is set to `255` (verified code fills byte `i*4+3 = 255` for non-alpha rasters). Do **not** write these bytes straight into an RGB/RGBA PNG/PPM buffer without swapping B and R — otherwise red renders blue.
+`session.pixels()` returns **premultiplied `0xAARRGGBB` little-endian bytes** — i.e. per pixel byte order **`B, G, R, A`** (`rabbita/src/app.mbt:316` doc comment: bytes B, G, R, A). On the opaque headless raster `A` is set to `255` (verified code fills byte `i*4+3 = 255` for non-alpha rasters). Do **not** write these bytes straight into an RGB/RGBA PNG/PPM buffer without swapping B and R — otherwise red renders blue.
 
 Pure MoonBit RGB byte conversion (drop-in conversion helper returning packed RGB bytes; write to file with your file package or print/verify directly):
 
@@ -137,12 +137,12 @@ fn session_rgb_bytes(px : Bytes, w : Int, h : Int) -> Bytes {
 
 PPM is the simplest dependency-free file format (`P6\n<w> <h>\n255\n` header + RGB bytes). Inside the `bui` repository, reusable encoders already exist:
 
-- `src/demos/support/support.mbt`: `save_png(path, w, h, pixels)` encodes PNG via `mizchi/image` after converting BGRA to RGBA — and `@demos.run_app(app, ...)` gives every demo **`--screenshot FILE`**, **`--storyboard DIR`**, **`--frames DIR`**, **`--size WxH`** CLI flags out of the box.
-- `src/examples/support/support.mbt`: `pixels_ppm(px, w, h)` (PPM `P6` encoder) and `raster_ppm(r)`.
+- `dev/src/demos/support/support.mbt`: `save_png(path, w, h, pixels)` encodes PNG via `mizchi/image` after converting BGRA to RGBA — and `@demos.run_app(app, ...)` gives every demo **`--screenshot FILE`**, **`--storyboard DIR`**, **`--frames DIR`**, **`--size WxH`** CLI flags out of the box.
+- `dev/src/examples/support/support.mbt`: `pixels_ppm(px, w, h)` (PPM `P6` encoder) and `raster_ppm(r)`.
 
 `App::run` itself ignores CLI args and always opens a window, but `@ui` ships **`app.run_cli(...)`** and **`session.save_png(path)`** directly — user apps need no `demos/support` import and no `native-stub` (file writes use root `wrapper_manual.c` helpers; PNG encoding is pure-MoonBit `mizchi/image`).
 
-In `moon.pkg` import `"justjavac/bui/ui" @ui` and `"justjavac/bui/ui/html" @html`. Self-contained `main.mbt` (writes PNGs with `run_cli` and exits instead of opening a window when `--screenshot` or `--storyboard` is passed):
+In `moon.pkg` import `"justjavac/bui-rabbita" @ui` and `"justjavac/bui-rabbita/html" @html`. Self-contained `main.mbt` (writes PNGs with `run_cli` and exits instead of opening a window when `--screenshot` or `--storyboard` is passed):
 
 ```mbt
 fn main {
@@ -179,7 +179,7 @@ python -B scripts/golden.py list
 python -B scripts/golden.py compare --strict                 # full P0 pixel-exact check (all entries)
 python -B scripts/golden.py compare --demo hud --strict      # single demo (screenshot + storyboard)
 python -B scripts/golden.py self-test                        # fast manifest/PNG/table consistency check
-python -B scripts/golden.py capture --demo NAME --package src/demos/NAME --mode both --size WxH
+python -B scripts/golden.py capture --demo NAME --package dev/src/demos/NAME --mode both --size WxH
 ```
 
 Classification rules (`goldens/README.md`):

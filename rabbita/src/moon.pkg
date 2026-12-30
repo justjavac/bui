@@ -1,0 +1,31 @@
+import {
+  "justjavac/bui",
+  "justjavac/bui/kit",
+  "justjavac/bui/ext",
+  "justjavac/bui-rabbita/style",
+  "justjavac/bui-rabbita/html",
+  "justjavac/bui-rabbita/cmd",
+  "justjavac/bui-rabbita/sub",
+  "justjavac/bui-rabbita/common",
+  "mizchi/image" @image,
+  "moonbitlang/core/env",
+  "moonbitlang/core/immut/vector",
+  "moonbitlang/core/math",
+  "moonbit-community/unicode-segmentation" @segmentation,
+}
+
+import {
+  "justjavac/bui-rabbita" @ui,
+} for "test"
+
+pkgtype(kind: "library")
+
+// BEGIN gen-link-config
+options(
+  link: {
+    "native": {
+      "cc-link-flags": "build/kit-full/kit/bui_kit.lib build/kit-full/api/bui_api.lib build/kit-full/gpu/bui_gpu.lib build/kit-full/core/bui_core.lib user32.lib gdi32.lib imm32.lib",
+    },
+  },
+)
+// END gen-link-config

@@ -1,6 +1,6 @@
 # Determinism rules, storyboards and golden maintenance
 
-Companion reference for `bui-testing`. Sources: `AGENTS.md` §5, `goldens/README.md`, `docs/demos-parity.md` §2, `src/demos/support/support.mbt`.
+Companion reference for `bui-testing`. Sources: `AGENTS.md` §5, `goldens/README.md`, `docs/demos-parity.md` §2, `dev/src/demos/support/support.mbt`.
 
 ## Virtual clock contract
 
@@ -8,7 +8,7 @@ Companion reference for `bui-testing`. Sources: `AGENTS.md` §5, `goldens/README
 - `Session::tick(ms)` advances the clock **once**, then flushes once (`Story::tick` calls `session.tick(ms)`; `Story::shot` calls `session.flush()` once more before reading pixels). Both timer-based `Cmd::delay` / `Sub::every` and keyframe/transition interpolation key off this clock.
 - `@demos.now()` is only seconds on the virtual clock: if a demo needs wall dates (`bui_calendar`, `bui_timer`, `bui_files`), pin a fixed epoch/date constant in `Model` (e.g. `CLOCK_BASE_EPOCH_S`, fixed `mtime` timestamps in an in-memory virtual FS) and derive displayed dates from `base + (@demos.now() - start)`. Otherwise baselines change from day to day.
 
-## `Story` API for repo demos (`justjavac/bui/demos/support`, `@demos`)
+## `Story` API for repo demos (`justjavac/bui-dev/demos/support`, `@demos`)
 
 `App::run` CLI parsing in `@demos.run_app(app, title=..., width=..., height=..., theme=..., story=..., frames=...)` supports:
 
@@ -16,7 +16,7 @@ Companion reference for `bui-testing`. Sources: `AGENTS.md` §5, `goldens/README
 - `--storyboard DIR` — mounts a headless `Session` with virtual clock and runs `story(s)` (`Story::play`, `shot`, `click`, `hover`, `key`, …).
 - `--size WxH` — overrides default window/storyboard size.
 
-Useful `Story` methods (`src/demos/support/support.mbt`):
+Useful `Story` methods (`dev/src/demos/support/support.mbt`):
 
 - `s.shot("name") -> String` (saves `<dir>/name.png`, returns path) and `s.play("stage", [0, 200, 500])` — ticks ascending offsets from current time (`play` computes `ms - at` deltas so offsets must be ascending from 0) and saves `stage-XXXXms.png` (4-digit zero-padded ms).
 - `s.click(id)` (clicks centre of element by `id`), `s.click_at(x, y)`, `s.click_by_text(label)`, `s.hover(id)`, `s.hover_at(x, y)`, `s.context_click(id)` (right-click), `s.press(x, y)`, `s.release(x, y)`, `s.drag(x1, y1, x2, y2, steps)`, `s.key(name)` (`session.key("", name, 0)`), `s.ctrl(name, shift)`, `s.type_text(text)` (per-character `session.key`), `s.type_into(id, text)` (click then type), `s.magnify_on(id, amount)`.
@@ -26,7 +26,7 @@ Write storyboard selectors on stable `id`s (`#inc`, `#opt0`) rather than brittle
 ## Golden baseline maintenance checklist
 
 1. **Investigate before capturing**: when `golden.py compare --strict` fails, look at `_analysis/golden_diff/<demo>/<mode>/` and render both local actual frames and CI actual frames (see CI debug below) to locate exact differing bounding boxes. Never run `capture` to turn red green without knowing why pixels changed.
-2. **Capture only the intended demo**: `python -B scripts/golden.py capture --demo NAME --package src/demos/NAME --mode both --size WxH` (for `src/examples/*` use `--package src/examples/NAME`). `capture` rewrites `goldens/<demo>/...` PNGs and updates `manifest.json`.
+2. **Capture only the intended demo**: `python -B scripts/golden.py capture --demo NAME --package dev/src/demos/NAME --mode both --size WxH` (for `dev/src/examples/*` use `--package dev/src/examples/NAME`). `capture` rewrites `goldens/<demo>/...` PNGs and updates `manifest.json`.
 3. **Restore `manifest.json` entry order after `capture`**: `cmd_capture` removes matching `(demo, mode)` entries and **appends them at the end of `m["entries"]`** (`scripts/golden.py:413–414`). After capturing an existing demo, sort entries back to their original `(demo, mode)` order (`git show HEAD:goldens/manifest.json` to read original order, then write with `json.dump(..., indent=2, ensure_ascii=False)` and trailing newline, LF endings). `self-test` passes either way, but restoring order keeps `manifest.json` diff limited to the intended sha256 lines instead of hundreds of moved lines.
 4. **Run consistency gates**:
    - `python -B scripts/golden.py self-test` — checks P0/P1/P2 codec fixtures, every manifest frame `sha256` and IHDR `width`/`height`, that the set of `goldens/**/*.png` on disk equals the set referenced by `manifest.json` (no orphans/unlisted PNGs), and that `docs/demos-parity.md` `## 2. Golden` 29-row table matches `manifest.json` package, size and frame counts.

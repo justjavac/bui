@@ -232,7 +232,7 @@ jobs:
       - name: Build download_tool release binary and smoke test
         shell: pwsh
         run: |
-          moon build src/examples/download_tool --target native --release
+          moon build dev/src/examples/download_tool --target native --release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = "_build/native/release/build/examples/download_tool/download_tool.exe"
           & $exe --screenshot "$env:RUNNER_TEMP/dl_smoke.png" --size 1040x780
@@ -245,7 +245,7 @@ jobs:
           $stage = "dist/package"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "_build/native/release/build/examples/download_tool/download_tool.exe" $stage
-          Copy-Item "src/examples/download_tool/README.mbt.md" "$stage/README.md"
+          Copy-Item "dev/src/examples/download_tool/README.mbt.md" "$stage/README.md"
           Copy-Item "README.md", "LICENSE" $stage
           New-Item -ItemType Directory -Force -Path "dist/release" | Out-Null
           $zip = "dist/release/download_tool-$env:GITHUB_REF_NAME-windows-x86_64.zip"
@@ -257,5 +257,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $zip = "dist/release/download_tool-$env:GITHUB_REF_NAME-windows-x86_64.zip"
-          gh release create $env:GITHUB_REF_NAME $zip --repo $env:GITHUB_REPOSITORY --title "bui $env:GITHUB_REF_NAME" --generate-notes --notes "Prebuilt Windows x64 download_tool binary (static CRT, pure MoonBit coroutine engine) plus full source archives. See src/examples/download_tool/README.mbt.md for flags."
+          gh release create $env:GITHUB_REF_NAME $zip --repo $env:GITHUB_REPOSITORY --title "bui $env:GITHUB_REF_NAME" --generate-notes --notes "Prebuilt Windows x64 download_tool binary (static CRT, pure MoonBit coroutine engine) plus full source archives. See dev/src/examples/download_tool/README.mbt.md for flags."
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

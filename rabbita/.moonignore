@@ -1,0 +1,27 @@
+# Module-local packaging exclusions for `justjavac/bui-rabbita` (`moon publish`
+# from this directory uses this file; keep build/cache outputs out of the zip).
+
+_build/
+_build_*/
+build/
+.mooncakes/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+_analysis/
+upstream_bui/
+.workbuddy/
+.agents/
+.claude/
+skills-lock.json
+*.o
+*.obj
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.ppm
+*.png

@@ -129,7 +129,7 @@ def find_moon_exe(
 
     Matches both `name` and `name.exe` regardless of host OS, excludes test and
     check build directories, and picks the most recently modified binary rather
-    than relying on fixed `examples/` vs `src/examples/` loop order.
+    than relying on fixed `examples/` vs `dev/src/examples/` loop order.
     """
     mode = "release" if release else "debug"
     base = os.path.join(ROOT, "_build", "native", mode)

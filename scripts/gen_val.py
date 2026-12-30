@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate src/ui/val_gen.mbt: memoized Val::map2..map9 / view2..view9."""
+"""Generate rabbita/src/val_gen.mbt: memoized Val::map2..map9 / view2..view9."""
 
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "src", "ui", "val_gen.mbt")
+OUT = os.path.join(ROOT, "rabbita", "src", "val_gen.mbt")
 NAMES = "ABCDEFGHIJ"
 
 

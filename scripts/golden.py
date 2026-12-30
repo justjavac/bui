@@ -14,7 +14,7 @@ frame set and pixels:
 
 Usage:
   python scripts/golden.py list
-  python scripts/golden.py capture --demo NAME --package src/examples/NAME \
+  python scripts/golden.py capture --demo NAME --package dev/src/examples/NAME \
       --mode both --size 320x180 [--release]
   python scripts/golden.py compare [--demo NAME] [--release] [--no-build]
   python scripts/golden.py storyboard-compare ACTUAL_DIR GOLDEN_DIR

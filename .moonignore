@@ -41,6 +41,10 @@ skills-lock.json
 /downloads/
 /selftest_downloads/
 
+# Workspace-only modules are not part of the root `justjavac/bui` package.
+rabbita/
+dev/
+
 # Packaging-only exclusions: 101 MB pixel baselines and historical dev plans
 # under docs/archive/ are not needed by consumers building apps from mooncakes.
 goldens/

@@ -6,7 +6,7 @@ separates **functional/behavioural alignment** from **cross-engine pixel similar
 
 ## 1. Two kinds of alignment (do not conflate them)
 
-- **Functional / feature alignment**: all **27 upstream Rust demos** under `src/demos/` are
+- **Functional / feature alignment**: all **27 upstream Rust demos** under `dev/src/demos/` are
   ported to typed `Style` + Rabbita-style `@ui` Elmish apps. Selector rules, keyframes, app
   state machines, pure logic (e.g. `bui_sheet` formulas, `bui_writer` document/undo/find,
   `morning` fold geometry) and interaction traces follow upstream. Per-demo CSS mappings,
@@ -72,7 +72,7 @@ separates **functional/behavioural alignment** from **cross-engine pixel similar
 Rendering side-by-side frames and locating largest-diff regions exposed several genuine bugs
 that unit tests and self-goldens had locked in rather than caught:
 
-1. **CSS `inset` box-shadows (`@ui` `src/ui/runtime.mbt`)**
+1. **CSS `inset` box-shadows (`@ui` `rabbita/src/runtime.mbt`)**
    - *Before*: painted **before** the element background (so opaque backgrounds hid them or
      gradients muddied them), ignored `sh.x`/`sh.y` offsets entirely, and drew a uniform
      inner stroke of width `blur/2` with full shadow alpha on all four sides.
@@ -91,7 +91,7 @@ that unit tests and self-goldens had locked in rather than caught:
      caught in visual review and fixed with a regression test). An early uncached MoonBit
      per-pixel blur prototype was discarded (~64s on `y2k`); the cached C-ring version
      renders `y2k` storyboard in normal debug speed (~16s single-process).
-2. **CSS transitions (`src/ui/anim_runtime.mbt` and `src/ui/app.mbt`)**
+2. **CSS transitions (`rabbita/src/anim_runtime.mbt` and `rabbita/src/app.mbt`)**
    - *Bug A (`t=0` and delay regression)*: at `elapsed <= 0` (`0ms` frames after an input and
      positive `delay_ms` intervals) `transition_at` returned the entire previous
      `ComputedStyle` (`at.from`), reverting **non-transitioned** properties to stale values.
@@ -110,7 +110,7 @@ that unit tests and self-goldens had locked in rather than caught:
      cancelled per CSS so stale values do not bleed onto reused view paths. Also fixed
      `transition_property_changed` to split comma-separated property lists (the doc
      promised comma lists, but matching only handled single names).
-3. **`clock` theme cross-fade and storyboard timing (`src/demos/clock/main.mbt`)**
+3. **`clock` theme cross-fade and storyboard timing (`dev/src/demos/clock/main.mbt`)**
    - Upstream switches `.app` CSS `linear-gradient` background **discretely** on theme class
      change (only `background-color`/`color` are listed in `.app` transition-property, and
      gradients are not interpolated by upstream). Our port had interpolated background
@@ -128,14 +128,14 @@ that unit tests and self-goldens had locked in rather than caught:
      `[0, 400]`; 60 `minus0` clicks instead of 45; `10-ring` last frame `61400` instead of
      `64000`; `11-alarms` `[0, 400]` instead of `[0, 900]`). Frame-name overlap with
      upstream went from partial to **41/41 identical names**.
-4. **`bui_writer` storyboard action trace (`src/demos/bui_writer/story.mbt`)**
+4. **`bui_writer` storyboard action trace (`dev/src/demos/bui_writer/story.mbt`)**
    - Removed an extra ruler right-margin drag in `08-layout` that upstream never performs in
      `storyboard` (it permanently changed page margins for the rest of our trace) and
      restored upstream's full step arrays (`00-open` `[0,200,600]`, `05-undo` `[0,200]`,
      `06-drag-select` `[0,200]`, `09b`/`12b` `[0,100,400]`, `11-next`/`13-comments`/`16-jump`
      `[0,300]`, `15-zoom` `[0,300,800]`). Frame names now match **44/44** of upstream.
 
-Four regression tests added in `src/ui` cover the framework fixes (inset z-order/offset/
+Four regression tests added in `rabbita/src` cover the framework fixes (inset z-order/offset/
 padding-box clipping; inset cache-hit position on sibling elements; non-transitioned
 properties at `t=0` and during delay; independent durations for multiple properties and
 comma-separated property specs).
@@ -242,7 +242,7 @@ expected. The remaining differences are structural and quantified here honestly:
 2. **Deliberate software-fallback art in `aero`**: upstream's GPU `Fx` sky and album-cover
    shaders fall back in software to flat colours (`[74, 150, 230]` and `[90, 150, 220]`). Our
    port intentionally replaced those flat software fallbacks with a CPU sky/sun/meadow and
-   rendered cover art (`src/demos/aero/art.mbt`, pinned by `aero_wbtest` assertions). This
+   rendered cover art (`dev/src/demos/aero/art.mbt`, pinned by `aero_wbtest` assertions). This
    is why `aero`'s `over8` stays high even though its window layout closely matches; the
    custom fallback is kept deliberately.
 3. **Small unimplemented CSS features**: `border-style: dashed` degrades to solid only on

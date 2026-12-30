@@ -583,7 +583,7 @@ def _param_bullet_text(
     return (req + " " + base_hint).strip()
 
 
-# Self-contained examples that run inside package `justjavac/bui/ui/html`
+# Self-contained examples that run inside package `justjavac/bui-rabbita/html`
 # (wrapped by the doc-check harness in `fn ... -> Unit { ... }`).
 ELEMENT_EXAMPLES: dict[str, list[str]] = {
     "a": [

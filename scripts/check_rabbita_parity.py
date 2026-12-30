@@ -2,7 +2,7 @@
 """Compare our `@ui` packages against rabbita 0.18.0 interfaces.
 
 Reads the pinned rabbita mbti snapshots in `scripts/rabbita_mbti/` and our
-generated `src/ui/**/pkg.generated.mbti` files (run `moon info --target native`
+generated `rabbita/src/**/pkg.generated.mbti` files (run `moon info --target native`
 first). Prints a summary; `--write` regenerates `docs/rabbita-parity.md` and
 `--check` fails on unexcluded top-level or method gaps as well as on
 `docs/rabbita-parity.md` drift. HTML source drift is checked separately by
@@ -89,9 +89,9 @@ def parse_mbti(path: str) -> dict[str, list[str]]:
 
 
 def our(area: str) -> dict[str, list[str]]:
-    path = os.path.join(ROOT, "src", "ui", "pkg.generated.mbti")
+    path = os.path.join(ROOT, "rabbita", "src", "pkg.generated.mbti")
     if area != "root":
-        path = os.path.join(ROOT, "src", "ui", area, "pkg.generated.mbti")
+        path = os.path.join(ROOT, "rabbita", "src", area, "pkg.generated.mbti")
     return parse_mbti(path)
 
 
@@ -145,10 +145,10 @@ def render_doc(reports, areas) -> str:
     lines.append("| Package | Our package | Identically named top-level symbols | Notes |")
     lines.append("|---|---|---|---|")
     pkg_map = {
-        "root": ("@ui", "justjavac/bui/ui"),
-        "html": ("@html", "justjavac/bui/ui/html"),
-        "cmd": ("@cmd", "justjavac/bui/ui/cmd"),
-        "sub": ("@sub", "justjavac/bui/ui/sub"),
+        "root": ("@ui", "justjavac/bui-rabbita"),
+        "html": ("@html", "justjavac/bui-rabbita/html"),
+        "cmd": ("@cmd", "justjavac/bui-rabbita/cmd"),
+        "sub": ("@sub", "justjavac/bui-rabbita/sub"),
     }
     _e, _a, n_elem, attr_total, attr_gen = gen_html.generate()
     attr_manual = attr_total - attr_gen
@@ -213,7 +213,7 @@ def render_doc(reports, areas) -> str:
         "| `App::run` | `mount(element_id)` / `hydrate` (JS) | `run(title?, width?, height?, gpu?, resizable?, theme?, scale?)` native window; `mount(element_id)`/`hydrate()` start the same native window as source-compatible aliases (no DOM, mount point ignored); `mount_headless` offscreen session (tests/screenshots); `mount_window` returns a non-blocking `WindowHost` (`pump`/`wake_delay`/`is_open`/`free`) for external main-thread event loops such as `moonbitlang/core/async` `ExternalEventLoop` to drive the window | Native desktop has no DOM/SSR |"
     )
     lines.append(
-        "| Command runtime | Full scheduler, async effects, URL subscriptions, event bindings | `Op/Runner/Context/Scheduler/Injector/Extension` and `Cmd` batching tree are complete; `delay`/`custom_cmd` run on a virtual clock; `effect/perform/attempt` run the async function via `run_async_main` by default (a blocking bridge under a synchronous host / default `App::run`); background concurrent I/O tasks can spawn coroutines in the main-thread `TaskGroup` together with the `WindowHost` external event loop or `Sub` polling (pure `.mbt` coroutine implementation in `src/examples/download_tool`) | Under the default synchronous `App::run`, `@cmd`'s `run_async_main` is still a blocking bridge; non-blocking coroutine concurrency requires pairing with a `core/async` event loop |"
+        "| Command runtime | Full scheduler, async effects, URL subscriptions, event bindings | `Op/Runner/Context/Scheduler/Injector/Extension` and `Cmd` batching tree are complete; `delay`/`custom_cmd` run on a virtual clock; `effect/perform/attempt` run the async function via `run_async_main` by default (a blocking bridge under a synchronous host / default `App::run`); background concurrent I/O tasks can spawn coroutines in the main-thread `TaskGroup` together with the `WindowHost` external event loop or `Sub` polling (pure `.mbt` coroutine implementation in `dev/src/examples/download_tool`) | Under the default synchronous `App::run`, `@cmd`'s `run_async_main` is still a blocking bridge; non-blocking coroutine concurrency requires pairing with a `core/async` event loop |"
     )
     lines.append(
         "| Subscription runtime | `diff` + Host subscriptions | `create_state` runs `diff_subs` at initialization and after every model change (unload/update_tagger/load); all built-in subscriptions are driven: `every` (virtual clock inside `Session`; driven by real elapsed time via `win.timer` under windowed `App::run`), `animation_frame`, `key_down`/`key_up`, `mouse_move`, `resize`, `scroll`, `visibility_change`; `Session` events and `tick` trigger fan-out | URL subscriptions are not provided |"
@@ -239,7 +239,7 @@ def render_doc(reports, areas) -> str:
     lines.append("- `moon test --target native`: full native test suite (measured baseline and breakdown are recorded in `docs/testing.md`; totals are not hardcoded here to avoid going stale)")
     lines.append(f"- `python scripts/gen_html.py --check`: {n_elem} constructors + {attr_gen} generated `Attrs` methods with zero drift ({attr_total} Attrs methods in total)")
     lines.append("- `python scripts/check_rabbita_parity.py --check`: 0 unexcluded gaps in top-level symbols and methods, and this document is up to date")
-    lines.append("- Examples: `src/examples/rabbit_counter` (rabbita counter with only package names changed) and `rabbit_counter_styled` render PPM headlessly and drive the counter via clicks")
+    lines.append("- Examples: `dev/src/examples/rabbit_counter` (rabbita counter with only package names changed) and `rabbit_counter_styled` render PPM headlessly and drive the counter via clicks")
     lines.append("")
     return "\n".join(lines) + "\n"
 

@@ -60,11 +60,13 @@ def run(name: str, cmd: list[str], timeout: int = 3600) -> bool:
 
 def snapshot_moon_pkgs() -> dict[str, str]:
     snap: dict[str, str] = {}
-    for dp, _dn, fn in os.walk(os.path.join(ROOT, "src")):
-        if "moon.pkg" in fn:
-            p = os.path.join(dp, "moon.pkg")
-            with open(p, encoding="utf-8") as f:
-                snap[p] = f.read()
+    for src_root in ("src", "rabbita/src", "dev/src"):
+        base = os.path.join(ROOT, *src_root.split("/"))
+        for dp, _dn, fn in os.walk(base):
+            if "moon.pkg" in fn:
+                p = os.path.join(dp, "moon.pkg")
+                with open(p, encoding="utf-8") as f:
+                    snap[p] = f.read()
     return snap
 
 
@@ -100,7 +102,7 @@ def main() -> int:
 
     if moon_pkg_has_asan():
         print(
-            "Refusing to start: src/**/moon.pkg already contains fsanitize flags. "
+            "Refusing to start: workspace moon.pkg files already contain fsanitize flags. "
             "Run `python -B scripts/gen_link_config.py --write` first.",
             file=sys.stderr,
             flush=True,

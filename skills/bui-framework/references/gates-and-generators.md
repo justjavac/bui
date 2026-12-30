@@ -12,26 +12,26 @@ Use this when an upstream `BK_*` / `BUI_*` / `GPU_*` C function exists in `third
 4. Regenerate and verify drift checks:
    - `python -B scripts/gen_bindings.py` then `python -B scripts/gen_bindings.py --check`
    - `python -B scripts/check_coverage.py` (must stay 100% of `api_spec.json`, currently 451/451)
-5. If wrapping in `@kit`, write the thin method on the matching struct in `src/kit/*.mbt` calling `@bui` (`@kit` must keep zero `native-stub` and zero `extern "c"` — verify with a quick grep if unsure), document `///` semantics and ownership (borrowed vs owned, units), expose `.raw()` where appropriate, and update `src/kit/README.mbt.md` if it is a headline capability. If wrapping in `@ui` or `@ext`, place code in `src/ui` or `src/ext` respectively and never make `@kit` depend on them.
+5. If wrapping in `@kit`, write the thin method on the matching struct in `src/kit/*.mbt` calling `@bui` (`@kit` must keep zero `native-stub` and zero `extern "c"` — verify with a quick grep if unsure), document `///` semantics and ownership (borrowed vs owned, units), expose `.raw()` where appropriate, and update `src/kit/README.mbt.md` if it is a headline capability. If wrapping in `@ui` or `@ext`, place code in `rabbita/src` or `src/ext` respectively and never make `@kit` depend on them.
 6. Add tests: blackbox `*_test.mbt` for public API and whitebox `*_wbtest.mbt` for internals, doc comments (`moon info --target native` to refresh `pkg.generated.mbti` and review `.mbti` diff), and run C oracle parity if rendering behavior changes (`python -B scripts/check_oracle.py`).
 
 ## Recipe B: add or change a typed `@style` field
 
 `Style` currently has 70 fields (`docs/style-reference.md` verified 70/70). Adding one touches:
 
-1. Struct field and builder method in `src/ui/style/` (`Style` sparse `Option` patch + fluent builder returning `Self`), with English `///` doc including units (`Dim::pct` `0..100` etc.).
-2. Matching `ComputedStyle` field, default value and `apply_patch` resolution logic, plus `to_crater_style` bridge mapping if layout-related (`src/ui/style/bridge.mbt`).
+1. Struct field and builder method in `rabbita/src/style/` (`Style` sparse `Option` patch + fluent builder returning `Self`), with English `///` doc including units (`Dim::pct` `0..100` etc.).
+2. Matching `ComputedStyle` field, default value and `apply_patch` resolution logic, plus `to_crater_style` bridge mapping if layout-related (`rabbita/src/style/bridge.mbt`).
 3. Paint, layout, transition/interpolation (`interpolate_computed`) and animation consumers as appropriate (`style-reference.md` tracks layout and paint/text/anim references — gaps show up immediately in `check_style_coverage.py`).
 4. Regenerate reference doc and verify:
    - `python -B scripts/check_style_coverage.py --write` and `python -B scripts/check_style_coverage.py --check`
-   - `moon info --target native` and review `src/ui/style/pkg.generated.mbti` diff.
-5. Add blackbox tests and `moon test --target native src/ui/style`.
+   - `moon info --target native` and review `rabbita/src/style/pkg.generated.mbti` diff.
+5. Add blackbox tests and `moon test --target native rabbita/src/style`.
 
 ## Recipe C: add or change an `@html` element or `Attrs` method
 
 1. Elements and 225 generated `Attrs` methods come from `scripts/gen_html.py` driven by `scripts/rabbita_html.mbti`, with doc text and examples in `scripts/html_doc_text.py` — change generator templates/doc data, run `python -B scripts/gen_html.py` and verify `python -B scripts/gen_html.py --check`.
-2. Hand-written `Attrs` helpers (14 of them — `build`, `with_style`, `attribute`, `data_set`, etc.) live in non-generated files under `src/ui/html/`. Keep `style?` typed (`@style.Style`) and never add `style_tag` or CSS string `style()`.
-3. Remember handler signatures vary (`on_click` `Cmd` vs `Emit` payload handlers vs `Attrs` closure returning `Cmd`) — update `src/ui/html/README.mbt.md` examples if usage changes (keep `nocheck` fences unless adding intentional doctests).
+2. Hand-written `Attrs` helpers (14 of them — `build`, `with_style`, `attribute`, `data_set`, etc.) live in non-generated files under `rabbita/src/html/`. Keep `style?` typed (`@style.Style`) and never add `style_tag` or CSS string `style()`.
+3. Remember handler signatures vary (`on_click` `Cmd` vs `Emit` payload handlers vs `Attrs` closure returning `Cmd`) — update `rabbita/src/html/README.mbt.md` examples if usage changes (keep `nocheck` fences unless adding intentional doctests).
 4. Run `python -B scripts/check_rabbita_parity.py --write` (and `--check`) so `docs/rabbita-parity.md` reflects the updated counts, plus `moon test --target native`.
 
 ## Full gate map and timeouts

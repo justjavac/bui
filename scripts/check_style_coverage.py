@@ -2,7 +2,7 @@
 """Checks `@style.Style` field coverage across the style pipeline and writes
 `docs/style-reference.md`.
 
-For every field declared in `src/ui/style/style.mbt` the script verifies that:
+For every field declared in `rabbita/src/style/style.mbt` the script verifies that:
   1. it exists on `ComputedStyle` (or is a state-overlay patch: hover/active/
      focus/disabled),
   2. `apply_patch` in `computed.mbt` consumes it,
@@ -23,13 +23,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC = os.path.join(ROOT, "docs", "style-reference.md")
 
 SRC = {
-    "style": "src/ui/style/style.mbt",
-    "computed": "src/ui/style/computed.mbt",
-    "bridge": "src/ui/style/bridge.mbt",
-    "anim": "src/ui/style/anim.mbt",
-    "runtime": "src/ui/runtime.mbt",
-    "text": "src/ui/text_layout.mbt",
-    "types": "src/ui/style/types.mbt",
+    "style": "rabbita/src/style/style.mbt",
+    "computed": "rabbita/src/style/computed.mbt",
+    "bridge": "rabbita/src/style/bridge.mbt",
+    "anim": "rabbita/src/style/anim.mbt",
+    "runtime": "rabbita/src/runtime.mbt",
+    "text": "rabbita/src/text_layout.mbt",
+    "types": "rabbita/src/style/types.mbt",
 }
 
 STATE_FIELDS = {"hover", "active", "focus", "disabled"}

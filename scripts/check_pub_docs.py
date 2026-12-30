@@ -20,7 +20,11 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "src")
+SRC_DIRS = [
+    os.path.join(ROOT, "src"),
+    os.path.join(ROOT, "rabbita", "src"),
+    os.path.join(ROOT, "dev", "src"),
+]
 
 PUB_RE = re.compile(
     r"^pub(?:\((?:all|open)\))?\s+(?:async\s+)?(?:fn|struct|enum|trait|type|const|let|suberror|using|extern)\b"
@@ -190,15 +194,16 @@ def doc_quality_issues(doc: list[str]) -> list[str]:
 
 def find_library_packages() -> list[str]:
     pkgs: list[str] = []
-    for dp, _dn, files in os.walk(SRC):
-        if "moon.pkg" not in files:
-            continue
-        with open(os.path.join(dp, "moon.pkg"), encoding="utf-8") as f:
-            mbt_pkg = f.read()
-        if re.search(r'pkgtype\(\s*kind\s*:\s*"executable"\s*\)', mbt_pkg):
-            continue
-        rel = os.path.relpath(dp, ROOT).replace("\\", "/")
-        pkgs.append(rel)
+    for src_dir in SRC_DIRS:
+        for dp, _dn, files in os.walk(src_dir):
+            if "moon.pkg" not in files:
+                continue
+            with open(os.path.join(dp, "moon.pkg"), encoding="utf-8") as f:
+                mbt_pkg = f.read()
+            if re.search(r'pkgtype\(\s*kind\s*:\s*"executable"\s*\)', mbt_pkg):
+                continue
+            rel = os.path.relpath(dp, ROOT).replace("\\", "/")
+            pkgs.append(rel)
     return sorted(pkgs)
 
 

@@ -1,0 +1,7 @@
+import {
+  "justjavac/bui-rabbita/style" @style,
+  "justjavac/bui-rabbita/cmd" @cmd,
+  "justjavac/bui-rabbita/common" @common,
+}
+
+pkgtype(kind: "library")

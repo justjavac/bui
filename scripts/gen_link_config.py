@@ -7,7 +7,7 @@ package that builds a native test or executable and reaches the C code through
 `@bui` also needs the link flags, because MoonBit does not propagate a
 dependency's `link` section to the final link step. Those packages opt in by
 containing a `// BEGIN gen-link-config` ... `// END gen-link-config` block
-(see src/kit/moon.pkg, src/examples/*/moon.pkg), which this script rewrites.
+(see src/kit/moon.pkg, dev/src/examples/*/moon.pkg), which this script rewrites.
 
 Usage:
   python scripts/gen_link_config.py --write [--build-dir DIR] [--asan] [--local-stub]
@@ -226,29 +226,31 @@ options(__OTHER_STUB__
     with open(os.path.join(ROOT, "src", "moon.pkg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(root_pkg)
     patched = 0
-    for dp, dn, fn in os.walk(os.path.join(ROOT, "src")):
-        if os.path.abspath(dp) == os.path.join(ROOT, "src"):
-            continue
-        pkg = os.path.join(dp, "moon.pkg")
-        if not os.path.isfile(pkg):
-            continue
-        s = open(pkg, encoding="utf-8").read()
-        if BEGIN not in s or END not in s:
-            continue
-        m_stub = re.search(r'options\("native-stub"\s*:\s*(\[[^\]]*\])\s*\)\n?', s)
-        if not m_stub:
-            m_stub = re.search(r'\n[ \t]*"native-stub"\s*:\s*(\[[^\]]*\]),?', s)
-        other_stub = ""
-        if m_stub:
-            other_stub = '\n  "native-stub": ' + m_stub.group(1) + ','
-            s = s[:m_stub.start()] + s[m_stub.end():]
-        a = s.index(BEGIN)
-        b = s.index(END) + len(END)
-        s2 = s[:a] + other_block.replace("__OTHER_STUB__", other_stub) + s[b:]
-        if s2 != s:
-            with open(pkg, "w", encoding="utf-8", newline="\n") as f:
-                f.write(s2)
-        patched += 1
+    for src_root in ("src", "rabbita/src", "dev/src"):
+        src_dir = os.path.join(ROOT, *src_root.split("/"))
+        for dp, dn, fn in os.walk(src_dir):
+            if os.path.abspath(dp) == os.path.abspath(src_dir):
+                continue
+            pkg = os.path.join(dp, "moon.pkg")
+            if not os.path.isfile(pkg):
+                continue
+            s = open(pkg, encoding="utf-8").read()
+            if BEGIN not in s or END not in s:
+                continue
+            m_stub = re.search(r'options\("native-stub"\s*:\s*(\[[^\]]*\])\s*\)\n?', s)
+            if not m_stub:
+                m_stub = re.search(r'\n[ \t]*"native-stub"\s*:\s*(\[[^\]]*\]),?', s)
+            other_stub = ""
+            if m_stub:
+                other_stub = '\n  "native-stub": ' + m_stub.group(1) + ','
+                s = s[:m_stub.start()] + s[m_stub.end():]
+            a = s.index(BEGIN)
+            b = s.index(END) + len(END)
+            s2 = s[:a] + other_block.replace("__OTHER_STUB__", other_stub) + s[b:]
+            if s2 != s:
+                with open(pkg, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(s2)
+            patched += 1
     print(f"wrote src/moon.pkg and patched {patched} package(s)")
     return 0
 

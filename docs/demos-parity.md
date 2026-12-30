@@ -14,7 +14,7 @@ The layering strictly follows the plan and latest confirmed decisions: `@bui` (1
 
 | Item | Location | Completed in this round |
 |---|---|---|
-| Shared support package | `src/demos/support` (`@demos`) | `run_app` (`--screenshot`/`--storyboard`/`--frames`/`--size` CLI and window modes), `Story` (virtual clock `tick`/`play`/`shot`, plus click/hover/drag/wheel/key/type_text/dblclick/context_click/magnify/scroll over the real `Session` input path, etc.), `Fx` (GLSL + fallback color/image), `Painter`/`Pen`/`kit_canvas` (kit `canvas` `BKCanvasItem` display-list C offscreen rendering and compositing), `Dial`/`dial_attrs`, `range_input`/`checkbox_input`, colors/easing/`MenuState`/`edit_text`/number formatting/vectors, and lexicographic comparison via `str_cmp`/`str_less` |
+| Shared support package | `dev/src/demos/support` (`@demos`) | `run_app` (`--screenshot`/`--storyboard`/`--frames`/`--size` CLI and window modes), `Story` (virtual clock `tick`/`play`/`shot`, plus click/hover/drag/wheel/key/type_text/dblclick/context_click/magnify/scroll over the real `Session` input path, etc.), `Fx` (GLSL + fallback color/image), `Painter`/`Pen`/`kit_canvas` (kit `canvas` `BKCanvasItem` display-list C offscreen rendering and compositing), `Dial`/`dial_attrs`, `range_input`/`checkbox_input`, colors/easing/`MenuState`/`edit_text`/number formatting/vectors, and lexicographic comparison via `str_cmp`/`str_less` |
 | Native controls and widget drawing | `@ui` `input_island.mbt` + `@kit.WidgetDraw` | `<input>` (text/password/search/number/checkbox/radio/range, etc.)/`<textarea>`/`<select>` mapped to real kit control nodes placed over HTML layout rectangles (pixels composited via offscreen transparent rendering with rounded corners/opacity/transform layers; events dispatched through a `pending` queue as `input`/`change`/`focus`/`blur`); non-text controls emphasizing a native Blender look use `@kit.WidgetDraw` via `r.draw_widget` to draw genuine kit C Blender widget appearances |
 | Animation and compositing | `@ui` runtime | `Transition` (virtual clock `now_ms`, easing, delay) and `Keyframes`/`Animation` (fill_mode, iterations, alternate, negative delay, staggered replay via `Keyframes.name`); `transform`/`perspective`/3D homography, software blur for `filter`/`backdrop-filter`, AA masks for four `clip-path` shapes, 16 `mix-blend-mode` modes, independent four-corner `border-radius`, group-opacity layers, and CSS overflow and rounded-mask clipping |
 | Golden tooling and self-approved baselines | `scripts/golden.py`, `goldens/` | `list`/`capture`/`compare` (P0 pixel-exact; P1 tolerance; P2 writes diff on failure)/`storyboard-compare`/`self-test`; this repository contains zero Rust and does not run the upstream Rust demos, so baselines are **self-approved static baselines** — locking pixel regressions of this repository's own deterministic renderer under a fixed kit C version + software rasterizer |
@@ -32,35 +32,35 @@ The layering strictly follows the plan and latest confirmed decisions: `@bui` (1
 
 | demo | package | size | screenshot frames | storyboard frames | result |
 |---|---|---|---|---|---|
-| `rabbit_counter` | `src/examples/rabbit_counter` | 320×180 | 1 | 4 | P0 (`--strict`) |
-| `rabbit_counter_styled` | `src/examples/rabbit_counter_styled` | 320×220 | 1 | 4 | P0 (`--strict`) |
-| `shaders` | `src/demos/shaders` | 990×290 | 1 | 10 | P0 (`--strict`) |
-| `glass` | `src/demos/glass` | 900×560 | 1 | 5 | P0 (`--strict`) |
-| `pipeline` | `src/demos/pipeline` | 1210×620 | 1 | 10 | P0 (`--strict`) |
-| `editor` | `src/demos/editor` | 1240×680 | 1 | 8 | P0 (`--strict`) |
-| `velvet` | `src/demos/velvet` | 1280×720 | 1 | 23 | P0 (`--strict`) |
-| `phantom` | `src/demos/phantom` | 1280×720 | 1 | 20 | P0 (`--strict`) |
-| `failed` | `src/demos/failed` | 1100×800 | 1 | 21 | P0 (`--strict`) |
-| `gambit` | `src/demos/gambit` | 1280×720 | 1 | 10 | P0 (`--strict`) |
-| `morning` | `src/demos/morning` | 390×844 | 1 | 35 | P0 (`--strict`) |
-| `clock` | `src/demos/clock` | 1240×860 | 1 | 41 | P0 (`--strict`) |
-| `headphones` | `src/demos/headphones` | 1600×900 | 1 | 27 | P0 (`--strict`) |
-| `dream` | `src/demos/dream` | 1280×720 | 1 | 35 | P0 (`--strict`) |
-| `ascii` | `src/demos/ascii` | 1280×800 | 1 | 13 | P0 (`--strict`) |
-| `tasks` | `src/demos/tasks` | 1120×680 | 1 | 34 | P0 (`--strict`) |
-| `hud` | `src/demos/hud` | 1600×900 | 1 | 34 | P0 (`--strict`) |
-| `intro` | `src/demos/intro` | 1280×800 | 1 | 31 | P0 (`--strict`) |
-| `aero` | `src/demos/aero` | 1200×776 | 1 | 15 | P0 (`--strict`) |
-| `amp` | `src/demos/amp` | 560×700 | 1 | 35 | P0 (`--strict`) |
-| `y2k` | `src/demos/y2k` | 1280×800 | 1 | 32 | P0 (`--strict`) |
-| `bui_timer` | `src/demos/bui_timer` | 1280×800 | 1 | 34 | P0 (`--strict`) |
-| `bui_chat` | `src/demos/bui_chat` | 1440×860 | 1 | 35 | P0 (`--strict`) |
-| `bui_calendar` | `src/demos/bui_calendar` | 1500×920 | 1 | 20 | P0 (`--strict`) |
-| `bui_files` | `src/demos/bui_files` | 1360×820 | 1 | 35 | P0 (`--strict`) |
-| `bui_mail` | `src/demos/bui_mail` | 1440×860 | 1 | 34 | P0 (`--strict`) |
-| `bui_notes` | `src/demos/bui_notes` | 1440×900 | 1 | 21 | P0 (`--strict`) |
-| `bui_writer` | `src/demos/bui_writer` | 1440×900 | 1 | 44 | P0 (`--strict`) |
-| `bui_sheet` | `src/demos/bui_sheet` | 1440×900 | 1 | 20 | P0 (`--strict`) |
+| `rabbit_counter` | `dev/src/examples/rabbit_counter` | 320×180 | 1 | 4 | P0 (`--strict`) |
+| `rabbit_counter_styled` | `dev/src/examples/rabbit_counter_styled` | 320×220 | 1 | 4 | P0 (`--strict`) |
+| `shaders` | `dev/src/demos/shaders` | 990×290 | 1 | 10 | P0 (`--strict`) |
+| `glass` | `dev/src/demos/glass` | 900×560 | 1 | 5 | P0 (`--strict`) |
+| `pipeline` | `dev/src/demos/pipeline` | 1210×620 | 1 | 10 | P0 (`--strict`) |
+| `editor` | `dev/src/demos/editor` | 1240×680 | 1 | 8 | P0 (`--strict`) |
+| `velvet` | `dev/src/demos/velvet` | 1280×720 | 1 | 23 | P0 (`--strict`) |
+| `phantom` | `dev/src/demos/phantom` | 1280×720 | 1 | 20 | P0 (`--strict`) |
+| `failed` | `dev/src/demos/failed` | 1100×800 | 1 | 21 | P0 (`--strict`) |
+| `gambit` | `dev/src/demos/gambit` | 1280×720 | 1 | 10 | P0 (`--strict`) |
+| `morning` | `dev/src/demos/morning` | 390×844 | 1 | 35 | P0 (`--strict`) |
+| `clock` | `dev/src/demos/clock` | 1240×860 | 1 | 41 | P0 (`--strict`) |
+| `headphones` | `dev/src/demos/headphones` | 1600×900 | 1 | 27 | P0 (`--strict`) |
+| `dream` | `dev/src/demos/dream` | 1280×720 | 1 | 35 | P0 (`--strict`) |
+| `ascii` | `dev/src/demos/ascii` | 1280×800 | 1 | 13 | P0 (`--strict`) |
+| `tasks` | `dev/src/demos/tasks` | 1120×680 | 1 | 34 | P0 (`--strict`) |
+| `hud` | `dev/src/demos/hud` | 1600×900 | 1 | 34 | P0 (`--strict`) |
+| `intro` | `dev/src/demos/intro` | 1280×800 | 1 | 31 | P0 (`--strict`) |
+| `aero` | `dev/src/demos/aero` | 1200×776 | 1 | 15 | P0 (`--strict`) |
+| `amp` | `dev/src/demos/amp` | 560×700 | 1 | 35 | P0 (`--strict`) |
+| `y2k` | `dev/src/demos/y2k` | 1280×800 | 1 | 32 | P0 (`--strict`) |
+| `bui_timer` | `dev/src/demos/bui_timer` | 1280×800 | 1 | 34 | P0 (`--strict`) |
+| `bui_chat` | `dev/src/demos/bui_chat` | 1440×860 | 1 | 35 | P0 (`--strict`) |
+| `bui_calendar` | `dev/src/demos/bui_calendar` | 1500×920 | 1 | 20 | P0 (`--strict`) |
+| `bui_files` | `dev/src/demos/bui_files` | 1360×820 | 1 | 35 | P0 (`--strict`) |
+| `bui_mail` | `dev/src/demos/bui_mail` | 1440×860 | 1 | 34 | P0 (`--strict`) |
+| `bui_notes` | `dev/src/demos/bui_notes` | 1440×900 | 1 | 21 | P0 (`--strict`) |
+| `bui_writer` | `dev/src/demos/bui_writer` | 1440×900 | 1 | 44 | P0 (`--strict`) |
+| `bui_sheet` | `dev/src/demos/bui_sheet` | 1440×900 | 1 | 20 | P0 (`--strict`) |
 
 Total: **58 manifest entries** and **719 baseline PNGs**. After every capture, `compare --strict` is run in a second, independent process (accepting only P0 pixel-exact matches), so passing P0 across the board also proves byte-for-byte reproducibility of screenshots across two independent processes. The `--frames` CLI output was also measured for the 10 demos that support `--frames` (see the per-package `--frames` measured column in §3).
 ## 3. Wave plan and overview of the 27 packages
@@ -108,7 +108,7 @@ CSS counting method: extract the exact byte length of `const CSS: &str` from the
 
 ## 4. General CSS → typed Style translation conventions and degradation rules
 
-Upstream CSS is a string for Rust's custom `blenderui` engine; the kit C layer itself has no CSS. Every demo translates it manually, rule by rule, into typed `@style.Style` (**D7 hard constraint**: no CSS strings, `style()`, `style_tag`, or `<style>` appear in the delivered code; a script scan of `src/demos/**/*.mbt` confirmed that all matches are only comment text).
+Upstream CSS is a string for Rust's custom `blenderui` engine; the kit C layer itself has no CSS. Every demo translates it manually, rule by rule, into typed `@style.Style` (**D7 hard constraint**: no CSS strings, `style()`, `style_tag`, or `<style>` appear in the delivered code; a script scan of `dev/src/demos/**/*.mbt` confirmed that all matches are only comment text).
 
 - Selector mapping: `.cls` → a style constructor returning `Style`; `:hover`/`:active`/`:focus`/`:disabled` → `.hover()/.active()/.focus()/.disabled()`; `:first-child`/`:last-child`/`:nth-child` → select `Style` by a list-index parameter; descendant/child/attribute compound selectors (`.blk:hover .grip`, `bui-region[region=sidebar]`, etc.) → `Model` state parameters or a `Style` function merged by kind; `::before`/`::after` → an explicit small `div` or `Painter` drawing; `var(--x)` → a `Model` color field or palette function (theme/accent switching drives all references in real time); `calc()` → MoonBit numeric computation.
 - Layout: `display:flex`/`inline-flex` → `.flex_row()/.flex_col()` + `gap`/`justify`/`align`/`grow`/`shrink`/`basis`; `display:grid` → `.grid()` + `GridTrack` (column count for `repeat(auto-fill, minmax())` computed in MoonBit from the known container width, then `flex_wrap`); `box-sizing: border-box` → `.border_box()`; fixed-percentage insets use `{ ..st, top: Some(Dim::pct(...)) }` field updates; table labels do not rely on the `<table>` UA (uniform flex rows with fixed column widths or a `Painter` grid instead).
@@ -133,7 +133,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.1 `shaders` — shaders
 
-- **Package/entry**: `src/demos/shaders` (upstream [`demos/src/bin/shaders.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/shaders.rs)), `title` and default size `990×290`, golden `screenshot` 1 frame + `storyboard` 10 frames.
+- **Package/entry**: `dev/src/demos/shaders` (upstream [`demos/src/bin/shaders.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/shaders.rs)), `title` and default size `990×290`, golden `screenshot` 1 frame + `storyboard` 10 frames.
 - **CSS translation**: `body`/`.row`/`.card`/`.cv`/`.cap`/`h2`/`p` — all 7 CSS rules are translated directly into typed `Style` (exact mapping in §5.1 below); the three cards use `position:relative` + an absolutely positioned `@ui.canvas` + a caption overlay layer.
 - **Degradations and pinning**: none (GLSL is byte-identical; under the software rasterizer, GPU shaders use fallback colors `(120,60,200)`/`(20,120,100)`/`(20,90,140)`, per the expected D6 convention).
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 1 site (example ids: card-ripple); hover at `2` sites; `play` phases: 3; explicit `shot`: 1.
@@ -143,7 +143,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.2 `glass` — glass
 
-- **Package/entry**: `src/demos/glass` (upstream [`demos/src/bin/glass.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/glass.rs)), `title` and default size `900×560`, golden `screenshot` 1 frame + `storyboard` 5 frames.
+- **Package/entry**: `dev/src/demos/glass` (upstream [`demos/src/bin/glass.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/glass.rs)), `title` and default size `900×560`, golden `screenshot` 1 frame + `storyboard` 5 frames.
 - **CSS translation**: 14 CSS rules mapped to typed `Style`: translucent glass panels `bg(rgba)` + `backdrop_filters([Blur(...), Saturate(...)])` (real software-blurred backdrop), edge highlight strokes/rounded corners, `range_input`/`checkbox_input` native control helpers; `@demos.Fx` background orb canvas `Fx::canvas`.
 - **Degradations and pinning**: background `Fx` shows its fallback color under the software rasterizer; native range/checkbox control islands carry kit's default control appearance by default (appearance parameters adjustable via the element's `Style`/`color`).
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 2 sites (example ids: play, wifi); `click_at` at 1 site; hover at `1` site; explicit `shot`: 5.
@@ -153,7 +153,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.3 `pipeline` — pipeline
 
-- **Package/entry**: `src/demos/pipeline` (upstream [`demos/src/bin/pipeline.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/pipeline.rs)), `title` and default size `1210×620`, golden `screenshot` 1 frame + `storyboard` 10 frames.
+- **Package/entry**: `dev/src/demos/pipeline` (upstream [`demos/src/bin/pipeline.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/pipeline.rs)), `title` and default size `1210×620`, golden `screenshot` 1 frame + `storyboard` 10 frames.
 - **CSS translation**: 9 CSS rules mapped to `Style`; the main node graph (rounded nodes, cubic Bézier wires, port dots, progress bars) is drawn with `@demos.kit_canvas` + `Painter` (kit `canvas` display list rendered in C), while the side log/status bar uses HTML flex.
 - **Degradations and pinning**: no CSS degradations; the graph is canvas-drawn, so its text is not covered by `has_text` queries (tests cover this via node logic and canvas non-emptiness/color assertions).
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 5 sites (example ids: fail-check, run); `play` phases: 2; explicit `shot`: 2.
@@ -163,7 +163,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.4 `editor` — editor
 
-- **Package/entry**: `src/demos/editor` (upstream [`demos/src/bin/editor.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/editor.rs)), `title` and default size `1240×680`, golden `screenshot` 1 frame + `storyboard` 8 frames.
+- **Package/entry**: `dev/src/demos/editor` (upstream [`demos/src/bin/editor.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/editor.rs)), `title` and default size `1240×680`, golden `screenshot` 1 frame + `storyboard` 8 frames.
 - **CSS translation**: 28 CSS rules mapped to `Style` (menu bar, item/effect panels, timeline tracks, keyframe diamonds); the composite preview layer stacks a GPU `Fx` background + `Painter`-drawn layers, while keyframes and timeline handles use HTML positioning + drag attributes.
 - **Degradations and pinning**: the shader background layer in the preview shows fallback colors under the software rasterizer; `Painter`-drawn layers render genuinely.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 4 sites (example ids: next-key, lrow-0, play); `click_at` at 1 site; drags: `1`; `play` phases: 1; explicit `shot`: 5.
@@ -173,7 +173,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.5 `velvet` — velvet
 
-- **Package/entry**: `src/demos/velvet` (upstream [`demos/src/bin/velvet.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/velvet.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 23 frames.
+- **Package/entry**: `dev/src/demos/velvet` (upstream [`demos/src/bin/velvet.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/velvet.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 23 frames.
 - **CSS translation**: 24 selector rules + 10 `@keyframes` groups (`inkin wordin drop drift flyin slash stamp panelin rowin panelout`) → `Keyframes`/`Animation`; the `rem` design canvas scales proportionally to the window (Model stores scale/window dimensions), `var()` and menu colors use palette constants/functions, and the red slash and offset typography use `clip_path`/`Transform::from_funcs` compound transforms.
 - **Degradations and pinning**: the background water `Fx` shows fallback colors under the software rasterizer; supports `--frames` static-frame output. Complex multi-selector `:nth-child` styles are constructed by index.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 2 sites (example ids: m6, close); `s.key` at 3 sites (Down, Return); `play` phases: 6.
@@ -184,7 +184,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.6 `phantom` — phantom
 
-- **Package/entry**: `src/demos/phantom` (upstream [`demos/src/bin/phantom.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/phantom.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 20 frames.
+- **Package/entry**: `dev/src/demos/phantom` (upstream [`demos/src/bin/phantom.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/phantom.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 20 frames.
 - **CSS translation**: 24 rules + 7 `@keyframes` groups (`pop drop shard slam panelin rowin panelout`); ransom-note letters each have an independent font/size/tilt/background-color box, selected letters pop sequentially onto red/white/cyan blocks, and shard pointer fragments use `clip_path` polygons and transforms.
 - **Degradations and pinning**: the background P5 scene shader displays fallback colors under the software rasterizer; supports `--frames`.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 2 sites (example ids: m5, close); `s.key` at 3 sites (Down, Return); `play` phases: 6.
@@ -195,7 +195,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.7 `failed` — failed
 
-- **Package/entry**: `src/demos/failed` (upstream [`demos/src/bin/failed.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/failed.rs)), `title` and default size `1100×800`, golden `screenshot` 1 frame + `storyboard` 21 frames.
+- **Package/entry**: `dev/src/demos/failed` (upstream [`demos/src/bin/failed.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/failed.rs)), `title` and default size `1100×800`, golden `screenshot` 1 frame + `storyboard` 21 frames.
 - **CSS translation**: 15 selector rules + 13 `@keyframes` groups (`close pop shade flicker snap star spin crt line blink shakeA shakeB out`); the Y2K blue poster wall is a shader background, and dialogs/stickers/terminals/stars are absolutely positioned `Html` layers.
 - **Degradations and pinning**: the background poster-wall shader shows fallback colors/base image under the software rasterizer; supports `--frames`.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 1 site (example ids: x4); `play` phases: 3; explicit `shot`: 3.
@@ -206,7 +206,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.8 `gambit` — gambit
 
-- **Package/entry**: `src/demos/gambit` (upstream [`demos/src/bin/gambit.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/gambit.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 10 frames.
+- **Package/entry**: `dev/src/demos/gambit` (upstream [`demos/src/bin/gambit.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/gambit.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 10 frames.
 - **CSS translation**: 3 CSS rules (minimal fullscreen container) → `Style`; the body is a multi-pass GPU shader: ray-traced `SCENE` (11746 B) for the marble queen/chessboard/pawns/chips/chain rendered at `SCENE_RES` into `Target` and then composited via `COMPOSITE` (2527 B, halftone/sparkles/color grading), plus noise texture `NOISE` (475 B).  
   GLSL/constant byte-length assertions: NOISE=475B, SCENE=11746B, COMPOSITE=2527B.
 - **Degradations and pinning**: multi-pass offscreen `Target` produces no GPU pass result under the software rasterizer: the initial version's fallback was just the solid color `(12,12,12)`, causing an all-black frame (spotted by the main agent inspecting a screenshot). A procedural software-rasterizer fallback scene was added inside the package in `fallback_scene.mbt` (hooked via `Painter::effect`'s built-in `fallback` image parameter and the `render_frames` branch on `!drawn`, leaving the GPU path completely unchanged): it directly reuses the same uniform slots from `pose_at` to draw a perspective 8×8 chessboard, an embossed specular marble queen (rising/falling and tilting with `S_QY`/`slam`), a pawn tipping and rebounding with `S_BC`, three chips rotating and scaling with `S_CiY` and spin, a swinging chain, a halftone dot grid, an expanding shockwave ring, and impact flashes. Everything is deterministic vector/integer drawing with no wall clock or randomness; the byte-length assertions on the three GLSL constants remain unchanged. Supports `--frames` (the 6 static frames also draw this same fallback scene).
@@ -218,7 +218,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.9 `morning` — morning
 
-- **Package/entry**: `src/demos/morning` (upstream [`demos/src/bin/morning.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/morning.rs)), `title` and default size `390×844`, golden `screenshot` 1 frame + `storyboard` 35 frames.
+- **Package/entry**: `dev/src/demos/morning` (upstream [`demos/src/bin/morning.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/morning.rs)), `title` and default size `390×844`, golden `screenshot` 1 frame + `storyboard` 35 frames.
 - **CSS translation**: 29 CSS rules + `Style` transform/opacity/rounded-corner mappings (no `@keyframes`; interpolation is driven uniformly by a single `progress` value from 0..1, consistent with upstream's "One number drives it all"); the three cards' fan-out spread and card-stack offsets are computed by pure functions for transform/opacity.
 - **Degradations and pinning**: `magnify` (pinch) goes through the real input path via the runtime-added `magnify` event and `Story::magnify`/`magnify_on`; mobile-specific touch inertia is covered by equivalent trackpad/wheel/keyboard inputs.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): `s.key` at 2 sites (space, Escape); pinch `magnify` at `6` sites; explicit `shot`: 17.
@@ -228,7 +228,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.10 `clock` — clock
 
-- **Package/entry**: `src/demos/clock` (upstream [`demos/src/bin/clock.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/clock.rs)), `title` and default size `1240×860`, golden `screenshot` 1 frame + `storyboard` 41 frames.
+- **Package/entry**: `dev/src/demos/clock` (upstream [`demos/src/bin/clock.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/clock.rs)), `title` and default size `1240×860`, golden `screenshot` 1 frame + `storyboard` 41 frames.
 - **CSS translation**: 50 selector rules + 4 `@keyframes` groups (`rise swap lapin ping`); the two phone palettes Soft Light / Night Knob map upstream CSS variables to typed `Style` colors and CSS `Transition`s: the `.app` background `LinearGradient` and `55%`/`60%` stop switch discretely with `m.dark` (matching upstream, which transitions `background-color`/`color` but not gradients), `.neu` surfaces transition `background-color`/`box-shadow` over 500ms and `transform` over 160ms with `cubic-bezier(0.2, 0, 0, 1)`, `.pit` surfaces over 500ms `ease`, and painted canvas parts use `pal_at(theme_mix)` where `theme_mix` chases `dark` with `approach(9.0, dt)` exactly like upstream `Clock.theme`. Multi-layer paired outer and inset `box-shadow` shapes the soft-UI raised/recessed surfaces.
 - **Degradations and pinning**: `inset` shadows use the shared CSS inset multi-ring renderer (no longer an inner-stroke approximation); remaining differences vs upstream are font metrics/text baselines and mid-transition surface interpolation details. The storyboard action sequence and all 41 frame names now match upstream `storyboard` exactly.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 14 sites (example ids: gear0, lap1, light, minus0, plus0, power0, start1, tab0-3, tab1-0, tab1-1); drags: `1`; wheel: `1`; `play` phases: 14; the story sequence and timing arrays match upstream `clock.rs` `storyboard` step for step.
@@ -238,7 +238,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.11 `headphones` — headphones
 
-- **Package/entry**: `src/demos/headphones` (upstream [`demos/src/bin/headphones.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/headphones.rs)), `title` and default size `1600×900`, golden `screenshot` 1 frame + `storyboard` 27 frames.
+- **Package/entry**: `dev/src/demos/headphones` (upstream [`demos/src/bin/headphones.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/headphones.rs)), `title` and default size `1600×900`, golden `screenshot` 1 frame + `storyboard` 27 frames.
 - **CSS translation**: 51 selector rules + 3 `@keyframes` groups (`rise fromr froml`); the control surface is built once and laid out twice: the left half's light theme is clipped by `clip_path` to the left of the seam and the right half's dark theme to the right of the seam, so controls straddling the seam (mode capsule, fader, filter box) are naturally half light and half dark.
 - **Degradations and pinning**: `clip_path` inset parameters are in pixels (seam clipping is computed in pixels); outer shadows and panel rounded corners are exact, and other CSS properties with no field are ignored.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 6 sites (example ids: link-l, mode1-r, next-r, sync1-r, power-l); `s.key` at 1 site (Left); drags: `5`; wheel: `1`; `play` phases: 13.
@@ -248,7 +248,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.12 `dream` — Dreamlog (Dreamcore dream journal)
 
-- **Package/entry**: `src/demos/dream` (upstream [`demos/src/bin/dream.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/dream.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 35 frames.
+- **Package/entry**: `dev/src/demos/dream` (upstream [`demos/src/bin/dream.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/dream.rs)), `title` and default size `1280×720`, golden `screenshot` 1 frame + `storyboard` 35 frames.
 - **CSS translation**: 56 selector rules + 13 `@keyframes` groups (`bob winin rise glow pop nudge blink lamp eq sway wave swap nope`); drifting soft pastel windows, journal/sleep-companion cards, mood-selection chips, depth knob `Dial`, and soft glass/shadow styles are all typed `Style`.  
   GLSL/constant byte-length assertions: WORLD=10095B.
 - **Degradations and pinning**: main world `WORLD` GLSL is byte-identical (10095 B, 11 floats, fallback `(255,214,236)`); under the software rasterizer the world displays pastel fallback/base artwork rather than GLSL pool/nightclub pixels; supports `--frames` (6 frames `field field-deep pool night crossing wake`, or see the measured frame names in the §3 table).
@@ -260,7 +260,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.13 `ascii` — ASCII Field (ASCII character-field portfolio)
 
-- **Package/entry**: `src/demos/ascii` (upstream [`demos/src/bin/ascii.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/ascii.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 13 frames.
+- **Package/entry**: `dev/src/demos/ascii` (upstream [`demos/src/bin/ascii.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/ascii.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 13 frames.
 - **CSS translation**: 30 selector rules + 1 `@keyframes` group (`rise`); dark green near-black engineer portfolio hero, title layer (pointer halo yields to the title in the center), and navigation/link hover states in typed `Style`.  
   GLSL/constant byte-length assertions: FIELD=3227B, GLYPHS=33B.
 - **Degradations and pinning**: `FIELD` (3227 B) and `GLYPHS` (33 B) sources are asserted byte-identical; additionally, `paint_bg_cpu` is written in-package so the software rasterizer also genuinely draws the 5×5 bitmap ASCII character luminance field (rather than only painting a solid fallback color), and the shader runs when a GPU is available. Supports `--frames` (4 frames).
@@ -272,7 +272,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.14 `tasks` — Dayline (dark desktop planner)
 
-- **Package/entry**: `src/demos/tasks` (upstream [`demos/src/bin/tasks.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/tasks.rs)), `title` and default size `1120×680`, golden `screenshot` 1 frame + `storyboard` 34 frames.
+- **Package/entry**: `dev/src/demos/tasks` (upstream [`demos/src/bin/tasks.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/tasks.rs)), `title` and default size `1120×680`, golden `screenshot` 1 frame + `storyboard` 34 frames.
 - **CSS translation**: 145 selector rules + 11 `@keyframes` groups (`rise sheetin swap roll leave draw fill pop float blink toast`) — the most CSS rules among all 27 demos; sidebar sliding selection pill, search box, Inbox/Overdue/Tomorrow collapsible groups, and detail-panel streak/monthly progress ring/weekly bars/tags/subtasks are all mapped to typed `Style` and explicit child elements (no reliance on `calc` or nth pseudo-classes).
 - **Degradations and pinning**: the two-stroke checkmark tick drawn on completion and text strikethrough are implemented with `Painter`/explicit horizontal-line divs; `tabular-nums` is ignored because no field exists.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 16 sites (example ids: chk2, row3-0, undo, row4-0, sub4-1, note, grp0, nav0, nav2, nav4, search, side-toggle, board-view, compose); `type_text` at 3 sites; `s.key` at 13 sites (Down, Up, space, Return, Escape, BackSpace); hover at `2` sites; `play` phases: 16; explicit `shot`: 3.
@@ -282,7 +282,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.15 `hud` — HUD Shell (HUD desktop taskbar)
 
-- **Package/entry**: `src/demos/hud` (upstream [`demos/src/bin/hud.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/hud.rs)), `title` and default size `1600×900`, golden `screenshot` 1 frame + `storyboard` 34 frames.
+- **Package/entry**: `dev/src/demos/hud` (upstream [`demos/src/bin/hud.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/hud.rs)), `title` and default size `1600×900`, golden `screenshot` 1 frame + `storyboard` 34 frames.
 - **CSS translation**: 117 selector rules + 12 `@keyframes` groups (`grow drop toastin toastout crt crtout pop fadeout rowin slotin type blink`); black glass + signal-yellow/cyan HUD, monospace micro-labels, bracket-frame corner marks (explicit border/corner-mark divs), taskbar slots, and launcher lists are all typed `Style`.  
   GLSL/constant byte-length assertions: SCREEN=1271B, MINIMAP=2367B.
 - **Degradations and pinning**: `SCREEN` (1271 B) and `MINIMAP` (2367 B) are byte-identical GLSL and both take 0 input textures; under the software rasterizer, in-package CPU evaluation of the minimap GLSL lets the radar minimap draw real city blocks/range rings/scan patterns instead of solid color blocks. Supports `--frames` (`screen screen-torn minimap minimap-secure`). A fixed epoch `1704104640` keeps time display deterministic.
@@ -294,7 +294,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.16 `intro` — intro
 
-- **Package/entry**: `src/demos/intro` (upstream [`demos/src/bin/intro.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/intro.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 31 frames.
+- **Package/entry**: `dev/src/demos/intro` (upstream [`demos/src/bin/intro.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/intro.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 31 frames.
 - **CSS translation**: 59 selector rules + 7 `@keyframes` groups (`rise termin hintin blurout fade caret breathe`); terminal intro liquid-metal frame (`Fx` `METAL`) + terminal keystroke-by-keystroke typing, blur-out exit transitioning to hero (name/copy/buttons/rolling numeric stats) + glass product carousel below; `CMD` is a command-text constant (18 B, not GLSL) matching the source verbatim.  
   GLSL/constant byte-length assertions: METAL=1296B, CMD=18B.
 - **Degradations and pinning**: under the software rasterizer the liquid-metal shader displays its fallback metallic color `(196,199,206)`; `blurout` uses the shared layer's O(N) three-pass box Gaussian blur; supports `--frames` (`metal-appear metal metal-later`).
@@ -306,7 +306,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.17 `aero` — Breeze (Frutiger Aero music player)
 
-- **Package/entry**: `src/demos/aero` (upstream [`demos/src/bin/aero.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/aero.rs)), `title` and default size `1200×776`, golden `screenshot` 1 frame + `storyboard` 15 frames.
+- **Package/entry**: `dev/src/demos/aero` (upstream [`demos/src/bin/aero.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/aero.rs)), `title` and default size `1200×776`, golden `screenshot` 1 frame + `storyboard` 15 frames.
 - **CSS translation**: 79 selector rules + 2 `@keyframes` groups (`rise pop`); Frutiger Aero glossy glass (`backdrop` blur/saturate, rim highlights, gloss bands, rounded capsule buttons), playlists/albums/track lists/playbar all in typed `Style`; `SKY` (4665 B) and `COVER` (1361 B) GLSL are byte-identical, and `ARTIST` is the artist-name text constant `"Mira Solenne"`.  
   GLSL/constant byte-length assertions: SKY=4665B, COVER=1361B, ARTIST=12B.
 - **Degradations and pinning**: under the software rasterizer, sky/cover `Fx` displays fallback colors/gradient base (the initial screenshot already shows a blue-sky/green-field gradient look), with custom-drawn cover art filling real pixels; supports `--frames` (`sky sky-later cover`).
@@ -318,7 +318,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.18 `amp` — Lagoon (2000s skinned MP3 player)
 
-- **Package/entry**: `src/demos/amp` (upstream [`demos/src/bin/amp.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/amp.rs)), `title` and default size `560×700`, golden `screenshot` 1 frame + `storyboard` 35 frames.
+- **Package/entry**: `dev/src/demos/amp` (upstream [`demos/src/bin/amp.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/amp.rs)), `title` and default size `560×700`, golden `screenshot` 1 frame + `storyboard` 35 frames.
 - **CSS translation**: 60 selector rules + 2 `@keyframes` groups (`drop rowin`); 2000s aqua glossy three-dock windows (player/EQ/playlist) reproduced pixel-exactly at fixed sizes: LCD clock, character-step marquee, kbps/kHz, 10-band EQ sliders and curve, spectrum analyzer, playlist scroll area. No GLSL (no `shaders.mbt` in the package, and no `frames=`).
 - **Degradations and pinning**: no shader degradations; spectrum bars and EQ curve are drawn with `Painter`; string sorting handles lexicographic order in-package to avoid shortlex issues.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 11 sites (example ids: play, presets, viz, time, r3, add, sort, eqb, pause); `click_at` at 2 sites; `s.key` at 3 sites (Down, Up, v); drags: `2`; wheel: `1`; `play` phases: 14.
@@ -328,7 +328,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.19 `y2k` — Orbit Messenger (Y2K futuristic chat)
 
-- **Package/entry**: `src/demos/y2k` (upstream [`demos/src/bin/y2k.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/y2k.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 32 frames.
+- **Package/entry**: `dev/src/demos/y2k` (upstream [`demos/src/bin/y2k.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/y2k.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 32 frames.
 - **CSS translation**: 73 selector rules + 11 `@keyframes` groups (`appin rowin pop twinkle fly shake shake2 bob fill breathe spin`); translucent aqua plastic glass, glossy top bar, chrome orb avatars, iridescent bubble buttons, and capsule tabs are all typed `Style`; `CHROME` GLSL (3378 B, 6 floats, fallback `(200,216,250)`) is byte-identical.  
   GLSL/constant byte-length assertions: CHROME=3378B.
 - **Degradations and pinning**: under the software rasterizer, the liquid-chrome sphere background displays a fallback light blue-purple base color; supports `--frames` (`chrome chrome-pointer chrome-buzz`). Input-box Enter-to-send now uses the shared layer's fixed controlled `on_change` (removing the old `keydown` duplicate fallback to prevent double sends, with `id` count incrementing strictly once per send).
@@ -340,7 +340,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.20 `bui_timer` — bui_timer
 
-- **Package/entry**: `src/demos/bui_timer` (upstream [`demos/src/bin/bui_timer.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_timer.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 34 frames.
+- **Package/entry**: `dev/src/demos/bui_timer` (upstream [`demos/src/bin/bui_timer.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_timer.rs)), `title` and default size `1280×800`, golden `screenshot` 1 frame + `storyboard` 34 frames.
 - **CSS translation**: 7256 B: 79 top-level regular selector rules + 3 `@keyframes` groups (`ringing done lapin`) all in typed `Style`/`Keyframes` (including `bui-region` and region-container `Style`, `.tab/.city/.alarm` hover, `.on/.sel` modifier classes merged by parameter, `.laps` flex-row table, and an explicit child element for the `inset 3px` accent bar to avoid an inner-stroke full-perimeter box approximation). `--accent` is stored in `Model.set.accent` and drives all CSS and Painter/Pen drawing via `accent_style`/`accent_rgba`, while also synchronizing native slider/progress/checkbox/menu selected colors through `@kit.theme_set_color` on `WidgetDraw` (the orange theme turns the entire app consistently orange).
 - **Degradations and pinning**: `tabular-nums`/`cursor`/`text-wrap` ignored; `text-wrap: pretty/balance` → `WhiteSpace::Normal`; `<details>` panels replaced with `WIDGET_PANEL_HEADER` collapsed state; no OS sound wav/desktop notifications/system tray/taskbar progress (UI ringing bar, Snooze/Dismiss, timer-completion visuals, and status-bar most-recently-completed text are fully retained); CSV is generated in Model and shown in a read-only `<textarea>` without writing to disk; fixed `base=1795683520.0` (likewise fixed in window mode for determinism).
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 17 sites (example ids: tm0-p0, tm0-add, tm0-p2, tm0-label, sw0-lap, po0-go, po0-focus, ws1, wc0-city2, al0-add, al0-label, snooze, dismiss, ws3, se0-orange, ws0); `type_text` at 2 sites; `s.key` at 10 sites (End, BackSpace, Return, space, l, Escape); `play` phases: 18.
@@ -350,7 +350,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.21 `bui_chat` — bui_chat
 
-- **Package/entry**: `src/demos/bui_chat` (upstream [`demos/src/bin/bui_chat.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_chat.rs)), `title` and default size `1440×860`, golden `screenshot` 1 frame + `storyboard` 35 frames.
+- **Package/entry**: `dev/src/demos/bui_chat` (upstream [`demos/src/bin/bui_chat.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_chat.rs)), `title` and default size `1440×860`, golden `screenshot` 1 frame + `storyboard` 35 frames.
 - **CSS translation**: 9308 B: 86 top-level regular selector rules + 3 `@keyframes` groups (`pop rise bob`) in typed `Style`; `--acc`/`--acc-rgb` map to the `Model.settings.accent` palette; `.day::before/::after` draw explicit left/right horizontal-line `div`s, `.quote::before` draws an L-shaped quote corner, the three dots of `.typing i:nth-child(n)` run the `bob` animation with `delay_ms=0/150/300`, and `.ln:hover .acts` is driven by the `hover_line` Model field for discrete show/hide (avoiding ghosting on canvas child controls from translucent offscreen layers during transition frames). Region `Split` tree lays out rail/footer/composer/thread sidebar precisely under `rem`/`ov_rem` non-overlap rules.
 - **Degradations and pinning**: some colored emoji (👍🔥😂🎉👀🔊, etc.) lack glyphs in the kit font, so reaction icons/picker options/voice speaker use canvas vector drawing instead (body strings and emoji selection logic kept identical to upstream); native `<select id=status>` in its closed state is a light-background kit `html=1` box (interactions work normally); message list uses `chat_slice` pure-function slicing pinned to the bottom + a custom thin scrollbar/`wheel` to scroll back (avoiding `hit_test` not inspecting ancestor overflow); to avoid native input caret wall-clock blinking (kit `html` text caret blinks via `bk_time()` on a 0.53s cycle), `s.focus("root")` is called after two commits and before screenshots (matching upstream `focus_root` behavior); UI scale slider uses `WIDGET_SLIDER` relative dragging to avoid global scaling changing the slider's own rectangle and causing pointer-leave jumps; Blender corner actionzone diagonal-swipe gestures are not implemented (Split/Join/Maximize buttons and divider dragging are provided).
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 20 sites (example ids: re1-0, react9, pick9-3, rep9, compose0, th6, compose1, close-thread, split, ch0-1, srv2, srv0, ch0-5, mute, gear, acc1, compact, done …); `type_text` at 3 sites; `s.key` at 3 sites (Return); drags: `2`; hover: `3`; `play` phases: 19.
@@ -360,7 +360,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.22 `bui_calendar` — bui_calendar
 
-- **Package/entry**: `src/demos/bui_calendar` (upstream [`demos/src/bin/bui_calendar.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_calendar.rs)), `title` and default size `1500×920`, golden `screenshot` 1 frame + `storyboard` 20 frames.
+- **Package/entry**: `dev/src/demos/bui_calendar` (upstream [`demos/src/bin/bui_calendar.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_calendar.rs)), `title` and default size `1500×920`, golden `screenshot` 1 frame + `storyboard` 20 frames.
 - **CSS translation**: 7254 B: 82 top-level regular selector rules + 2 `@keyframes` groups (`pop fall`); `bui-region` and `[region=sidebar/toolbar/footer]` attribute selectors merged into `bui_region_style(kind)` (exact single-side borders via `Border.width` `Edge::trbl` and `border_box`); `.now::before` draws an explicit 10px red dot, `.today`/`.sel`/`.drop` state priorities merge in CSS declaration order, `@keyframes pop` (`Scale(0.96→1)`+opacity) and `fall` (now line advances each minute, `Forwards`).
 - **Degradations and pinning**: fixed time base `WALL_MIN=29691900` (2026-06-15 09:00 UTC Monday, `today=20619`; upstream reads time in `new` and `storyboard` via `SystemTime`, causing cross-midnight drift, whereas here it is uniformly fixed + virtual clock advances the red `now_min` line); `border: 1px dashed` degrades to solid (`Style` borders have no dashed); timeline scrolling uses Model negative `margin-top` + `overflow: Hidden` (with native `overflow: scroll`, `Session::bounds` returns coordinates without subtracting `scroll_y`; after switching to model scrolling, `wcol` `bounds` match real screen pixels, ensuring upstream drag formulas hit precisely); removed the 100ms `transition` on event blocks (to prevent `path`-based transitions from interpolating old blocks' top/height into new blocks during add/remove/reflow; the main agent has fixed transition property filtering in the shared layer, but this already-verified stable rendering is kept); `tabular-nums`/`cursor`/`text-wrap` ignored.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 5 sites (example ids: etitle, search, cal1); `type_text` at 2 sites; `s.key` at 11 sites (Return, m, a, BackSpace, w, d, Left, t); drags: `4`; wheel: `1`; hover: `3`; `play` phases: 13.
@@ -370,7 +370,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.23 `bui_files` — bui_files
 
-- **Package/entry**: `src/demos/bui_files` (upstream [`demos/src/bin/bui_files.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_files.rs)), `title` and default size `1360×820`, golden `screenshot` 1 frame + `storyboard` 35 frames.
+- **Package/entry**: `dev/src/demos/bui_files` (upstream [`demos/src/bin/bui_files.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_files.rs)), `title` and default size `1360×820`, golden `screenshot` 1 frame + `storyboard` 35 frames.
 - **CSS translation**: 7992 B: 89 top-level regular selector rules + 2 `@keyframes` groups (`blink logIn`); `table.rows` replaced with fixed-pixel-column flex rows/cells (not relying on the `<table>` UA), `.nth-child(even)` by row index, `.cur td:first-child` first-cell 2px accent left border, `.ic` icons and `.ic.folder::before`/`.ic.file::after` pseudo-elements changed to `@ui.canvas` `Raster` vector drawing (folder tab/dog-eared page and upstream `k-*` type colors matched exactly); `<img>` is not drawn, so thumbnails/previews use `@ui.canvas` + `r.image` to draw procedural pixels (upstream `sample_png` per-pixel algorithm ported to `thumbs.mbt` and cached, with 4 textures + 4 frame-image patterns pixel-identical); `WIDGET_RADIO`/`WIDGET_CHECKBOX`/`WIDGET_MENU`/`WIDGET_SLIDER`/`WIDGET_PROGRESS`/`WIDGET_PANEL_HEADER` draw real Blender controls.
 - **Degradations and pinning**: pure in-memory VFS (zero real disk reads/writes, zero FFI `BK_file_dialog`, zero `SystemTime`/`env`): `SANDBOX = "C:/bui_files_demo"`, initial directories/text contents verbatim per `seed_sandbox` (UTF-8 byte size exact), 6MB `cache.bin` records only `size`; non-sandbox virtual Home/Temp/C:/D: have fixed read-only contents, all modifications outside the sandbox are refused and display upstream's verbatim `"Read-only here: changes are made only in the Sandbox."`; fixed `BASE_EPOCH=1795683520` mtime + pure-integer UTC civil-from-days formatting; `blender_pick_folder` replaced with an in-package `"Jump to Folder"` panel (path draft + fixed virtual shortcut directories) and a `Ctrl+L` path bar; omitted 80/100ms background transition and `logIn` fade-in (to avoid `path`-based transition style cross-contamination); `.hist.undone` `line-through` degraded to opacity 0.45.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 10 sites (example ids: fl0-vgrid0, fl0-it0, fl0-vlist1, fl0-it1, fl0-filter, pl0-place0, fl0-hSize); `click_at` at 1 site; `type_text` at 11 sites; `s.key` at 20 sites (BackSpace, Down, F2, Return, Delete, Escape); drags: `3`; double-clicks: `2`; `play` phases: 23.
@@ -380,7 +380,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.24 `bui_mail` — bui_mail
 
-- **Package/entry**: `src/demos/bui_mail` (upstream [`demos/src/bin/bui_mail.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_mail.rs)), `title` and default size `1440×860`, golden `screenshot` 1 frame + `storyboard` 34 frames.
+- **Package/entry**: `dev/src/demos/bui_mail` (upstream [`demos/src/bin/bui_mail.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_mail.rs)), `title` and default size `1440×860`, golden `screenshot` 1 frame + `storyboard` 34 frames.
 - **CSS translation**: 6285 B: 71 top-level regular selector rules + 1 `@keyframes` group (`rise`); compound/descendant selectors and `.kv span:last-child`, etc. are mapped precisely with boolean parameters to style constructors, `:hover`/`:active` (`.star:active` with `scale(0.96)`) use state overlays, `.folder.drop` highlights, and tag `.chip` color dots follow `Model.labels` colors; `rise` toasts encode `toast_seq` into `Keyframes.name` for replay and display their stable state directly when a large-step `tick` crosses the entire animation interval (preventing a toast from staying on its opacity 0 first frame).
 - **Degradations and pinning**: `tabular-nums`/`cursor`/`user-select`/`text-wrap` ignored; non-text controls (checkbox/radio/number/range/menu/swatch) use `WidgetDraw` real Blender controls (avoiding the control islands' light `html=1` appearance); `/` focuses search via Model-driven `search_capture` capturing subsequent typing into the search term and highlighting the search box (`@ui` exposes no purely declarative focus command; clicking the search box itself uses native caret focus); corner dragging merged into an 8px divider hot zone; selected blue-background row text color slightly adjusted for contrast, and density level 2 adds comfortable padding so all three levels show visible differences.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 12 sites (example ids: search, m2, attach, send, unsend, f-sent, f-inbox, folders-side, reader-side, threads, max); `type_text` at 2 sites; `s.key` at 7 sites (j, s, e, Return, Escape, r); drags: `1`; hover: `2`; `play` phases: 20.
@@ -390,7 +390,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.25 `bui_notes` — Tessera (block-note wiki + task database)
 
-- **Package/entry**: `src/demos/bui_notes` (upstream [`demos/src/bin/bui_notes.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_notes.rs)), `title` and default size `1440×900`, golden `screenshot` 1 frame + `storyboard` 21 frames.
+- **Package/entry**: `dev/src/demos/bui_notes` (upstream [`demos/src/bin/bui_notes.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_notes.rs)), `title` and default size `1440×900`, golden `screenshot` 1 frame + `storyboard` 21 frames.
 - **CSS translation**: 10334 B: all 118 top-level rule blocks translated one by one in `styles.mbt` with rule-number range annotations (including `bui-region` attribute selector, `header`/`footer`/`sidebar` non-overlap rectangle split of 26/26/250); `.tbtn` cascade order (`.on` declared later overrides `:hover`), `.blk:hover .grip`/`.blk.sel .grip` text color driven by `Model.hover_block` and `sel_block`, `.menu .item.on` and slash highlight index, `:first-child` by index; no pseudo-elements and no CSS variables, triangular arrows use `clip_path` polygon + `rotate` transforms, `line-through` uses an explicit 1px horizontal bar `div` (real strikethrough), Image placeholder gradient `LinearGradient(135)`, DB table uses fixed-pixel-column flex rows.
 - **Degradations and pinning**: color-swatch recoloring popover is a 12-preset color grid (pure function supports arbitrary RGB values through undo; UI has no arbitrary hex input box); estimate `WIDGET_NUMBER` supports drag scrub and wheel stepping (double-click math-expression text input not replicated); native `<input>` editing field font size differs from self-drawn block title font size (consistent with upstream's "double-click opens a unified TextField"); non-ASCII sorting uses ASCII lower + `str_cmp`; the 3 intermediate states from `s.shot` inside upstream drags are not included in storyboard frame names (keeping frame names strictly a subset of upstream's 42 `play` frames; drags still go through real `s.drag`).
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 16 sites (example ids: b0_1, cb0_10, tg0_12, t2, sort0_3, f0_1, f0_0, view0_1, search, r0, t3, new-page, b0_0, fe0_0); `type_text` at 11 sites; `s.key` at 14 sites (Return, Tab, BackSpace, Home); drags: `3`; hover: `1`; `play` phases: 20.
@@ -400,7 +400,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.26 `bui_writer` — Folio (word processor)
 
-- **Package/entry**: `src/demos/bui_writer` (upstream [`demos/src/bin/bui_writer.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_writer.rs)), `title` and default size `1440×900`, golden `screenshot` 1 frame + `storyboard` 44 frames.
+- **Package/entry**: `dev/src/demos/bui_writer` (upstream [`demos/src/bin/bui_writer.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_writer.rs)), `title` and default size `1440×900`, golden `screenshot` 1 frame + `storyboard` 44 frames.
 - **CSS translation**: 5738 B: 75 rule blocks translated one by one in original order 1–75 into `styles.mbt` as typed `Style` (`bui-region` and header/footer/sidebar/tool_header non-overlap regions: header 60, ruler 22, footer 26, right sidebar 270); `.tab.on`'s `inset 0 2px 0 #4772b3` implemented exactly with a 2px top border, `.tbtn`/`.group:last-child`/`.nav .l2`/`.status`, etc. all mapped; `.commented::after` draws a yellow rounded marker in the right page margin, and `.para` heading/quote/Code colors and line-height/spacing parameters are precisely reproduced in the custom inline layout engine.
 - **Degradations and pinning**: clipboard stored as an internal string in `Model.clipboard` (no OS clipboard reads/writes for determinism); Markdown export kept in memory in `Model.last_export` and `export_count`, with status bar showing upstream's success format `"Exported to /tmp/folio-export.md"` (fixed virtual path avoids OS temp path nondeterminism, nothing written to disk); number fields use `WIDGET_NUMBER` (workaround for the old native INumber `set_text` bug; the main agent has fixed native number synchronization in the shared layer, but this package's verified `WIDGET_NUMBER` is retained); `Up/Down` move by paragraph per upstream's original logic; bare `N` is not bound to the sidebar to avoid conflicting with body typing (`Ctrl+F`/button/`Esc` all provided); split-screen Document areas share `scroll_y`.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 18 sites (example ids: w4_0, tab-insert, ins-table, tab-layout, tab-review, spell, open-find, find, next, next, with, replace-all, open-notes, draft, post, fix-all, export); `click_at` at 4 sites; `type_text` at 4 sites; `s.key` at 3 sites (Return, Escape); drags: `2`; `play` phases: 20; the story sequence and timing arrays match upstream `bui_writer.rs` `storyboard` step for step (all 44 frame names identical).
@@ -410,7 +410,7 @@ For each demo, this section lists: `title`/size, key CSS translation and degrada
 
 ### 5.27 `bui_sheet` — bui_sheet
 
-- **Package/entry**: `src/demos/bui_sheet` (upstream [`demos/src/bin/bui_sheet.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_sheet.rs)), `title` and default size `1440×900`, golden `screenshot` 1 frame + `storyboard` 20 frames.
+- **Package/entry**: `dev/src/demos/bui_sheet` (upstream [`demos/src/bin/bui_sheet.rs`](https://github.com/ppmpreetham/BUI/blob/67f0d7ac4efb2657244091be0c267116e8f75b05/demos/src/bin/bui_sheet.rs)), `title` and default size `1440×900`, golden `screenshot` 1 frame + `storyboard` 20 frames.
 - **CSS translation**: 3852 B: 47 top-level regular selector rules (including 2 comma-merged selectors) + 2 `@keyframes` groups (`blink flash`); `bui-region` and sidebar/footer/tool_header attribute selectors, toolbar/formula bar/sidebar/tab/status/help mapped to typed `Style`, while grid cells and row/column header text/alignment/format/colors/selection box are drawn precisely by a single `kit_canvas` `Painter` (laying out only visible rows/columns + long-text spill across columns) + an upper transparent `div` providing exact `id="c{r}_{c}"` hit targets; `flash` animation replays by sequence number with 700ms `Forwards` (measured pixel transition over 0→200ms after paste/fill).
 - **Degradations and pinning**: grid text lives inside the `Painter` canvas, so `has_text`/`texts()` do not contain cell text (sidebar values, native `<input>` in formula bar/name box, tabs, status bar, and result text can all be asserted via the DOM; white-box tests assert exact computed cell values accordingly); `blink` uses a solid caret; `.tab` omits the 120ms transition to ensure `play([0])` highlights correctly at the 0ms frame; `.fillbox` dashed degrades to solid; formula bar `name` and `formula` use real native `<input>` control islands, while other inputs use `WidgetDraw`/`edit_text` drafts to reduce native-island overhead; keyboard events go only through a single root `#root` `keydown` handler to avoid double triggering with `@sub`.
 - **Storyboard interaction trace facts** (direct `s.*` calls statically extracted from non-test sources in the package; coordinate clicks inside package helper functions are counted separately): direct `s.click` at 8 sites (example ids: name, c14_1, bold, c23_1, tab1, tochart, tab2, addsheet); `type_text` at 8 sites; `s.key` at 8 sites (Return); drags: `4`; `play` phases: 16.

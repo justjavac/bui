@@ -1,6 +1,6 @@
 # TEA state, `Cmd`/`Sub` lifecycles and non-blocking hosts
 
-Deep reference for `bui-app`. Canonical signatures are in `src/ui/pkg.generated.mbti`, `src/ui/cmd/pkg.generated.mbti`, `src/ui/sub/pkg.generated.mbti` and `src/ui/README.mbt.md`.
+Deep reference for `bui-app`. Canonical signatures are in `rabbita/src/pkg.generated.mbti`, `rabbita/src/cmd/pkg.generated.mbti`, `rabbita/src/sub/pkg.generated.mbti` and `rabbita/src/README.mbt.md`.
 
 ## Two ways to structure state
 
@@ -17,7 +17,7 @@ Signature (`model~` is labeled and must be `Eq`):
 ) -> @ui.App
 ```
 
-`@ui` compares model values with `Eq` (`==`) to cut off redundant recomputation, so structs and enums holding your state should derive or implement `Eq` (`#derive(Eq)` on a `priv struct Model { ... }` — verified in `src/demos/tasks/model.mbt`). Avoid putting non-`Eq` C handles or closures into `Model`; keep handles in host code or opaque wrapper types outside the model.
+`@ui` compares model values with `Eq` (`==`) to cut off redundant recomputation, so structs and enums holding your state should derive or implement `Eq` (`#derive(Eq)` on a `priv struct Model { ... }` — verified in `dev/src/demos/tasks/model.mbt`). Avoid putting non-`Eq` C handles or closures into `Model`; keep handles in host code or opaque wrapper types outside the model.
 
 ### 2. Reactive `Val` cells (`App::new` / `@ui.new` / `create_state`)
 
@@ -40,15 +40,15 @@ fn counter() -> @ui.Val[@html.Html] {
 }
 ```
 
-Key `Val` methods (`src/ui/val.mbt`, generated `val_gen.mbt` — all are `Val` methods, called on a receiver `v`):
+Key `Val` methods (`rabbita/src/val.mbt`, generated `val_gen.mbt` — all are `Val` methods, called on a receiver `v`):
 
 - `v.map(f)` (`A : Eq`) — map a value; `v.view(f)` (`A : Eq`) — build a `Val[Html]` view from a value (re-evaluated when `v` changes).
 - `a.map2(b, f)` … `a.map9(...)`, `a.view2(b, f)` … `a.view9(...)` — combine multiple `Val` sources (2 to 9 receivers) into one `Val` or `Val[Html]`.
-- `v.switch(f)` (`E : @common.Enumerate + Eq`) — switch on an enum branch and evaluate `f(branch)` (`(E) -> Val[C]`); `v.switch_by(f, by~)` also works with plain `Eq` values. Implement `Enumerate::tag` on your route enum for reconciliation keys (`src/ui/common/README.mbt.md`).
+- `v.switch(f)` (`E : @common.Enumerate + Eq`) — switch on an enum branch and evaluate `f(branch)` (`(E) -> Val[C]`); `v.switch_by(f, by~)` also works with plain `Eq` values. Implement `Enumerate::tag` on your route enum for reconciliation keys (`rabbita/src/common/README.mbt.md`).
 - `items.assoc(f)` (`items : Val[@vector.Vector[(K, V)]]`, `K : Hash + Eq, V : Eq`) — `f : (K, Val[V]) -> Val[C]` is called once per key and its child `Val` stays alive while the key exists (ideal for keyed lists so each row's state is not rebuilt every frame). Returns `Val[@vector.Vector[C]]` ordered like the source vector.
 - `Val` is pull-based with `Eq` memoization (Rabbita 0.18 is push-based; observable results match, but do not assume side effects inside `map`/`view` run once per update — keep view functions pure).
 
-## `Cmd` (`justjavac/bui/ui/cmd`, `@cmd`)
+## `Cmd` (`justjavac/bui-rabbita/cmd`, `@cmd`)
 
 | Constructor | Behavior | Timing in headless `Session` |
 |---|---|---|
@@ -69,14 +69,14 @@ Key `Val` methods (`src/ui/val.mbt`, generated `val_gen.mbt` — all are `Val` m
 
 Under default `App::run` and headless `mount_headless`, `effect`/`perform`/`attempt` run `f` through `run_async` → `moonbitlang/core/async` `run_async_main`, **blocking the calling thread until `f` completes**. A slow download written as one long `perform` callback blocks window repaints.
 
-For concurrent network I/O without blocking the UI thread (the pattern proven in `src/examples/download_tool`), use the **`justjavac/bui/ui/async_window`** subpackage (`@async_window`). It bundles `WindowEventLoop` (an official `moonbitlang/core/async` `ExternalEventLoop` implementation over `WindowHost`), `@kit.wake_init`, `@async.set_external_event_loop` and the window-close `TaskGroup` lifecycle into one call — no per-app `MsgWaitForMultipleObjectsEx` or `ExternalEventLoop` boilerplate.
+For concurrent network I/O without blocking the UI thread (the pattern proven in `dev/src/examples/download_tool`), use the **`justjavac/bui-rabbita/async_window`** subpackage (`@async_window`). It bundles `WindowEventLoop` (an official `moonbitlang/core/async` `ExternalEventLoop` implementation over `WindowHost`), `@kit.wake_init`, `@async.set_external_event_loop` and the window-close `TaskGroup` lifecycle into one call — no per-app `MsgWaitForMultipleObjectsEx` or `ExternalEventLoop` boilerplate.
 
 Full `run_window` signature (all options keyword-optional, `on_mounted?` appended last for positional backward compatibility):
 `run_window(app, title?=..., width?=..., height?=..., theme?=..., on_start?=..., on_close?=..., on_mounted?=...)`.
 
 `WindowEventLoop`'s `ExternalEventLoop` implementation is public (`pub impl`), so custom loop drivers can also construct `@async_window.WindowEventLoop::new()` and pass it directly to `@async.set_external_event_loop(extloop)` (then `@kit.wake_init(None)`, `attach_host(host)`, and pump via `extloop.poll(...)` / let `core/async` drive `poll`). Prefer `run_window` for normal apps; never mix manual `set_external_event_loop` with `run_window` in the same process (`set_external_event_loop` aborts on duplicate registration or after the default loop has started).
 
-In `moon.pkg` import `"justjavac/bui/ui" @ui`, `"justjavac/bui/ui/html" @html`, `"justjavac/bui/ui/cmd" @cmd`, `"justjavac/bui/ui/async_window" @async_window` and `"moonbitlang/core/async" @async` (keep `cc-link-flags` from `gen_link_config.py --print-flags`). Self-contained example (compiles as a native executable):
+In `moon.pkg` import `"justjavac/bui-rabbita" @ui`, `"justjavac/bui-rabbita/html" @html`, `"justjavac/bui-rabbita/cmd" @cmd`, `"justjavac/bui-rabbita/async_window" @async_window` and `"moonbitlang/core/async" @async` (keep `cc-link-flags` from `gen_link_config.py --print-flags`). Self-contained example (compiles as a native executable):
 
 ```mbt
 enum Msg {
@@ -142,9 +142,9 @@ async fn main {
 - `on_mounted(host)` runs once right after `attach_host(host)` and before `with_task_group` / `on_start`, so a `host.session()` reference saved there is visible to `on_start` and its coroutines. `host` and `host.session()` are **borrowed** (never call `host.free()` or `session.free()`). Allowed calls include `host.session()`, `host.request_focus()`, `host.request_repaint()`, `host.post_cmd(...)` and `host.close()` — `host.close()` makes `host.is_open()` `false` immediately and fires the close listener, so `run_window` skips the wait loop and still runs `on_close` cleanly (ideal for single-instance secondary processes self-closing).
 - Closing the window ends `run_window` after `on_close` and cancellation/join of remaining `group` tasks; `host.free()` runs later in `ExternalEventLoop::terminate` after `async fn main` returns (do not call `host.free()` manually).
 - `emit(msg)` is **lazy**: it only constructs a `Cmd` and does not enqueue `update` until that `Cmd` runs through `@ui`'s command runtime. To deliver a result from a `group.spawn_bg` coroutine, save the borrowed `host` in `on_mounted` and call `host.post_cmd(emit(Msg...))` on the main thread (or `@sub.every(ms, emit(Tick))` when pure Model-driven polling is intended). Never push to a global array and expect a conditional `@sub.every` timer to notice it later — pushing to an array does not change `Model` or re-diff subscriptions, so a timer whose condition turned false can stay cancelled forever. Never call `drain()` manually from coroutines and never let raw OS threads touch MoonBit refs.
-- Lower-level `app.mount_window(...)` (`WindowHost`) is still available when you drive your own external event loop (`src/ui/window_host.mbt`), or you can pair `WindowEventLoop::new()` with `@async.set_external_event_loop` (see above); in those custom cases follow `ExternalEventLoop` rules in `AGENTS.md` §7 and never combine them with `run_window`.
+- Lower-level `app.mount_window(...)` (`WindowHost`) is still available when you drive your own external event loop (`rabbita/src/window_host.mbt`), or you can pair `WindowEventLoop::new()` with `@async.set_external_event_loop` (see above); in those custom cases follow `ExternalEventLoop` rules in `AGENTS.md` §7 and never combine them with `run_window`.
 
-`WindowHost` lifecycle methods (`src/ui/window_host.mbt`):
+`WindowHost` lifecycle methods (`rabbita/src/window_host.mbt`):
 
 - `host.pump() -> Unit` — process pending window events and repaint.
 - `host.is_open() -> Bool` — `false` once the user closes the window, `close()` is called, or `free()` runs.
@@ -156,7 +156,7 @@ async fn main {
 - `host.set_close_listener(listener? : (() -> Unit)?) -> Unit` — install (`Some`) or clear (`None`) a main-thread-only close listener fired once per open-to-closed transition (user close via `pump()` or `close()`, never from `free()`, which clears it). Use it to make a custom external loop close-event-driven instead of polling `is_open()`; `run_window` does this internally with an `@async.Cond`.
 - `host.request_repaint() -> Unit`, `host.close() -> Unit`, `host.free() -> Unit` — call `free()` once at shutdown (never inside `run_window`'s `on_mounted`).
 
-## `Sub` (`justjavac/bui/ui/sub`, `@sub`)
+## `Sub` (`justjavac/bui-rabbita/sub`, `@sub`)
 
 Subscriptions are returned from `elmish(subscriptions=...)` or `create_state` as a function `(Model, Emit[Msg]) -> Sub` and diffed after initialization and after **every** model update:
 

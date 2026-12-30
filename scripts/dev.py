@@ -73,15 +73,18 @@ def ensure_stub_fresh(
     return stale
 
 
-def find_fsanitize_packages(src_dir: str) -> list[str]:
+def find_fsanitize_packages(src_dirs: list[str] | str) -> list[str]:
     """Return sorted moon.pkg paths (relative to ROOT) containing `fsanitize`."""
+    if isinstance(src_dirs, str):
+        src_dirs = [src_dirs]
     bad: list[str] = []
-    for dp, _dn, fn in os.walk(src_dir):
-        if "moon.pkg" in fn:
-            full = os.path.join(dp, "moon.pkg")
-            with open(full, encoding="utf-8", errors="replace") as f:
-                if "fsanitize" in f.read():
-                    bad.append(os.path.relpath(full, ROOT).replace("\\", "/"))
+    for src_dir in src_dirs:
+        for dp, _dn, fn in os.walk(src_dir):
+            if "moon.pkg" in fn:
+                full = os.path.join(dp, "moon.pkg")
+                with open(full, encoding="utf-8", errors="replace") as f:
+                    if "fsanitize" in f.read():
+                        bad.append(os.path.relpath(full, ROOT).replace("\\", "/"))
     return sorted(bad)
 
 
@@ -184,7 +187,13 @@ def build_lock(lock_path: str, timeout_s: float = 600.0):
 
 
 def run_preflight() -> int:
-    bad = find_fsanitize_packages(os.path.join(ROOT, "src"))
+    bad = find_fsanitize_packages(
+        [
+            os.path.join(ROOT, "src"),
+            os.path.join(ROOT, "rabbita", "src"),
+            os.path.join(ROOT, "dev", "src"),
+        ]
+    )
     if bad:
         print(
             "dev.py: refusing to run: ASan `fsanitize` flags are present in moon.pkg files:",

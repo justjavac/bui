@@ -2,7 +2,7 @@
 
 `@bui` is the 1:1 MoonBit binding of the public BUI C API (451 C functions). C names drop `BK_`/`BUI_` and become `snake_case` (`BK_node_new` → `@bui.node_new`, `BUI_raster_create` → `@bui.raster_create`).
 
-Prefer higher layers when they fit: **`@kit`** (`justjavac/bui/kit`) for ergonomic wrappers, or **`@ui`** (`justjavac/bui/ui`) for TEA apps. Use `@bui` for raw C flags, out-buffers and C functions not wrapped higher up.
+Prefer higher layers when they fit: **`@kit`** (`justjavac/bui/kit`) for ergonomic wrappers, or **`@ui`** (`justjavac/bui-rabbita`) for TEA apps. Use `@bui` for raw C flags, out-buffers and C functions not wrapped higher up.
 
 Import `"justjavac/bui"` (default alias `bui`, or `@bui`) in `moon.pkg`. Native executables and tests must also pass the C kit libraries in `cc-link-flags` (MoonBit does not propagate dependency `link` flags to final link steps).
 

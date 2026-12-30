@@ -1,6 +1,6 @@
 # Style and `@html` recipes
 
-Practical typed patterns distilled from `src/demos/*`. Exact enum and constructor signatures are in `src/ui/style/pkg.generated.mbti`.
+Practical typed patterns distilled from `dev/src/demos/*`. Exact enum and constructor signatures are in `rabbita/src/style/pkg.generated.mbti`.
 
 ## Reusable button variants without CSS classes
 
@@ -69,7 +69,7 @@ fn scroll_panel(id : String, rows : Array[@html.Html]) -> @html.Html {
 }
 ```
 
-Headless programmatic scrolling (verified signatures from `src/ui/app.mbt`):
+Headless programmatic scrolling (verified signatures from `rabbita/src/app.mbt`):
 
 - `session.scroll_to(id, x, y) -> Bool` — set absolute scroll offset of container `id`.
 - `session.scroll_offset(id, dx, dy) -> Bool` — apply relative delta.
@@ -154,7 +154,7 @@ fn rise_in(name : String, delay_ms : Int) -> @style.Animation {
 }
 ```
 
-(`Transform::translate_y(Double)` is a verified `Transform` constructor in `src/ui/style/pkg.generated.mbti`; `Style` also has shorthand `.translate(x, y)`.)
+(`Transform::translate_y(Double)` is a verified `Transform` constructor in `rabbita/src/style/pkg.generated.mbti`; `Style` also has shorthand `.translate(x, y)`.)
 
 `canvas` styling inside `@ui` uses `Style::width`/`height` in pixels unless `width_dim` is passed; the paint callback's `(x, y, w, h)` arguments are in element pixel coordinates.
 

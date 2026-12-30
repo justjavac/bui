@@ -138,12 +138,20 @@ def find_asan_dll_dir() -> str | None:
     return None
 
 
+SRC_DIRS = [
+    os.path.join(ROOT, "src"),
+    os.path.join(ROOT, "rabbita", "src"),
+    os.path.join(ROOT, "dev", "src"),
+]
+
+
 def snapshot_pkgs() -> dict[str, str]:
     snap: dict[str, str] = {}
-    for dp, _dn, fn in os.walk(os.path.join(ROOT, "src")):
-        if "moon.pkg" in fn:
-            p = os.path.join(dp, "moon.pkg")
-            snap[p] = open(p, encoding="utf-8").read()
+    for src_root in SRC_DIRS:
+        for dp, _dn, fn in os.walk(src_root):
+            if "moon.pkg" in fn:
+                p = os.path.join(dp, "moon.pkg")
+                snap[p] = open(p, encoding="utf-8").read()
     return snap
 
 
@@ -183,11 +191,12 @@ def restore_pkgs(snap: dict[str, str]) -> bool:
             print(f"Restored {len(snap)} moon.pkg file(s)")
 
     remaining = []
-    for dp, _dn, fn in os.walk(os.path.join(ROOT, "src")):
-        if "moon.pkg" in fn:
-            p = os.path.join(dp, "moon.pkg")
-            if "fsanitize" in open(p, encoding="utf-8").read():
-                remaining.append(p)
+    for src_root in SRC_DIRS:
+        for dp, _dn, fn in os.walk(src_root):
+            if "moon.pkg" in fn:
+                p = os.path.join(dp, "moon.pkg")
+                if "fsanitize" in open(p, encoding="utf-8").read():
+                    remaining.append(p)
     if remaining:
         print("ERROR: fsanitize flags still present after restore: " + ", ".join(remaining), file=sys.stderr)
         ok = False
@@ -242,13 +251,16 @@ def copy_runtime_dlls(dlls: dict[str, str], dest_dirs: list[str]) -> None:
 
 def test_output_dirs() -> list[str]:
     test_root = os.path.join(ROOT, "_build", "native", "debug", "test")
-    src_root = os.path.join(ROOT, "src")
     dirs = [test_root]
-    for dp, _dn, fn in os.walk(src_root):
-        if "moon.pkg" in fn:
-            rel = os.path.relpath(dp, src_root)
-            if rel != ".":
-                dirs.append(os.path.join(test_root, rel))
+    for src_root in SRC_DIRS:
+        for dp, _dn, fn in os.walk(src_root):
+            if "moon.pkg" in fn:
+                rel_mod = os.path.relpath(dp, src_root)
+                if rel_mod != ".":
+                    dirs.append(os.path.join(test_root, rel_mod))
+                rel_root = os.path.relpath(dp, ROOT)
+                if rel_root != ".":
+                    dirs.append(os.path.join(test_root, rel_root))
     if os.path.isdir(test_root):
         for dp, _dn, fn in os.walk(test_root):
             if any(n.endswith(".exe") for n in fn) and dp not in dirs:
@@ -265,7 +277,7 @@ def run_examples(env: dict[str, str], dlls: dict[str, str]) -> int:
     out_dir = os.path.join(ROOT, "_analysis")
     os.makedirs(out_dir, exist_ok=True)
     for name in EXAMPLES:
-        build = run(["moon", "build", f"src/examples/{name}", "--target", "native"])
+        build = run(["moon", "build", f"dev/src/examples/{name}", "--target", "native"])
         if build.returncode != 0:
             return 1
         exe = find_built_exe(name)

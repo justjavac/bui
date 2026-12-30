@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""K13: C oracles (oracle/*.c) vs the MoonBit `@kit` examples (src/examples/*).
+"""K13: C oracles (oracle/*.c) vs the MoonBit `@kit` examples (dev/src/examples/*).
 
 Each oracle mirrors one example call for call against the BUI C API and writes
 the same PPM file(s) and the same one-line summary. This script:
 
   1. cmake-builds oracle/ (links the same kit libraries as the MoonBit build)
-  2. `moon build src/examples/<name> --target native` for every example
+  2. `moon build dev/src/examples/<name> --target native` for every example
   3. runs both into scratch files, compares every output file byte for byte and
      the normalized stdout summaries
 
@@ -85,7 +85,7 @@ def first_diff(a: bytes, b: bytes) -> str:
 
 
 def check_one(name: str, oracle_exe: str, no_build: bool) -> bool:
-    example = f"src/examples/{name}"
+    example = f"dev/src/examples/{name}"
     if not no_build:
         r = run(["moon", "build", example, "--target", "native"])
         if r.returncode != 0:

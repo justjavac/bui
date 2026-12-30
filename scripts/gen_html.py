@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/ui/html/elements_gen.mbt from the rabbita 0.18.0 html mbti.
+"""Generate rabbita/src/html/elements_gen.mbt from the rabbita 0.18.0 html mbti.
 
 The 117 element constructors (minus `style_tag`, which we do not provide) keep
 rabbita's names, positional children and named attribute parameters, but:
@@ -9,7 +9,7 @@ rabbita's names, positional children and named attribute parameters, but:
   * event parameters store typed handlers in `Attrs`.
 
 Usage:
-  python scripts/gen_html.py            # rewrite src/ui/html/elements_gen.mbt
+  python scripts/gen_html.py            # rewrite rabbita/src/html/elements_gen.mbt
   python scripts/gen_html.py --check    # fail if the file is out of date
 """
 
@@ -24,8 +24,8 @@ import html_doc_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEC = os.path.join(ROOT, "scripts", "rabbita_html.mbti")
-OUT = os.path.join(ROOT, "src", "ui", "html", "elements_gen.mbt")
-ATTRS_OUT = os.path.join(ROOT, "src", "ui", "html", "attrs_gen.mbt")
+OUT = os.path.join(ROOT, "rabbita", "src", "html", "elements_gen.mbt")
+ATTRS_OUT = os.path.join(ROOT, "rabbita", "src", "html", "attrs_gen.mbt")
 
 SKIP = {"fragment", "text", "memo", "memo_by", "node", "style_tag"}
 

@@ -1,7 +1,0 @@
-import {
-  "justjavac/bui/ui/style" @style,
-  "justjavac/bui/ui/cmd" @cmd,
-  "justjavac/bui/ui/common" @common,
-}
-
-pkgtype(kind: "library")

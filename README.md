@@ -2,12 +2,17 @@
 
 [![CI](https://github.com/justjavac/bui/actions/workflows/ci.yml/badge.svg)](https://github.com/justjavac/bui/actions/workflows/ci.yml)
 
-`bui` brings the native **BUI** UI engine (C core `0.6.0`) to MoonBit. It ships three cleanly layered packages so you can work at the level you want:
+`bui` brings the native **BUI** UI engine (C core `0.6.0`) to MoonBit. It ships as a monorepo with separately published modules so low-level apps stay lean:
 
-- **`@kit`** (`justjavac/bui/kit`) — a shallow, ready-to-use wrapper over the BUI kit C API. Build node trees, windows, canvases, menus and immediate-mode rasters directly. No CSS strings, no framework runtime required.
-- **`@ui`** (`justjavac/bui/ui`) — a high-level Rabbita-style **Model-View-Update (TEA)** framework on top of BUI, with reactive `Val` cells, typed `@html` builders, typed `Style` builders, `Cmd`/`Sub` effect and subscription management, and a deterministic headless session for tests and screenshots.
-- **`@bui`** (`justjavac/bui`) — the complete 1:1 C binding layer underneath (all **451/451** cross-platform public BUI C functions bound, plus custom `BuiGpuSink` render-sink callbacks from pure MoonBit). Use it when you need direct access to a C symbol that has not been wrapped higher up.
-- **`@ext`** (`justjavac/bui/ext`) — native extensions that complement `@ui`: native widget islands (`input`, `textarea`, `select`, sliders, …), display-list canvases, shader effects and render targets, docking screens, and desktop shell features (tray icons, notifications, file dialogs, taskbar progress).
+- **`justjavac/bui`** — the native binding and kit module (no external registry dependencies). It contains:
+  - **`@kit`** (`justjavac/bui/kit`) — a shallow, ready-to-use wrapper over the BUI kit C API. Build node trees, windows, canvases, menus and immediate-mode rasters directly. No CSS strings, no framework runtime required.
+  - **`@bui`** (`justjavac/bui`) — the complete 1:1 C binding layer underneath (all **451/451** cross-platform public BUI C functions bound, plus custom `BuiGpuSink` render-sink callbacks from pure MoonBit). Use it when you need direct access to a C symbol that has not been wrapped higher up.
+  - **`@ext`** (`justjavac/bui/ext`) — native extensions that complement the UI framework: native widget islands (`input`, `textarea`, `select`, sliders, …), display-list canvases, shader effects and render targets, docking screens, and desktop shell features (tray icons, notifications, file dialogs, taskbar progress).
+- **`justjavac/bui-rabbita`** — the high-level Rabbita-style **Model-View-Update (TEA)** framework on top of BUI:
+  - **`@ui`** (`justjavac/bui-rabbita`) — reactive `Val` cells, typed `@html` builders, typed `Style` builders, `Cmd`/`Sub` effect and subscription management, and a deterministic headless session for tests and screenshots.
+  - Subpackages: `@style`, `@html`, `@cmd`, `@sub`, `@common` and opt-in `@async_window`.
+
+The repository also has a private `dev` workspace module for demos and examples, which is never published.
 
 Everything runs on the native MoonBit target with no Rust in the library, tests or CI. All UI styling is expressed with typed MoonBit builders — there are no CSS string literals to write.
 
@@ -17,13 +22,13 @@ Everything runs on the native MoonBit target with no Rust in the library, tests 
 |---|---|---|---|
 | `@bui` | `justjavac/bui` | 1:1 C FFI bindings, opaque handle types and ownership (`is_owned()`, `*_free`) | [src/README.mbt.md](src/README.mbt.md) |
 | `@kit` | `justjavac/bui/kit` | Shallow ergonomic wrapper: `Node`, `Context`, `Window`, `Raster`, `Canvas`, `CustomClass`, `Effect`, `Motion` | [src/kit/README.mbt.md](src/kit/README.mbt.md) |
-| `@ui` | `justjavac/bui/ui` | TEA runtime (`App`, `Session`, `elmish`, `create_state`), headless `Session` input & virtual clock, canvas callbacks | [src/ui/README.mbt.md](src/ui/README.mbt.md) |
-| `@style` | `justjavac/bui/ui/style` | Typed `Style` builder (`Color`, `Dim`, `Edge`, `Border`, `Transform`, `Filter`, keyframes, transitions) | [src/ui/style/README.mbt.md](src/ui/style/README.mbt.md) |
-| `@html` | `justjavac/bui/ui/html` | `Html` nodes, `Attrs` and 116 typed element constructors (no `<style>` element) | [src/ui/html/README.mbt.md](src/ui/html/README.mbt.md) |
-| `@cmd` | `justjavac/bui/ui/cmd` | `Cmd` effects, `delay`, `custom_cmd`, `Emit` message emitters | [src/ui/cmd/README.mbt.md](src/ui/cmd/README.mbt.md) |
-| `@sub` | `justjavac/bui/ui/sub` | `Sub` subscriptions (`every`, keyboard, mouse, animation frame, visibility, …) | [src/ui/sub/README.mbt.md](src/ui/sub/README.mbt.md) |
-| `@common` | `justjavac/bui/ui/common` | Shared event types (`Keyboard`, `Mouse`, `Scroll`, `Enumerate`) | [src/ui/common/README.mbt.md](src/ui/common/README.mbt.md) |
-| `@async_window` | `justjavac/bui/ui/async_window` | Optional bridge that hosts `@ui` native windows inside `moonbitlang/core/async` coroutines (`@async_window.run_window`) so async HTTP/socket/file work overlaps UI frames without hand-written event-loop glue | [src/ui/async_window/README.mbt.md](src/ui/async_window/README.mbt.md) |
+| `@ui` | `justjavac/bui-rabbita` | TEA runtime (`App`, `Session`, `elmish`, `create_state`), headless `Session` input & virtual clock, canvas callbacks | [rabbita/src/README.mbt.md](rabbita/src/README.mbt.md) |
+| `@style` | `justjavac/bui-rabbita/style` | Typed `Style` builder (`Color`, `Dim`, `Edge`, `Border`, `Transform`, `Filter`, keyframes, transitions) | [rabbita/src/style/README.mbt.md](rabbita/src/style/README.mbt.md) |
+| `@html` | `justjavac/bui-rabbita/html` | `Html` nodes, `Attrs` and 116 typed element constructors (no `<style>` element) | [rabbita/src/html/README.mbt.md](rabbita/src/html/README.mbt.md) |
+| `@cmd` | `justjavac/bui-rabbita/cmd` | `Cmd` effects, `delay`, `custom_cmd`, `Emit` message emitters | [rabbita/src/cmd/README.mbt.md](rabbita/src/cmd/README.mbt.md) |
+| `@sub` | `justjavac/bui-rabbita/sub` | `Sub` subscriptions (`every`, keyboard, mouse, animation frame, visibility, …) | [rabbita/src/sub/README.mbt.md](rabbita/src/sub/README.mbt.md) |
+| `@common` | `justjavac/bui-rabbita/common` | Shared event types (`Keyboard`, `Mouse`, `Scroll`, `Enumerate`) | [rabbita/src/common/README.mbt.md](rabbita/src/common/README.mbt.md) |
+| `@async_window` | `justjavac/bui-rabbita/async_window` | Optional bridge that hosts `@ui` native windows inside `moonbitlang/core/async` coroutines (`@async_window.run_window`) so async HTTP/socket/file work overlaps UI frames without hand-written event-loop glue | [rabbita/src/async_window/README.mbt.md](rabbita/src/async_window/README.mbt.md) |
 | `@ext` | `justjavac/bui/ext` | Native widget islands, `Canvas`, `ShaderEffect`/`Fx`, docking `Screen`, desktop `Shell` | [src/ext/README.mbt.md](src/ext/README.mbt.md) |
 
 ## Using `bui` from your own module
@@ -32,12 +37,13 @@ Everything runs on the native MoonBit target with no Rust in the library, tests 
 
 ### From mooncakes.io (recommended)
 
-Package page: https://mooncakes.io/packages/justjavac/bui
+Package pages: https://mooncakes.io/packages/justjavac/bui and https://mooncakes.io/packages/justjavac/bui-rabbita
 
-1. Add the dependency in your module (add `@version` to pin a version):
+1. Add the module(s) you use (add `@version` to pin a version). Apps using `@kit`/`@ext`/`@bui` only need `justjavac/bui`; TEA apps also add `justjavac/bui-rabbita`:
 
    ```sh
    moon add justjavac/bui
+   moon add justjavac/bui-rabbita
    ```
 
 2. Build the C static libraries once inside the downloaded package directory (`.mooncakes/justjavac/bui` under your project root), then print the native link flags for your machine:
@@ -52,10 +58,10 @@ Package page: https://mooncakes.io/packages/justjavac/bui
 
    ```text
    import {
-     "justjavac/bui/ui" @ui,
-     "justjavac/bui/ui/html" @html,
-     "justjavac/bui/ui/style" @style,
-     "justjavac/bui/ui/cmd" @cmd,
+     "justjavac/bui-rabbita" @ui,
+     "justjavac/bui-rabbita/html" @html,
+     "justjavac/bui-rabbita/style" @style,
+     "justjavac/bui-rabbita/cmd" @cmd,
      "justjavac/bui/kit" @kit,
    }
 
@@ -152,14 +158,14 @@ Short wrappers expose `.raw()` (or the matching C handle accessor) whenever you 
 - **Aurora Flow download manager (`download_tool`)** — a desktop download manager with an Aurora-styled TEA interface (aggregate-speed sparkline, segmented status filters, per-task speed curves and metadata drawers, aligned action columns) on a **pure MoonBit coroutine** engine (`moonbitlang/core/async`, zero `.c` files in the package). Supports HTTP Range resume with RFC 7233 `If-Range` (strong ETag or `Last-Modified` fallback), automatic restart on `200` responses, multi-hop 3xx redirects, speed limits, and pause/resume/cancel/retry.
 
   ```sh
-  moon run src/examples/download_tool --target native
-  moon run src/examples/download_tool --target native -- --url https://example.com/file.zip --limit-mbps 10 --dir downloads
+  moon run dev/src/examples/download_tool --target native
+  moon run dev/src/examples/download_tool --target native -- --url https://example.com/file.zip --limit-mbps 10 --dir downloads
   ```
 
-  Flags, headless modes and built-in self-tests are described in [src/examples/download_tool/README.mbt.md](src/examples/download_tool/README.mbt.md).
-- **`@kit` headless examples** — six small programs that render a `PPM` image without opening a window (`kit_hello`, `kit_headless`, `kit_gallery`, `kit_canvas`, `kit_custom`, `kit_screen`), each with its own `README.mbt.md` under [src/examples/](src/examples). Run one with `moon run src/examples/kit_hello --target native -- --out hello.ppm`.
-- **Counter examples** — `rabbit_counter` and `rabbit_counter_styled` (under [src/examples/](src/examples)) open small TEA windows and support headless `--screenshot`/`--storyboard`/`--out` capture.
-- **27 interactive demos** — desktop apps, media players, editors, games and shader-driven demos under [src/demos/](src/demos) (`dream`, `phantom`, `gambit`, `tasks`, `bui_chat`, `bui_notes`, `bui_sheet`, `hud`, `ascii`, `y2k`, …). Every demo directory has a short `README.mbt.md` with run commands, screenshot/storyboard flags and keyboard/mouse controls. Run one with `moon run src/demos/dream --target native`.
+  Flags, headless modes and built-in self-tests are described in [dev/src/examples/download_tool/README.mbt.md](dev/src/examples/download_tool/README.mbt.md).
+- **`@kit` headless examples** — six small programs that render a `PPM` image without opening a window (`kit_hello`, `kit_headless`, `kit_gallery`, `kit_canvas`, `kit_custom`, `kit_screen`), each with its own `README.mbt.md` under [dev/src/examples/](dev/src/examples). Run one with `moon run dev/src/examples/kit_hello --target native -- --out hello.ppm`.
+- **Counter examples** — `rabbit_counter` and `rabbit_counter_styled` (under [dev/src/examples/](dev/src/examples)) open small TEA windows and support headless `--screenshot`/`--storyboard`/`--out` capture.
+- **27 interactive demos** — desktop apps, media players, editors, games and shader-driven demos under [dev/src/demos/](dev/src/demos) (`dream`, `phantom`, `gambit`, `tasks`, `bui_chat`, `bui_notes`, `bui_sheet`, `hud`, `ascii`, `y2k`, …). Every demo directory has a short `README.mbt.md` with run commands, screenshot/storyboard flags and keyboard/mouse controls. Run one with `moon run dev/src/demos/dream --target native`.
   - Feature and CSS-to-`Style` parity notes: [docs/demos-parity.md](docs/demos-parity.md)
   - Golden baseline format and commands: [goldens/README.md](goldens/README.md)
   - Measured comparison against upstream Rust renders: [docs/upstream-demo-alignment.md](docs/upstream-demo-alignment.md)

@@ -1,7 +1,7 @@
 ---
 name: bui-framework
 description: >-
-  Modify, extend, test and release bui itself (contributor skill, not for apps that merely import bui). Use when editing code inside this repository's src/, src/kit, src/ui, src/ext or C stubs, adding or changing C FFI bindings, extending typed @style fields or @html constructors, updating code generators and generated docs, syncing upstream BUI C files, maintaining link config blocks, debugging ASan/oracle/golden gates, preparing releases/tags/CI workflows, or updating AGENTS.md maintenance rules.
+  Modify, extend, test and release bui itself (contributor skill, not for apps that merely import bui). Use when editing code inside this repository's src/, src/kit, rabbita/src, src/ext or C stubs, adding or changing C FFI bindings, extending typed @style fields or @html constructors, updating code generators and generated docs, syncing upstream BUI C files, maintaining link config blocks, debugging ASan/oracle/golden gates, preparing releases/tags/CI workflows, or updating AGENTS.md maintenance rules.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
@@ -18,7 +18,7 @@ Module `justjavac/bui` (`moon.mod`: `source = "src"`, `preferred_target = "nativ
 
 1. **`@bui` (`src/` root, `justjavac/bui`)** — 1:1 C bindings (451/451 cross-platform public C functions bound — verify with `python -B scripts/check_coverage.py`): generated `ffi_gen.mbt`, `bindings_gen.mbt`, `structs_gen.mbt`, `constants_gen.mbt`, `wrapper_gen.c` plus hand-written `manual_*.mbt`, `runtime.mbt`, `wrapper_manual.c`, `bui_common.h`. Opaque handles track ownership (`is_owned()`, `*_free` on owned handles only, `*_opt` maps NULL to `None`).
 2. **`@kit` (`src/kit/`)** — shallow, ready-to-use wrappers (`Node`, `Context`, `Window`, `Raster`, `Canvas`, `CustomClass`, `Effect`, `Motion`). **Hard rule: `@kit` stays thin** — no `"native-stub"` in `src/kit/moon.pkg`, no `extern "c"` declarations in `src/kit/*.mbt` (call `@bui` functions), no TEA framework code. Users call it directly; expose `.raw()` escape hatches. Only add doc comments / thin wrappers — do not put heavy logic into `@kit` (`AGENTS.md` §1).
-3. **`@ui` (`src/ui/`)** — Rabbita-style high-level TEA (`App`, `Session`, `elmish`, `Val` reactive cells, `Cmd`/`Sub`, typed `@html`, `@style`). Styling is typed `Style` builders — **never add a CSS string DSL, `style()` string parser, `<style>` or `style_tag`** (`style_tag` is a documented exclusion in `check_rabbita_parity.py`).
+3. **`@ui` (`rabbita/src/`)** — Rabbita-style high-level TEA (`App`, `Session`, `elmish`, `Val` reactive cells, `Cmd`/`Sub`, typed `@html`, `@style`). Styling is typed `Style` builders — **never add a CSS string DSL, `style()` string parser, `<style>` or `style_tag`** (`style_tag` is a documented exclusion in `check_rabbita_parity.py`).
 4. **`@ext` (`src/ext/`)** — native extensions built on `@kit`/`@bui` (`IslandHost`/`NativeControl`, `Canvas`, `ShaderEffect`/`Fx`, `Screen`, `Shell`). `@ui` uses `@ext` (not vice versa).
 
 Other hard rules:
@@ -32,8 +32,8 @@ Other hard rules:
 | Output(s) | Edit this | Regenerate | Read-only check |
 |---|---|---|---|
 | `src/wrapper_gen.c`, `ffi_gen.mbt`, `bindings_gen.mbt`, `structs_gen.mbt`, `constants_gen.mbt` | `scripts/gen_bindings.py` (+ `api_spec.json` / `structs_spec.json` / `api_docs.json` curated docs, `c_header_docs.py` header comment extractor; `extract_structs.py` refreshes `structs_spec.json`) | `python -B scripts/gen_bindings.py` | `python -B scripts/gen_bindings.py --check` (`python -B scripts/extract_structs.py --check` for `structs_spec.json`) |
-| `src/ui/html/elements_gen.mbt`, `attrs_gen.mbt` | `scripts/gen_html.py` + `scripts/html_doc_text.py` (doc text/examples; from `scripts/rabbita_html.mbti`) | `python -B scripts/gen_html.py` | `python -B scripts/gen_html.py --check` |
-| `src/ui/val_gen.mbt` | `scripts/gen_val.py` | `python -B scripts/gen_val.py` | `python -B scripts/gen_val.py --check` |
+| `rabbita/src/html/elements_gen.mbt`, `attrs_gen.mbt` | `scripts/gen_html.py` + `scripts/html_doc_text.py` (doc text/examples; from `scripts/rabbita_html.mbti`) | `python -B scripts/gen_html.py` | `python -B scripts/gen_html.py --check` |
+| `rabbita/src/val_gen.mbt` | `scripts/gen_val.py` | `python -B scripts/gen_val.py` | `python -B scripts/gen_val.py --check` |
 | `docs/kit-coverage.md` | `scripts/check_kit_coverage.py` | `python -B scripts/check_kit_coverage.py --write` | `... --check` |
 | `docs/rabbita-parity.md` | `scripts/check_rabbita_parity.py` | `python -B scripts/check_rabbita_parity.py --write` | `... --check` |
 | `docs/style-reference.md` | `scripts/check_style_coverage.py` | `python -B scripts/check_style_coverage.py --write` | `... --check` |
@@ -43,7 +43,7 @@ Docstrings in generated `.mbt` files are also generated — write English doc co
 
 `moon fmt` trap: running `moon fmt <file>` formats the **entire package directory**. If you run it on a package containing `*_gen.mbt`, re-run the generators immediately and verify `--check` passes so generated bytes stay canonical. Also `moon check` unused-package / unused-trait warnings do not count `*_test.mbt`/`*_wbtest.mbt` — do not delete imports or `Eq` derives used only by tests; when an import is used only by blackbox `*_test.mbt` files, move it to `import { ... } for "test"` in `moon.pkg` (`AGENTS.md` §3).
 
-Source filename trap: never name non-test source modules `*_test.mbt` or `*_wbtest.mbt` (MoonBit only links them into test targets, not executables — `self_test.mbt` is treated as blackbox tests; name it `selftest.mbt`). Also keep `moon check` warning baseline clean (262 warnings): `@ui` has no `native-stub` of its own — small C helpers for `@ui` belong in root `src/wrapper_manual.c` as `mb_ui_*` symbols called via `extern "c"` from `src/ui` (like `mb_ui_write_file`/`mb_ui_mkdirs`), and you must `touch src/wrapper.c` (or use `scripts/dev.py`) after editing `wrapper_manual.c` or `bui_common.h`.
+Source filename trap: never name non-test source modules `*_test.mbt` or `*_wbtest.mbt` (MoonBit only links them into test targets, not executables — `self_test.mbt` is treated as blackbox tests; name it `selftest.mbt`). Also keep `moon check` warning baseline clean (262 warnings): `@ui` has no `native-stub` of its own — small C helpers for `@ui` belong in root `src/wrapper_manual.c` as `mb_ui_*` symbols called via `extern "c"` from `rabbita/src` (like `mb_ui_write_file`/`mb_ui_mkdirs`), and you must `touch src/wrapper.c` (or use `scripts/dev.py`) after editing `wrapper_manual.c` or `bui_common.h`.
 
 ## 3. Docs, comments, `README.mbt.md` and skills rules
 
