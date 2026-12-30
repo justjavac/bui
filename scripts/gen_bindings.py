@@ -672,28 +672,55 @@ def _ensure_period(text: str) -> str:
     return t
 
 
+_MD_MARKER_ONLY = re.compile(r"^(?:[-*+]|\d+[.)])$")
+
+
+def _safe_wrap(lines: list[str]) -> list[str]:
+    """Join wrapped lines that are a bare Markdown list marker (e.g. ``1.``).
+
+    moondoc's Cmarkit parser crashes on an empty list item whose marker is the
+    whole line, which otherwise happens when a numeric sentence tail such as
+    ``returns 1.`` wraps onto its own doc-comment line.
+    """
+    out: list[str] = []
+    for line in lines:
+        body = line.strip()
+        if body and _MD_MARKER_ONLY.fullmatch(body):
+            if out:
+                out[-1] = out[-1].rstrip() + " " + body
+            else:
+                out.append(line.replace(body, f"`{body}`"))
+        else:
+            out.append(line)
+    return out
+
+
 def _para(lines: list[str], text: str, prefix: str = "") -> None:
     t = _clean_prose(text)
     if not t:
         return
-    wrapped = textwrap.wrap(
-        prefix + t,
-        width=DOC_WIDTH,
-        break_long_words=False,
-        break_on_hyphens=False,
+    wrapped = _safe_wrap(
+        textwrap.wrap(
+            prefix + t,
+            width=DOC_WIDTH,
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
     )
     for w in wrapped:
         lines.append("/// " + w if w else "///")
 
 
 def _bullet(lines: list[str], name: str, desc: str) -> None:
-    wrapped = textwrap.wrap(
-        _clean_prose(desc),
-        width=DOC_WIDTH - 2,
-        initial_indent=f"- `{name}`: ",
-        subsequent_indent="  ",
-        break_long_words=False,
-        break_on_hyphens=False,
+    wrapped = _safe_wrap(
+        textwrap.wrap(
+            _clean_prose(desc),
+            width=DOC_WIDTH - 2,
+            initial_indent=f"- `{name}`: ",
+            subsequent_indent="  ",
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
     )
     for w in wrapped:
         lines.append("/// " + w)
@@ -1331,7 +1358,10 @@ def gen_structs():
             kind = f["kind"]
             mbt = f["mb"]
             fdoc = [x for x in (si.get("fields", {}).get(fn) or []) if x]
-            fnote = _ensure_period(_cap1(fdoc[0])) if fdoc else None
+            if fdoc and re.fullmatch(r"-?\d+(?:\.\d+)?", fdoc[0].strip()):
+                fnote = f"Default value: `{fdoc[0].strip()}`."
+            else:
+                fnote = _ensure_period(_cap1(fdoc[0])) if fdoc else None
             if kind in ("int", "uint64", "float", "double"):
                 c.append(f"MOONBIT_FFI_EXPORT {c_ret_of(kind)} mb_{mbname}_get_{fn}(void *h) {{")
                 c.append(f"  {cname} *p = mb_{mbname}_ptr(h);")

@@ -2931,7 +2931,7 @@ extern "c" fn ffi_Spring_set_stiffness(self : Spring, v : Float) -> Unit = "mb_S
 ///|
 /// Returns the value of field `stiffness` of `BKSpring`.
 ///
-/// 100.
+/// Default value: `100`.
 pub fn Spring::get_stiffness(self : Spring) -> Float {
   ffi_Spring_get_stiffness(self)
 }
@@ -2939,7 +2939,7 @@ pub fn Spring::get_stiffness(self : Spring) -> Float {
 ///|
 /// Sets field `stiffness` of `BKSpring` to `v`.
 ///
-/// 100.
+/// Default value: `100`.
 pub fn Spring::set_stiffness(self : Spring, v : Float) -> Unit {
   ffi_Spring_set_stiffness(self, v)
 }
@@ -2953,7 +2953,7 @@ extern "c" fn ffi_Spring_set_damping(self : Spring, v : Float) -> Unit = "mb_Spr
 ///|
 /// Returns the value of field `damping` of `BKSpring`.
 ///
-/// 10.
+/// Default value: `10`.
 pub fn Spring::get_damping(self : Spring) -> Float {
   ffi_Spring_get_damping(self)
 }
@@ -2961,7 +2961,7 @@ pub fn Spring::get_damping(self : Spring) -> Float {
 ///|
 /// Sets field `damping` of `BKSpring` to `v`.
 ///
-/// 10.
+/// Default value: `10`.
 pub fn Spring::set_damping(self : Spring, v : Float) -> Unit {
   ffi_Spring_set_damping(self, v)
 }
@@ -2975,7 +2975,7 @@ extern "c" fn ffi_Spring_set_mass(self : Spring, v : Float) -> Unit = "mb_Spring
 ///|
 /// Returns the value of field `mass` of `BKSpring`.
 ///
-/// 1.
+/// Default value: `1`.
 pub fn Spring::get_mass(self : Spring) -> Float {
   ffi_Spring_get_mass(self)
 }
@@ -2983,7 +2983,7 @@ pub fn Spring::get_mass(self : Spring) -> Float {
 ///|
 /// Sets field `mass` of `BKSpring` to `v`.
 ///
-/// 1.
+/// Default value: `1`.
 pub fn Spring::set_mass(self : Spring, v : Float) -> Unit {
   ffi_Spring_set_mass(self, v)
 }
@@ -3122,7 +3122,7 @@ extern "c" fn ffi_Inertia_set_power(self : Inertia, v : Float) -> Unit = "mb_Ine
 ///|
 /// Returns the value of field `power` of `BKInertia`.
 ///
-/// 0.8.
+/// Default value: `0.8`.
 pub fn Inertia::get_power(self : Inertia) -> Float {
   ffi_Inertia_get_power(self)
 }
@@ -3130,7 +3130,7 @@ pub fn Inertia::get_power(self : Inertia) -> Float {
 ///|
 /// Sets field `power` of `BKInertia` to `v`.
 ///
-/// 0.8.
+/// Default value: `0.8`.
 pub fn Inertia::set_power(self : Inertia, v : Float) -> Unit {
   ffi_Inertia_set_power(self, v)
 }
@@ -3254,7 +3254,7 @@ extern "c" fn ffi_Inertia_set_rest_delta(self : Inertia, v : Float) -> Unit = "m
 ///|
 /// Returns the value of field `rest_delta` of `BKInertia`.
 ///
-/// 0.5.
+/// Default value: `0.5`.
 pub fn Inertia::get_rest_delta(self : Inertia) -> Float {
   ffi_Inertia_get_rest_delta(self)
 }
@@ -3262,7 +3262,7 @@ pub fn Inertia::get_rest_delta(self : Inertia) -> Float {
 ///|
 /// Sets field `rest_delta` of `BKInertia` to `v`.
 ///
-/// 0.5.
+/// Default value: `0.5`.
 pub fn Inertia::set_rest_delta(self : Inertia, v : Float) -> Unit {
   ffi_Inertia_set_rest_delta(self, v)
 }
@@ -3600,7 +3600,7 @@ extern "c" fn ffi_MotionVars_set_time_scale(self : MotionVars, v : Double) -> Un
 ///|
 /// Returns the value of field `time_scale` of `BKMotionVars`.
 ///
-/// 1.
+/// Default value: `1`.
 pub fn MotionVars::get_time_scale(self : MotionVars) -> Double {
   ffi_MotionVars_get_time_scale(self)
 }
@@ -3608,7 +3608,7 @@ pub fn MotionVars::get_time_scale(self : MotionVars) -> Double {
 ///|
 /// Sets field `time_scale` of `BKMotionVars` to `v`.
 ///
-/// 1.
+/// Default value: `1`.
 pub fn MotionVars::set_time_scale(self : MotionVars, v : Double) -> Unit {
   ffi_MotionVars_set_time_scale(self, v)
 }

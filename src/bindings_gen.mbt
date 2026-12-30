@@ -1091,8 +1091,7 @@ pub fn context_host_data(ctx : Context) -> UInt64 {
 ///   that bit internally on touch-generated events).
 ///
 /// Returns: Non-zero (1 on the standard menu-open, drag-cancel and modal-dismiss paths) when
-/// the context-menu input was handled; a call that opens no menu popup still commonly returns
-/// 1.
+/// the context-menu input was handled; a call that opens no menu popup still commonly returns 1.
 ///
 /// Opening a menu is only one outcome: if a widget drag is in progress it is cancelled (like
 /// Escape), and if a modal dialog is active it is ended instead. Use `popup_count(ctx)`
@@ -3955,8 +3954,7 @@ pub fn ramp_evaluate(ramp : Node, t : Float, r_rgba : FixedArray[Float]) -> Unit
 ///|
 /// Reads one color stop from a `"ramp"` color-ramp node into `r_pos` and `r_rgba`. Positions
 /// are `0.0..1.0` along the ramp and colors are 4-component RGBA floats (typically `0.0..1.0`);
-/// a default ramp has two stops, black (alpha 1) at position 0 and white (alpha 1) at position
-/// 1.
+/// a default ramp has two stops, black (alpha 1) at position 0 and white (alpha 1) at position 1.
 ///
 /// - `ramp`: A `"ramp"` node (`node_new("ramp")`); C casts `ramp->ext` directly to its
 ///   internal ramp data and requires a ramp node.
@@ -5894,8 +5892,7 @@ pub fn tree_item_ref(item : TreeItem) -> UInt64 {
 ///
 /// toggles is an unsigned (32-bit) bitmask with one bit per toggle column, read back by
 /// tree_item_get as 0.0 or 1.0. Use bit indices 0..31 only: shifts by negative or >= 32 bits
-/// are undefined in C, and a non-numeric suffix such as plain "toggle" is parsed by atoi as bit
-/// 0.
+/// are undefined in C, and a non-numeric suffix such as plain "toggle" is parsed by atoi as bit 0.
 ///
 /// Unlike user clicks on disclosures or toggle cells, this setter emits no BK_EV_TOGGLE event
 /// and does not call bk_invalidate or bk_relayout. Call node_invalidate(tree) on each visible
