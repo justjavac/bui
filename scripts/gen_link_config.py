@@ -229,7 +229,7 @@ options(__OTHER_STUB__
     for src_root in ("src", "rabbita/src", "dev/src"):
         src_dir = os.path.join(ROOT, *src_root.split("/"))
         for dp, dn, fn in os.walk(src_dir):
-            if os.path.abspath(dp) == os.path.abspath(src_dir):
+            if os.path.abspath(dp) == os.path.abspath(os.path.join(ROOT, "src")):
                 continue
             pkg = os.path.join(dp, "moon.pkg")
             if not os.path.isfile(pkg):
