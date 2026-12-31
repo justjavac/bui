@@ -1086,6 +1086,7 @@ pub fn Node::get_num(Self, String) -> Double
 pub fn Node::get_str(Self, String) -> String?
 pub fn Node::insert(Self, Self, Int32) -> Bool
 pub fn Node::invalidate(Self) -> Unit
+pub fn Node::invalidate_rect(Self, Rect) -> Bool
 pub fn Node::kind(Self) -> String
 pub fn Node::local_to_window(Self, Double, Double) -> (Double, Double)
 pub fn Node::move(Self, Self, Int32) -> Bool
@@ -1097,6 +1098,7 @@ pub fn Node::raw(Self) -> @bui.Node
 pub fn Node::rect(Self) -> Rect
 pub fn Node::relayout(Self) -> Unit
 pub fn Node::remove(Self, Self) -> Unit
+pub fn Node::reset_damage(Self) -> Int32
 pub fn Node::set_color(Self, String, Rgba) -> Bool
 pub fn Node::set_image(Self, Bytes, Int32, Int32) -> Unit
 pub fn Node::set_image_frame(Self, Int32) -> Unit
@@ -1198,6 +1200,7 @@ pub fn Raster::box_shadow(Self, Rect, Double, Double, Rgba, Rect, Double) -> Uni
 pub fn Raster::circle(Self, Double, Double, Double, Double, Rgba) -> Unit
 pub fn Raster::clear(Self, Int32, Int32, Int32, Int32) -> Unit
 pub fn Raster::damage(Self) -> Array[Rect]
+pub fn Raster::draw_clip(Self) -> Rect?
 pub fn Raster::draw_widget(Self, WidgetDraw) -> Unit
 pub fn Raster::draw_widget_raw(Self, @bui.WidgetDraw) -> Unit
 pub fn Raster::effect(Self, Effect, Double, Double, Double, Double, inputs? : Array[Texture], floats? : Array[Double]) -> Bool

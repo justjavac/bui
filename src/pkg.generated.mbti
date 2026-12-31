@@ -962,7 +962,11 @@ pub fn curve_get(Node, Int32, Int32, FixedArray[Float]) -> Unit
 
 pub fn curve_set(Node, Int32, FixedArray[Float], Int32) -> Unit
 
+pub fn custom_damage_reset(Node) -> Int32
+
 pub fn custom_data(Node) -> UInt64
+
+pub fn custom_dirty_rect(Node, Int32, Int32, Int32, Int32) -> Bool
 
 pub fn custom_event_keysym(CustomEvent) -> String
 
@@ -1319,6 +1323,8 @@ pub fn raster_clear(Raster, Int32, Int32, Int32, Int32) -> Unit
 pub fn raster_create(Int32, Int32) -> Raster?
 
 pub fn raster_damage(Raster) -> Array[(Int32, Int32, Int32, Int32)]
+
+pub fn raster_draw_clip(Raster) -> (Int32, Int32, Int32, Int32)?
 
 pub fn raster_effect(Raster, Float, Float, Float, Float, Int32, FixedArray[Int32], FixedArray[Float], Int32) -> Int32
 

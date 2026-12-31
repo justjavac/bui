@@ -2515,6 +2515,36 @@ int32_t mb_ui_custom_dirty_rect_c(void *node_h, int32_t x, int32_t y, int32_t w,
   return 1;
 }
 
+/* Drops pending dirty rectangles that fully contain custom node `node_h`.
+ * Kit queues such a full-node rectangle before dispatching an event (hover,
+ * grab and focus bookkeeping) or on `BK_node_invalidate`; a custom canvas that
+ * computes tighter damage inside `frame` can discard that rectangle before
+ * queueing its own sub-rectangles. Unrelated damage (for example native input
+ * overlays stacked above the custom node) is preserved. Returns the number of
+ * removed rectangles. Does nothing while `ctx->full_dirty` is set. Must only be
+ * called outside `BK_render`'s draw pass. */
+int32_t mb_ui_custom_damage_reset_c(void *node_h) {
+  BKNode *n = mb_node_ptr(node_h);
+  if (!n) return 0;
+  BKContext *ctx = bk_ctx(n);
+  if (!ctx || ctx->full_dirty) return 0;
+  BKRect nr = bk_node_rect(n);
+  int out = 0;
+  int dropped = 0;
+  for (int i = 0; i < ctx->ndirty; i++) {
+    BKRect r = ctx->dirty[i];
+    bool covers = r.xmin <= nr.xmin && r.ymin <= nr.ymin &&
+                  r.xmax >= nr.xmax && r.ymax >= nr.ymax;
+    if (covers) {
+      dropped += 1;
+    } else {
+      ctx->dirty[out++] = r;
+    }
+  }
+  ctx->ndirty = out;
+  return dropped;
+}
+
 static UI_FX_TLS uint8_t *g_ui_comp_buf = NULL;
 static UI_FX_TLS size_t g_ui_comp_cap = 0;
 
