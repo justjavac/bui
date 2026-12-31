@@ -1,6 +1,6 @@
 name = "justjavac/bui-rabbita"
 
-version = "0.2.3"
+version = "0.2.4"
 
 license = "GPL-3.0-or-later"
 
@@ -19,7 +19,7 @@ preferred_target = "native"
 supported_targets = "native"
 
 import {
-  "justjavac/bui@0.2.3",
+  "justjavac/bui@0.2.4",
   "mizchi/crater-layout@0.19.3",
   "moonbit-community/rabbita@0.18.0",
   "mizchi/crater-core@0.19.3",
