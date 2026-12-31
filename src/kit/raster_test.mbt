@@ -51,6 +51,26 @@ test "round_rect circle line ellipse polygon draw non-empty pixels" {
 }
 
 ///|
+test "triangle_fan fills the fan interior and ignores short chains" {
+  let r = @kit.Raster::new(64, 64).unwrap()
+  let red = @kit.Rgba::rgb(1.0, 0.0, 0.0)
+  r.triangle_fan((10.0, 50.0), [(10.0, 10.0), (50.0, 10.0)], red)
+  let px = r.pixels().unwrap()
+  let (b, g, rr, _) = px_at(px, 64, 20, 30)
+  inspect(rr, content="255")
+  inspect(g, content="0")
+  inspect(b, content="0")
+  // A chain with fewer than 2 points draws nothing.
+  let r2 = @kit.Raster::new(16, 16).unwrap()
+  r2.triangle_fan((0.0, 0.0), [(8.0, 8.0)], red)
+  let px2 = r2.pixels().unwrap()
+  let (_, _, rr2, _) = px_at(px2, 16, 2, 2)
+  inspect(rr2, content="0")
+  inspect(r.free(), content="true")
+  inspect(r2.free(), content="true")
+}
+
+///|
 test "gradient corners, points, triangles, hsv, sphere, shadow" {
   let r = @kit.Raster::new(64, 64).unwrap()
   let tl = @kit.Rgba::rgb(1.0, 0.0, 0.0)

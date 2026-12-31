@@ -1245,6 +1245,7 @@ pub fn Raster::target_clear(Self, Target, Rgba) -> Bool
 pub fn Raster::text(Self, String, Double, Double, Double, Rgba, flags? : Int32, family? : String) -> Int32
 pub fn Raster::text_fit(Self, String, Double, Double, Double, Double, Rgba, flags? : Int32, family? : String) -> Int32
 pub fn Raster::text_run(Self, Double, Double, TextRun, Rgba) -> Unit
+pub fn Raster::triangle_fan(Self, (Double, Double), Array[(Double, Double)], Rgba) -> Unit
 pub fn Raster::triangles(Self, Array[(Double, Double)], Array[Rgba]) -> Unit
 pub fn Raster::view(Self, Self, Int32, Int32, Int32, Int32) -> Unit
 pub fn Raster::widget(Self, Double, Double, Double, Double, Double, Int32, inner_top? : Rgba, inner_bottom? : Rgba, outline? : Rgba, outline_width? : Double, emboss? : Rgba) -> Unit

@@ -667,6 +667,53 @@ pub fn Raster::polygon(self : Raster, pts : Array[(Double, Double)], color : Rgb
 }
 
 ///|
+/// Draws a filled triangle fan through `pts` around `apex` in `color`
+/// (`BUI_raster_triangles` batch, one triangle per consecutive pair).
+///
+/// - Triangle `i` connects `apex`, `pts[i]` and `pts[i + 1]`, so `pts` is the
+///   ordered outer chain (at least 2 points) and is not closed automatically.
+///   Fewer than 2 points draws nothing.
+/// - Every vertex uses the same straight-alpha `color`; coordinates are raster
+///   pixels and respect the current clip and alpha mode.
+/// - Triangles are not edge-antialiased (the GPU records them as a batched
+///   triangle list rather than a software coverage mask). Use `polygon` when
+///   the polygon boundary needs the even-odd anti-aliased mask; a stroked
+///   `line` painted over the fan covers the curve edge when desired.
+pub fn Raster::triangle_fan(
+  self : Raster,
+  apex : (Double, Double),
+  pts : Array[(Double, Double)],
+  color : Rgba
+) -> Unit {
+  let n = pts.length()
+  if n < 2 {
+    return
+  }
+  let tris = n - 1
+  let coords : FixedArray[Float] = FixedArray::make(tris * 6, 0.0)
+  let colors : FixedArray[Float] = FixedArray::make(tris * 12, 0.0)
+  let ax = Float::from_double(apex.0)
+  let ay = Float::from_double(apex.1)
+  let rgba = color.to_floats()
+  for i = 0; i < tris; i = i + 1 {
+    let base = i * 6
+    coords[base] = ax
+    coords[base + 1] = ay
+    coords[base + 2] = Float::from_double(pts[i].0)
+    coords[base + 3] = Float::from_double(pts[i].1)
+    coords[base + 4] = Float::from_double(pts[i + 1].0)
+    coords[base + 5] = Float::from_double(pts[i + 1].1)
+    let cbase = i * 12
+    for k = 0; k < 4; k = k + 1 {
+      colors[cbase + k] = rgba[k]
+      colors[cbase + 4 + k] = rgba[k]
+      colors[cbase + 8 + k] = rgba[k]
+    }
+  }
+  @bui.raster_triangles(self.inner, coords, colors, tris * 3)
+}
+
+///|
 /// Draws one point marker per `(x, y)` position in `pts`, each in its
 /// corresponding colour `colors[i]` (`BUI_raster_points`).
 ///
