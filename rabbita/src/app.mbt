@@ -716,12 +716,21 @@ fn BaseWalk::run(
             ..base_flags,
             disabled: base_flags.disabled || disabled_attr,
           }
+          let profiling = g_prof.frame_active
+          let cascade_t0 = if profiling {
+            prof_now()
+          } else {
+            0.0
+          }
           let new_cs = @style.resolve(
             elem_style_patch(tag, attrs),
             parent=parent_style,
             theme=self.theme,
             flags~,
           )
+          if profiling {
+            prof_elapsed_add(ProfStage::Cascade, cascade_t0)
+          }
           let old_o : @style.ComputedStyle? = if self.can_index &&
             i < self.old_base_arr.length() {
             Some(self.old_base_arr[i])
@@ -770,7 +779,21 @@ fn BaseWalk::run(
 /// Evaluates the root `Val`, runs transitions / keyframe animations against
 /// the virtual clock and returns the render tree for a `w` x `h` viewport.
 fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] {
+  let profiling = prof_active()
+  let render_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
+  }
   let html = self.root_val.evaluate()
+  if profiling {
+    prof_elapsed_add(ProfStage::Render, render_t0)
+  }
+  let build_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
+  }
   let now = now_ms()
   let flags = self.current_flags()
   let prev_html = self.html.val
@@ -792,8 +815,19 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
       (self.transitions.val.is_empty() && self.keyframes.val.is_empty() && !self.kf_active.val) ||
       now == self.prepared_clock_ms.val
     ) {
+    if profiling {
+      prof_elapsed_add(ProfStage::Build, build_t0)
+    }
+    let place_t0 = if profiling {
+      prof_now()
+    } else {
+      0.0
+    }
     let out = self.nodes.val.copy()
     sync_html_attrs(html, out, Ref(1))
+    if profiling {
+      prof_elapsed_add(ProfStage::Place, place_t0)
+    }
     return out
   }
 
@@ -830,10 +864,18 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
     }
     Some(m)
   }
+  let cascade_root_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
+  }
   let root_style = @style.resolve(
     @style.Style::new().flex_col().size(width=w.to_double(), height=h.to_double()),
     theme=self.theme,
   )
+  if profiling {
+    prof_elapsed_add(ProfStage::Cascade, cascade_root_t0)
+  }
   let bctx = {
     theme: self.theme,
     flags_map: flags,
@@ -983,6 +1025,9 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
   self.transitions.val = next_t
   self.keyframes.val = next_k
   self.kf_active.val = any_kf_playing
+  if profiling {
+    prof_elapsed_add(ProfStage::Build, build_t0)
+  }
 
   let base_geom_ok =
     self.laid_from_base.val &&
@@ -1006,21 +1051,50 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
   let result : Array[RNode] = if base_geom_ok && overrides_paint_only {
     // Geometry (box positions/sizes and text `laid`) is unchanged: patch element
     // styles, scroll offsets and handler closures directly on laid-out nodes.
+    let place_t0 = if profiling {
+      prof_now()
+    } else {
+      0.0
+    }
     let out = old_nodes.copy()
     patch_laid_nodes(
       html, out, Ref(1), overrides, bctx.out_base, self.scroll.val, flags,
     )
+    if profiling {
+      prof_elapsed_add(ProfStage::Place, place_t0)
+    }
     out
   } else {
+    let layout_t0 = if profiling {
+      prof_now()
+    } else {
+      0.0
+    }
     let (n3, converged) = layout_html_iter(
       html, w, h, self.theme, flags, overrides, None, self.scroll.val,
     )
+    if profiling {
+      prof_elapsed_add(ProfStage::Layout, layout_t0)
+    }
+    let place_t0 = if profiling {
+      prof_now()
+    } else {
+      0.0
+    }
     // Only converged layouts without animation overrides are safe geometry
     // reuse anchors: starting again from empty wraps next time otherwise keeps
     // the canonical fixed point identical to an uncached layout.
     res_base_geom = overrides.is_empty() && converged
     self.canvas_sync_dirty.val = true
+    if profiling {
+      prof_elapsed_add(ProfStage::Place, place_t0)
+    }
     n3
+  }
+  let place_tail_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
   }
   self.paint_scene_gen.val = self.paint_scene_gen.val + 1
   self.prepared_clock_ms.val = now
@@ -1029,6 +1103,9 @@ fn Session::compute_nodes(self : Session, w : Int32, h : Int32) -> Array[RNode] 
   self.last_flags.val = flags
   self.last_scroll.val = copy_scroll_map(self.scroll.val)
   self.laid_from_base.val = res_base_geom
+  if profiling {
+    prof_elapsed_add(ProfStage::Place, place_tail_t0)
+  }
   result
 }
 
@@ -1149,12 +1226,24 @@ pub fn Session::has_active_animations(self : Session) -> Bool {
 ///   Known intentional skips: `mouse_move` skips `flush()` on no-op same-node
 ///   moves, and `set_hidden` skips it when no visibility listener fired.
 pub fn Session::flush(self : Session) -> Unit {
+  let headless = match self.raster.val {
+    Some(_) => true
+    None => false
+  }
+  let prof_started = if headless {
+    prof_frame_begin()
+  } else {
+    false
+  }
   let w = self.width.val
   let h = self.height.val
   let nodes = self.compute_and_prepare(w, h)
   match self.raster.val {
     Some(r) => self.paint_prepared(r, nodes, w, h)
     None => ()
+  }
+  if prof_started {
+    prof_frame_end(prof_started)
   }
 }
 
@@ -1166,11 +1255,20 @@ fn Session::compute_and_prepare(
 ) -> Array[RNode] {
   let nodes = self.compute_nodes(w, h)
   self.nodes.val = nodes
+  let profiling = prof_active()
+  let place_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
+  }
   if self.canvas_sync_dirty.val {
     session_canvas_sync(self.canvas_sid, nodes)
     self.canvas_sync_dirty.val = false
   }
   self.prepare_islands(w, h)
+  if profiling {
+    prof_elapsed_add(ProfStage::Place, place_t0)
+  }
   nodes
 }
 
@@ -1225,11 +1323,20 @@ fn Session::paint_prepared(
   h : Int32,
   paint_clip? : (Int32, Int32, Int32, Int32),
 ) -> Unit {
+  let profiling = prof_active()
+  let paint_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
+  }
   push_island_paint_context(self.island.val)
   defer pop_island_paint_context()
   let ch = self.paint_children_list(nodes)
   let pb = self.paint_bounds_cached(nodes, ch)
   paint_nodes(raster, nodes, w, h, self.theme, ch, pb, paint_clip?)
+  if profiling {
+    prof_elapsed_add(ProfStage::Paint, paint_t0)
+  }
 }
 
 ///|
@@ -1392,6 +1499,12 @@ fn Session::record_window_paint(
   w : Int32,
   h : Int32,
 ) -> Unit {
+  let profiling = prof_active()
+  let flush_t0 = if profiling {
+    prof_now()
+  } else {
+    0.0
+  }
   self.win_nodes.val = Some(nodes)
   self.win_nodes_gen.val = self.paint_scene_gen.val
   let need_bb = match self.win_dmg_bb_cache.val {
@@ -1422,6 +1535,9 @@ fn Session::record_window_paint(
   self.win_popups.val = match self.island.val {
     Some(st) => st.popups.length() > 0
     None => false
+  }
+  if profiling {
+    prof_elapsed_add(ProfStage::Flush, flush_t0)
   }
 }
 
@@ -1762,6 +1878,7 @@ fn Session::render_window_draw(
   h : Int32,
   kit_clip : (Int32, Int32, Int32, Int32)?,
 ) -> Unit {
+  let prof_started = prof_frame_begin()
   let size_changed = self.width.val != w || self.height.val != h
   self.width.val = w
   self.height.val = h
@@ -1775,6 +1892,9 @@ fn Session::render_window_draw(
     self.paint_prepared(raster, nodes, w, h, paint_clip?=kit_clip)
   }
   self.record_window_paint(nodes, w, h)
+  if prof_started {
+    prof_frame_end(prof_started)
+  }
 }
 
 ///|

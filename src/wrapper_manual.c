@@ -1689,6 +1689,43 @@ MOONBIT_FFI_EXPORT int32_t mb_ui_monotonic_ms(void) {
 #endif
 }
 
+/* High-resolution monotonic clock in milliseconds for the MoonBit-side frame
+ * profiler (`BUI_PROFILE`). Uses the same clock as the kit loop, unlike the
+ * millisecond-granularity `mb_ui_monotonic_ms` timer helper above. */
+MOONBIT_FFI_EXPORT double mbx_ui_profile_now_ms(void) {
+  return bk_time() * 1000.0;
+}
+
+/* Returns 0 when `BUI_PROFILE` is unset, 2 for `BUI_PROFILE=each`, else 1.
+ * Any set value (including `0` or an empty string) enables profiling, matching
+ * the upstream kit `getenv("BUI_PROFILE") != NULL` behavior. */
+MOONBIT_FFI_EXPORT int32_t mbx_ui_profile_mode(void) {
+  const char *v = getenv("BUI_PROFILE");
+  if (!v) return 0;
+  return strcmp(v, "each") == 0 ? 2 : 1;
+}
+
+/* Writes one `frame ms:` profile line to stderr, matching the kit's own
+ * `kit ms:` diagnostics stream. Formatting is centralized in C so MoonBit does
+ * not need a float-formatting dependency. */
+MOONBIT_FFI_EXPORT void mbx_ui_profile_print(
+    double interval,
+    double render,
+    double cascade,
+    double build,
+    double layout,
+    double place,
+    double paint,
+    double flush,
+    double total) {
+  fprintf(
+      stderr,
+      "frame ms: frame interval %.2f  render %.2f  cascade %.2f  build %.2f  "
+      "layout %.2f  place %.2f  paint %.2f  flush %.2f  total %.2f\n",
+      interval, render, cascade, build, layout, place, paint, flush, total);
+  fflush(stderr);
+}
+
 /* Writes `len` bytes to UTF-8 `path`; returns 0 on success. Lives in the root
  * package stub so `@ui` CLI capture helpers need no `native-stub` of their own. */
 MOONBIT_FFI_EXPORT int32_t mb_ui_write_file(moonbit_string_t path, moonbit_bytes_t data, int32_t len) {

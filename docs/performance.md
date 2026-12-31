@@ -85,3 +85,71 @@ What changed internally:
 - **Async I/O belongs in `ui/async_window`**: use `@async_window.run_window` instead of blocking `App::run` `@cmd` async bridges so network downloads never block UI frames.
 - **Cheap pointer feedback**: prefer CSS `.hover(...)` over `on_mouseenter`/`on_mousemove` model `Msg` updates for hover styles, pass a stable `rev` to `@ui.canvas` for static icons/covers, and give `@html.input` shortcuts `.stop_plain_keydown()`. When driving `WindowHost` manually, `host.frames()` counts presented frames so idle pumps should advance it by `0`.
 - **Native text inputs**: `Session` hosts `@html.input`/`textarea`/`select` as native controls; avoid redrawing offscreen layers when only text changes, and use `Session::click_id`/`type_text` in tests instead of hand-rolled coordinate loops.
+
+## 5. Frame profiling (`BUI_PROFILE`) and headless benchmark
+
+`bui` supports the same environment switch as upstream BUI profiling:
+
+```sh
+# Print average frame breakdown every 60 frames on stderr.
+BUI_PROFILE=1 your_app
+
+# Print one line for every instrumented frame (first open, resize, hitches).
+BUI_PROFILE=each your_app
+
+# Compare GPU and CPU rasterization / single-threaded raster paths too.
+BUI_PROFILE=1 BUI_GPU=1 your_app
+BUI_PROFILE=1 BUI_GPU=0 your_app
+BUI_PROFILE=1 BUI_RASTER_THREADS=1 your_app
+```
+
+- **Any set value enables profiling**, including `0` or an empty string, matching the C kit `getenv("BUI_PROFILE") != NULL` check. Unset disables it and adds only a cached branch to the instrumented hooks.
+- Use a **release build** for measurements; debug builds are much slower.
+- `BUI_CHECK_DAMAGE=1` is a correctness check that repaints everything for comparison. Do not enable it while benchmarking.
+
+### Output lines
+
+The upstream C kit still prints its own native window lines on stderr, unchanged:
+
+```text
+kit ms: raster 0.85  present 0.42  (640x480)
+kit stats: sizes 1  renders 60  avg 1.23 ms  p95 1.90 ms  last size to present 0.41 ms
+```
+
+On top of that, the MoonBit `@ui` layer prints `frame ms:` lines for window draw callbacks and headless `Session::flush()` frames. The phase names map to the MoonBit pipeline as follows:
+
+| Field | Meaning |
+|---|---|
+| `frame interval` | Wall time between consecutive frame starts (0 on the first frame) |
+| `render` | Root `Val[Html]` evaluation |
+| `cascade` | Per-element `@style.resolve` computed-style calls |
+| `build` | Virtual node walk, transition/keyframe sampling and style bookkeeping (excluding `cascade`) |
+| `layout` | `layout_html_iter` geometry pass when layout is recomputed |
+| `place` | Geometry-reuse style patching, node finalization, canvas/island preparation |
+| `paint` | `paint_prepared` raster painting into the current draw clip (headless frames paint the whole viewport) |
+| `flush` | Window scene-diff/damage bookkeeping (`record_window_paint`) handed to kit |
+| `total` | Wall time inside the instrumented draw callback or headless flush |
+
+Unlike the upstream Rust/JS bindings, MoonBit uses crater-layout and an immediate raster painter, so phases such as Rust's `boxes`, `taffy`, and `widgets+hover` are represented by `layout`, `place`, and `paint` instead. `kit ms: raster/present` remains the authoritative native presentation-side measurement.
+
+### Persistent headless benchmark
+
+`dev/src/examples/perf_bench` is a small repeatable benchmark covering static paint, rotating list highlight (style patch), transform animation, and resizing layout scenarios. It prints `avg`, `p50`, `p95`, and `max` frame times and can enforce a frame budget:
+
+```sh
+moon build --target native --release dev/src/examples/perf_bench
+
+# Run all scenarios against the 120 Hz (8.3 ms) headless frame budget.
+for s in empty list animate layout; do
+  BUI_PROFILE=1 _build/native/release/build/justjavac/bui-dev/examples/perf_bench/perf_bench \
+    --scenario "$s" --frames 120 --budget-ms 8.3
+done
+```
+
+`--budget-ms X` exits with status 1 when p95 exceeds `X` ms. A convenience wrapper builds the release binary and runs all scenarios with the 120 Hz budget:
+
+```sh
+python -B scripts/perf_budget.py --budget-ms 8.3 --frames 120
+```
+
+On a release Windows x64 build, the current reference run is roughly: `empty` avg 0.06 ms / p95 0.10 ms, `animate` avg 0.10 ms / p95 0.20 ms, `layout` avg 0.30 ms / p95 0.51 ms, `list` avg 0.69 ms / p95 1.14 ms (640x480, 120 frames). Use the benchmark for relative A/B comparisons on the same machine; absolute numbers vary by hardware and CI load.
