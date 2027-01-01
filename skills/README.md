@@ -1,6 +1,6 @@
 # Agent skills for `bui`
 
-Seven task-oriented skills for AI coding agents working with `bui`: six for people **building desktop apps with `bui`** and one for contributors **changing `bui` itself**. Each skill is a short executable workflow plus a symptom/pitfall table; deep dives live in `references/` files loaded only when needed.
+Eight task-oriented skills for AI coding agents working with `bui`: seven for people **building desktop apps with `bui`** and one for contributors **changing `bui` itself**. Each skill is a short executable workflow plus a symptom/pitfall table; deep dives live in `references/` files loaded only when needed.
 
 Canonical package references stay in the per-package [`README.mbt.md`](../README.mbt.md) files (`src/README.mbt.md`, `src/kit/README.mbt.md`, `rabbita/src/README.mbt.md`, `rabbita/src/style/README.mbt.md`, `rabbita/src/html/README.mbt.md`, `src/ext/README.mbt.md`) and [`docs/`](../docs) (`style-reference.md`, `ext-reference.md`, `rabbita-parity.md`, `kit-coverage.md`, `testing.md`). Skills link to those references instead of copying full API tables that would drift.
 
@@ -27,9 +27,10 @@ Local installs into `.agents/`, `.claude/` and `skills-lock.json` are gitignored
 | [`bui-ext-canvas-shell`](./bui-ext-canvas-shell/SKILL.md) | Native control islands outside `@ui`, display-list `Canvas` / `Painter`, shader effects with fallback, render targets, docking screens, tray/notifications/dialogs/clipboard | `@ext.IslandHost`, `Canvas`, `Painter`, `Fx`, `ShaderEffect`, `Screen`, `Shell` |
 | [`bui-testing`](./bui-testing/SKILL.md) | Headless `Session` tests, virtual-clock timers and input, storyboards/screenshots without a display, deterministic visual baselines | `mount_headless`, `Session::click_id/type_text/tick`, `Session::save_png`, `App::run_cli`, `golden.py` |
 | [`bui-debug`](./bui-debug/SKILL.md) | Build/link errors (`LNK2019`, `-lbui_*`), MoonBit dependency/visibility errors, `0xc0000139` ASan startup failures, missing/boxed/wrong glyphs, non-deterministic pixels | `moon check/test`, `gen_link_config.py`, `build_kit.py`, `run_asan.py` |
+| [`bui-performance`](./bui-performance/SKILL.md) | Benchmarking or profiling slow frames, startup/size regressions, choosing C kit profiles, interpreting `BUI_PROFILE`/kit counters, running `perf_bench`/`perf_budget.py` | release builds, `BUI_PROFILE`, `BUI_GPU`, `perf_bench`, `perf_budget.py`, `build_kit.py` |
 | [`bui-framework`](./bui-framework/SKILL.md) | Modifying `bui` itself: layering rules, upstream C snapshot sync, code generators, `gen-link-config` blocks, all release quality gates, CI | `verify_all.py`, `gen_*.py --check`, `sync_upstream.py --check` |
 
-Selection rule: if you are writing an app that imports `justjavac/bui`, start with `bui-app` (or `bui-kit-ffi` for non-TEA `@kit` apps) plus `bui-ui-html-style` and `bui-testing` as needed; `bui-debug` is the fallback for any unexpected failure. If you are editing files inside `src/kit`, `rabbita/src`, `src/ext` or the root `@bui` bindings of this repository, use `bui-framework`.
+Selection rule: if you are writing an app that imports `justjavac/bui`, start with `bui-app` (or `bui-kit-ffi` for non-TEA `@kit` apps) plus `bui-ui-html-style` and `bui-testing` as needed; `bui-debug` is the fallback for any unexpected failure; use `bui-performance` when measuring or optimizing runtime speed or binary size. If you are editing files inside `src/kit`, `rabbita/src`, `src/ext` or the root `@bui` bindings of this repository, use `bui-framework`.
 
 ## Maintenance conventions
 
