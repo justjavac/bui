@@ -1,11 +1,11 @@
 ---
 name: bui-ext-canvas-shell
 description: >-
-  Use bui's @ext native extension package for native widget islands outside TEA, retained display-list Canvas drawing and immediate Painter drawing, shader effects (Fx / ShaderEffect) with deterministic software fallback, offscreen render targets, docking Screen layouts, desktop Shell integration (system tray, notifications, taskbar progress, recent files), clipboard and native file dialogs. Use when an app needs tray icons, native open/save/choose-directory dialogs, custom vector drawing lists, GPU/pixel shaders, multi-pane docking, or a self-drawn surface with real native text inputs.
+  Use bui's @ext native extension package for native widget islands outside TEA, retained display-list Canvas drawing and immediate Painter drawing, shader effects (Fx / ShaderEffect) with deterministic software fallback, offscreen render targets, docking Screen layouts, desktop Shell integration (system tray, notifications, taskbar progress, recent files), minimize-to-tray window background lifecycle, clipboard and native file dialogs. Use when an app needs tray icons, closing to tray while destroying the window, left-click tray restore, native open/save/choose-directory dialogs, custom vector drawing lists, GPU/pixel shaders, multi-pane docking, or a self-drawn surface with real native text inputs.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # `@ext` native extensions: widgets, canvas, shaders, docking and shell
@@ -143,6 +143,9 @@ Verified `Shell` APIs (`src/ext/shell.mbt`):
 - `Shell::features()` → `ShellFeatures` with methods `tray()`, `notify()`, `progress()`, `recent()` (`Bool`).
 - `Shell::notify(title, body, icon?=...) -> Int` (requires `features().notify()` and a display/shell environment).
 - `Shell::tray(icon?=..., tooltip?=...) -> @kit.Tray?` — returns an owned tray handle when supported; call `let _ = t.free()` when removing it, and consider `Shell::set_app_id(id)` on Windows so taskbar/tray grouping and notifications show your app identity.
+- **Tray menus are native**: set them with `Tray::set_menu(...)` (and handle `ShellEvent`s through `shell_set_callbacks(Some(@kit.ShellCallbacks::new(...)))`). Keep the tray handle alive for the process lifetime; its right-click menu keeps working while the main window is hidden or destroyed. Do not draw a custom popup from a destroyed window canvas.
+- **Close-to-tray = defer window destruction**: in `WindowCallbacks.on_close`, never call `win.free()`/`ctx.free()`/`root.free()`. Hide the window, record a pending-detach flag and return the keep-open result; an owner/supervisor loop stops UI timers/rendering, clears text/glyph/icon/shadow caches and `@kit.image_forget`s keyed images, then frees `win` → `ctx` → `root` in order. Keep background tasks (downloads) alive, leave `force_quit` able to override minimize-to-tray, preserve window size, and rebuild surface/host/inputs/theme/window on tray restore. See `bui-kit-ffi/references/custom-drawn-apps.md`.
+- `@kit.open_menu(..., at_x?, at_y?)` takes **physical window pixels**. If the app lays out in logical 1x coordinates, multiply the logical anchor by the current UI scale before opening; otherwise menus drift at 125%/150% DPI.
 - `Shell::set_progress(win : @kit.Window, state : @kit.ProgressState, fraction : Double) -> Bool` — takes a **non-optional `Window`** and `fraction` `0.0..1.0` (`ProgressState::Normal` etc. from `@kit`). Also available directly as `win.set_progress(state, fraction)` on `@kit.Window` (`win.set_progress` exists in `src/kit/window.mbt`).
 - Recent files: `Shell::add_recent(path) -> Bool`; recent searches: `Shell::recent_searches_enable(enabled)`, `recent_searches_clear()`, `recent_searches_load(path)`, `recent_searches_save(path)`.
 - Clipboard: `@ext.clipboard_get(ctx : @kit.Context) -> String?` and `@ext.clipboard_set(ctx, text)` — both take a `@kit.Context`. In a `@ui` app you can reach clipboard through kit context or input-island focus; direct `clipboard_*` functions need a live `@kit.Context`.
@@ -165,4 +168,8 @@ Verified `Shell` APIs (`src/ext/shell.mbt`):
 | `Painter` draws outside intended box on following items | Called `p.clip(...)` and forgot `p.clip_none()` afterwards. |
 | Canvas drawing stacks duplicates every frame | `Canvas` items upsert by id — reusing distinct ids or `add_item` accumulates items. Reuse stable ids per logical shape or `truncate`/`delete` stale ids. |
 | Crash calling `Shell::notify` / dialogs in headless CI | No desktop shell/display present. Gate with `Shell::features()` for tray/notify/progress and never call blocking dialogs in headless tests. |
+| Tray right-click menu blank after minimizing to tray | Tried to show a custom window-canvas menu while the window was hidden/freed. Configure the native menu on `@kit.Tray::set_menu` and keep the tray handle alive. |
+| Crash or corrupted state on close-to-tray / tray restore | Freed window/context/root inside `on_close` or left stale keyed images/caches alive. Hide + defer teardown to a supervisor, clear caches with `image_forget`, then rebuild window/inputs/theme on restore. |
+| Context menu opens offset at 125%/150% DPI | `@kit.open_menu` coordinates are physical pixels but logical layout coordinates were passed. Multiply logical x/y by UI scale. |
+| Hidden native text field draws over next modal or captures Tab | Native `NodeKind::Text` controls are floating child widgets. Hide fields scrolled outside their viewport (`set_num("visible", 0.0)`) and re-enable when visible; cover with Tab-order tests. |
 | Colors look wrong (too bright/washed out) | Passed `0..255` values to `Rgba::rgb` (`Double` `0..1`) — divide by `255.0` (or write `0.5` instead of `128.0`). |

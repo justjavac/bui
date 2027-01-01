@@ -1,11 +1,11 @@
 ---
 name: bui-kit-ffi
 description: >-
-  Use bui at the shallow @kit layer or the raw 1:1 @bui C binding layer instead of (or inside) TEA. Use when building retained node trees with Node/Context/Host directly, opening native windows with @kit.Window and run_event_loop, painting immediate-mode Raster pixels, handling kit Event values and geometry managers (Pack/Grid/Place), managing C handle ownership and free order (owned vs borrowed, is_owned, .free(), .raw()), registering or releasing C callbacks safely, or calling a specific BUI C function directly through @bui.
+  Use bui at the shallow @kit layer or the raw 1:1 @bui C binding layer instead of (or inside) TEA. Use when building retained node trees with Node/Context/Host directly, opening native windows with @kit.Window and run_event_loop, building custom-drawn @kit apps with a single Custom canvas, handling HiDPI logical/physical coordinates, gating redraws and using partial damage with reset_damage/invalidate_rect/draw_clip, registering an external core/async event loop with wake primitives, tearing down and rebuilding a window for tray background mode, painting immediate-mode Raster pixels, handling kit Event values and geometry managers (Pack/Grid/Place), managing C handle ownership and free order (owned vs borrowed, is_owned, .free(), .raw()), registering or releasing C callbacks safely, or calling a specific BUI C function directly through @bui.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Working with `@kit` (shallow layer) and `@bui` (1:1 C layer)
@@ -109,6 +109,9 @@ Verified `Window` and `WindowCallbacks` APIs (`src/kit/window.mbt`):
 - `WindowCallbacks::new(on_timer? : (Window, Int) -> Unit, on_close? : (Window) -> Bool, on_frame? : (Window) -> Unit, on_focus? : (Window, Bool) -> Unit, hit_test? : (Window, Int, Int) -> WindowArea)`:
   `on_close` returns **`true` to allow closing and `false` to keep the window open** (opposite of a `cancel` boolean).
 - Free order: `win.free()` **before** `ctx.free()`, then `root.free()`, and call `@kit.text_sync()` before a short-lived process exits.
+- **Never free a window/context/root from inside `on_close`.** A close-to-tray or asynchronous teardown must hide the window, set a pending-detach flag, and let an owner/supervisor loop perform `win.free()` → `ctx.free()` → `root.free()` after the native callback returns. Keep teardown idempotent across normal close, tray exit and smoke-window exit, and rebuild the surface/inputs/theme on restore.
+- **Custom external event loops**: call `@kit.external_loop_wake_init()` once before installing the loop, use a stable non-capturing wake callback (`() => @kit.external_loop_wake_signal()`), and register via `@async.set_external_event_loop` synchronously before any `async` suspension. `set_external_event_loop` is a process-wide singleton — never install it in tests or after an unrelated loop is already active. Wait with `@kit.external_loop_wait(ms)` between pumps; on POSIX it only wakes from the explicit signal, so use bounded slices (for example 16 ms) rather than an unbounded wait.
+- **Window placement and DPI**: keep app geometry/hit tests in logical pixels, convert pointer/window coordinates once, and fit initial window rectangles inside the monitor work area (not full screen) using physical pixels and the current DPI. `@kit.open_menu` anchors are physical pixels; multiply logical anchors by the UI scale.
 
 ## 3. Immediate `Raster` vs retained `Context` rendering
 
@@ -133,6 +136,10 @@ Pixel layout of `raster.pixels()` (`width * height * 4` bytes): BUI raster words
 
 - `NodeKind::Canvas` node: manipulate the retained display list with `canvas_set_item`, `canvas_put_item`, `canvas_truncate`, `canvas_delete`; construct `CanvasItem` shapes via `CanvasItem::rect`, `round_rect`, `oval`, `line`, `polygon`, `arc`, `text`, `image`, `effect`, `pass`, `shadow`. `@ext.Canvas` wraps this item list (`bui-ext-canvas-shell`).
 - `NodeKind::Custom` node: attach `CustomClass::new(event=..., frame=..., draw=..., natural=...).attach(node)` for host-drawn widgets (natural size callback, draw callback receiving a raster surface, event callback). Read `src/kit/custom.mbt` for the exact callback parameter types before constructing a `CustomClass`; keep draw callbacks free of heavy allocations where possible.
+- **`CustomClass.draw` must be pure paint**: it is clipped to the damaged region and can run multiple times per render (once per damaged rect, including sibling damage). Never mutate model state or advance animations inside it. For partial redraw, call `node.reset_damage()` in `frame`, then `node.invalidate_rect(rect)` for each changed logical rect (fall back to full-node `invalidate()` for structural/modal/theme/DPI changes), and cull with `raster.draw_clip()` in `draw`. Include antialias/shadow bleed in rectangles — a 1-pixel missing column is a real bug.
+- **No-op invalidation**: never call `node.invalidate()` or `custom_request_frame(node, ms)` unconditionally on a keepalive tick. Gate on an explicit dirty flag plus every value `draw` reads (including hover coordinates unless motion is gated to visible sub-zones). Kit damage flags are monotonic until render consumption, so skipping unchanged invalidations does not clear native-input damage.
+- **Native text controls inside custom layouts**: `NodeKind::Text` fields are floating native children; hide a field (`set_num("visible", 0.0)`) when it scrolls outside its viewport/modal and re-enable it when visible, otherwise hidden controls can draw over content or steal Tab focus.
+- **Keyed offscreen images/caches**: bound every cache and call `@kit.image_forget(key)` on eviction/teardown; clear cache and damage snapshots when DPI scale/theme/font/language changes or when the window is detached for tray mode. Keep one draw path (cached or direct) for both partial and full frames so pixels stay identical.
 
 ## 5. Ownership, `.raw()` and C callbacks
 
@@ -146,6 +153,7 @@ Pixel layout of `raster.pixels()` (`width * height * 4` bytes): BUI raster words
   - Do not let C invoke a callback after its context/node/window has been freed — cancel timers and unhook hosts during teardown.
 
 Read [references/ownership-and-events.md](references/ownership-and-events.md) for the ownership matrix, teardown sequence, `Event` decoding fields and `@bui` FFI conventions.
+Read [references/custom-drawn-apps.md](references/custom-drawn-apps.md) for the full custom-drawn `@kit` app playbook: invalidation stamps, partial damage, bounded caches, external event-loop wake rules, tray background teardown and profiling.
 
 ## Pitfalls
 
@@ -158,3 +166,8 @@ Read [references/ownership-and-events.md](references/ownership-and-events.md) fo
 | Crash at exit of a headless CLI/script | Background font-index thread still running at exit, or callback outlived its context. Unhook callbacks first and call `@kit.text_sync()` before returning. |
 | Wrong colors when filling `Raster` with floats > 1 | `@kit.Rgba` uses `0..1` floats (`0.95`), while `@style.Color` uses `0..255` ints (`242`). Passing `242.0` to `Rgba::rgb` over-saturates to white. |
 | `ctx.render` returns 0 and buffer unchanged | `0` means zero damaged regions redrawn — pass `full=true` on first render or explicit refresh, and check that child geometry manager/options were applied. |
+| UI appears stale after adding redraw gating | The dirty snapshot omitted a value `draw` reads (commonly hover coordinates, theme, scale or scroll state). Include every paint input; use `ctx.render(..., full=false)` sequences compared byte-for-byte against a `full=true` reference. |
+| Partial damage leaves thin missing lines at control/shadow edges | Rectangles excluded antialias/shadow/scrollbar bleed. Inflate/cover render bleed and verify with `BUI_CHECK_DAMAGE=1` plus incremental-vs-full pixel equivalence at 1x and HiDPI. |
+| External event loop misses wakes or hangs | Wake callback captured mutable state, `external_loop_wake_init()` was skipped, or POSIX `external_loop_wait` was called without a bounded timeout. Use a non-capturing `() => @kit.external_loop_wake_signal()`, initialize before installing, and bound waits. |
+| Crash or corrupted UI when closing to tray | Window/context/root were freed inside the `on_close` callback or caches still held keyed `@kit.image_forget` images. Hide + defer teardown to the supervisor loop, clear caches, and make cleanup idempotent. |
+| Window starts off-screen / under the taskbar or menu appears offset at 125% DPI | Initial rect used full screen instead of monitor work area, or `@kit.open_menu` received logical coordinates. Fit in physical work-area pixels with current DPI and scale menu anchors to physical pixels. |

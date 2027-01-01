@@ -1,11 +1,11 @@
 ---
 name: bui-ui-html-style
 description: >-
-  Build and style user interfaces with bui's typed @html elements/Attrs and @style builders instead of CSS strings. Use when creating layouts (flex row/column, grid, positioning, spacing, scrolling, sizing), colors/backgrounds/gradients/borders/shadows, typography and fonts, hover/active/focus/disabled states, transitions or keyframe animations, transforms, filters or clip paths, text inputs/textareas/selects/checkboxes/sliders and their events, or embedding a custom-painted canvas inside a @ui view. Also use when porting CSS strings or Rabbita class-based styling into typed MoonBit Style values.
+  Build and style user interfaces with bui's typed @html elements/Attrs and @style builders instead of CSS strings. Use when creating layouts (flex row/column, grid, positioning, spacing, scrolling, sizing), colors/backgrounds/gradients/borders/shadows, typography and fonts, hover/active/focus/disabled states, transitions or keyframe animations, transforms, filters or clip paths, text inputs/textareas/selects/checkboxes/sliders and their events, or embedding/caching a custom-painted canvas inside a @ui view. Also use when porting CSS strings or Rabbita class-based styling into typed MoonBit Style values.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # `@html` + typed `@style` UI development
@@ -139,7 +139,9 @@ fn sparkline_canvas(values : Array[Double]) -> @html.Html {
 
 Note two `Rgba` vs `Color` conventions: **`@kit.Rgba` channels are `Double` in `0..1`** (`@kit.Rgba::rgb(r, g, b)` takes floats), while **`@style.Color` channels are `Int32` in `0..255`** with alpha `0..1`. `Raster` drawing methods use `@kit.Rgba`.
 
-`@ui.canvas(id, paint, style?=..., class?=..., title?=..., attrs?=...)` keys the painter callback by `id` and paints it clipped to the element's rounded box and multiplied by element `opacity` inside transforms/filters. Reusing an `id` on a later frame **replaces** the callback — give distinct canvases distinct `id`s. `r.line(x0, y0, x1, y1, width, color)` takes width before color.
+`@ui.canvas(id, paint, style?=..., class?=..., title?=..., attrs?=..., rev?=...)` keys the painter callback by `id` and paints it clipped to the element's rounded box and multiplied by element `opacity` inside transforms/filters. Reusing an `id` on a later frame **replaces** the callback — give distinct canvases distinct `id`s. `r.line(x0, y0, x1, y1, width, color)` takes width before color.
+
+Painter callbacks must be pure paint functions: never mutate model state or allocate unbounded caches inside them. Pass `rev?=` and make sure it changes for **every** value the painter reads from outside (hover/selection, theme, scale, data revision); otherwise the canvas can stay stale. For repeated static icons or covers, rasterize once into a bounded keyed offscreen `@kit.Raster` and call `@kit.image_forget` when evicting or tearing down, rather than redrawing vector paths every frame.
 
 ## Pitfalls
 
@@ -155,5 +157,7 @@ Note two `Rgba` vs `Color` conventions: **`@kit.Rgba` channels are `Double` in `
 | Entrance element invisible in `t=0` screenshot | `FillMode::Backwards` applies keyframe `opacity(0.0)` during `delay_ms`; advance `session.tick(ms)` past the delay before capturing (see `bui-testing`). |
 | Symbol icon looks different on Windows Server CI vs local Windows | `U+266B` (`♫`) is in `Arial`/`Arial Narrow`/`Inter`, which `list_fallback` tries before Segoe UI Symbol. Prefer symbols absent from font-list faces (`▶` `◎` `✉` `▤` `⌖` `◉` `◆` — all verified byte-exact on `windows-latest` CI). |
 | `ClipPath::inset` cuts too much | `inset` values are pixels, not percent. |
+| Custom `@ui.canvas` content stays stale after state/theme/hover change | Painter reads external state but `rev?=` is unchanged or omitted. Include every paint input in `rev` (or bake values into the canvas itself); never mutate state inside the painter. |
+| Dense app slow because every `@ui.canvas` redraws vector icons/charts each frame | Static canvas work is repainted whenever unrelated state changes. Cache rasterized static assets keyed by size/DPI/color/theme (bounded, `@kit.image_forget` on eviction) and keep painter pure; see `bui-performance`. |
 
 See [references/style-recipes.md](references/style-recipes.md) for layout, button-variant, scrolling, theme and animation recipes.

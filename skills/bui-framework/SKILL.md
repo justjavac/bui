@@ -1,11 +1,11 @@
 ---
 name: bui-framework
 description: >-
-  Modify, extend, test and release bui itself (contributor skill, not for apps that merely import bui). Use when editing code inside this repository's src/, src/kit, rabbita/src, src/ext or C stubs, adding or changing C FFI bindings, extending typed @style fields or @html constructors, updating code generators and generated docs, syncing upstream BUI C files, maintaining link config blocks, debugging ASan/oracle/golden gates, preparing releases/tags/CI workflows, or updating AGENTS.md maintenance rules.
+  Modify, extend, test and release bui itself (contributor skill, not for apps that merely import bui). Use when editing code inside this repository's src/, src/kit, rabbita/src, src/ext or C stubs, adding or changing C FFI bindings, adding performance/damage/profiling APIs, extending typed @style fields or @html constructors, updating code generators and generated docs, syncing upstream BUI C files, maintaining link config blocks, debugging ASan/oracle/golden gates, preparing releases/tags/CI workflows, or updating AGENTS.md maintenance rules and skills.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Contributing to `bui` itself (framework / framework CI)
@@ -56,6 +56,13 @@ Source filename trap: never name non-test source modules `*_test.mbt` or `*_wbte
 ## 4. Standard local gates before pushing
 
 During local iteration, `python -B scripts/dev.py check|info|build|test [PATH ...]` wraps `moon` safely: touches `src/wrapper.c` when included stub files changed, takes an OS advisory lock (`_build/.dev-build.lock`) so parallel `dev.py` runs serialize instead of corrupting `_build`, refuses to run when `moon.pkg` contains leftover ASan `fsanitize` flags, and exits with `moon`'s exact code. Never run `moon test ... | tail` without `set -o pipefail` (masks failures with `0`), never run two `moon` commands concurrently against the same checkout, and run long suites (`verify_all.py`) in the background without short timeouts that kill `moon` mid-link.
+
+**Performance/damage/upstream-facing APIs**: performance changes need measured before/after evidence on release builds, with separate idle/live/interaction scenarios and clean non-sampler timing runs (see `bui-performance`). New or changed invalidation/damage APIs (such as custom partial-damage rects, clip culling, cache eviction) must ship with:
+- byte-exact incremental-vs-full rendering tests at 1x and fractional HiDPI scales, including same-hit-zone hover movement and no-op ticks emitting zero damage;
+- cache eviction/invalidation tests that verify keyed images are forgotten (`@kit.image_forget`);
+- real-window stress checked with `BUI_CHECK_DAMAGE=1` (zero `bui: damage missed` lines);
+- docs updates in the owning `README.mbt.md`, `docs/performance.md` and relevant app skills when measurement/usage guidance changes.
+Do not add C snapshot patches in `third_party/bui` to chase performance; change `src/wrapper_manual.c` / MoonBit wrapper layers, and keep upstream APIs generic rather than MDM-specific.
 
 Run from repository root with `python -B` (`build_kit.py` default profile `default` follows upstream default codecs without EXR/AVIF/JXL and outputs into `build/kit-full` so `gen_link_config.py` and C oracle paths stay unchanged; use `--profile full` only when testing EXR/AVIF/JXL; if generator or `.lib` layout changes in `build/kit-full`, clear `build/oracle` before `check_oracle.py` because CMake caches old `.lib` paths):
 

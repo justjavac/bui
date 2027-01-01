@@ -1,11 +1,11 @@
 ---
 name: bui-testing
 description: >-
-  Test bui @ui or @kit apps headlessly without opening windows, write deterministic UI tests with mount_headless and Session input/tick methods, capture screenshots or storyboards from apps, and maintain pixel golden baselines. Use when a user asks to write unit/UI tests for a BUI app, simulate clicks, keyboard input, hover or scrolling, advance timers and animations, assert on rendered text or styles, export PNG/PPM frames from an app, run golden.py compare/capture, or fix flaky/nondeterministic screenshots across processes or Windows editions.
+  Test bui @ui or @kit apps headlessly without opening windows, write deterministic UI tests with mount_headless and Session input/tick methods, capture screenshots or storyboards from apps, maintain pixel golden baselines, and write incremental-vs-full paint equivalence and async/window integration tests. Use when a user asks to write unit/UI tests for a BUI app, test custom damage/invalidation or cache equivalence, simulate clicks, keyboard input, hover or scrolling, advance timers and animations, assert on rendered text or styles, export PNG/PPM frames from an app, run golden.py compare/capture, stabilize flaky async/network tests, or fix nondeterministic screenshots across processes or Windows editions.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Headless testing, screenshots and goldens for `bui`
@@ -192,6 +192,22 @@ Never re-capture baselines to silence an unexplained failure. Investigate first 
 
 Read [references/golden-and-determinism.md](references/golden-and-determinism.md) for determinism rules, storyboard design and cross-machine font pitfalls.
 
+## 6. Incremental paint and async integration tests
+
+For custom-drawn `@kit` apps, headless `Context::render` tests catch invalidation and cache bugs before opening a window:
+
+- **Incremental vs full equivalence**: render the final state from a fresh raster with `ctx.render(raster, w, h, full=true)` as the reference. On a second fresh raster, replay input/state transitions using `ctx.render(..., full=false)` and compare pixel bytes — require **0 differing bytes**, not a tolerance, at 1x and at least one HiDPI scale (for example 1.25x). Cover hover moves (including same-hit-zone coordinate changes), scroll start/settle, modal open/close, filter/search, selection, theme switch and data updates.
+- **No-op ticks emit zero damage**: force a keepalive/clock-only update with unchanged visible state, call `ctx.render(..., full=false)` and assert the returned damaged-region count is `0`. This is the regression test for unconditional `invalidate()` / `custom_request_frame()` loops.
+- **Cache equivalence and invalidation**: test cache hit reuse, distinct keys for color/DPI/subpixel phase, field-change invalidation, eviction bounds and pixel equivalence against the direct path. Any keyed image eviction must call `@kit.image_forget`.
+- **Real-window damage stress**: run the app with `BUI_CHECK_DAMAGE=1` while scripting hover, scroll, modal open/close and resize; expect zero `bui: damage missed` lines and a clean exit (so diagnostics flush). This complements, not replaces, byte-exact unit matrices.
+
+For async/network/native integration tests (downloads, workers, tray/loop tests):
+
+- Never call `@async.set_external_event_loop` in tests — it is a process-wide singleton. Test app logic directly or with isolated loop adapters; avoid touching the user's real profile/registry/download directory (use temp dirs/state under `_build/` and clean them up).
+- Do not synchronize with fixed millisecond sleeps. Use server-side gates, ref counters or deterministic loops so tests hold under parallel load. Group CPU-heavy/loopback scenarios into one sequential `async test` when concurrent tests starve each other.
+- Bound test servers and clients: wrap blocking `accept()` in short timeout polls or serve a fixed number of connections, close file handles before rename/remove, and cancel/join worker tasks in `defer`/`protect_from_cancel` so teardown never hangs.
+- Keep release/binary self-tests callable through a redirect/pipe on Windows GUI-subsystem executables: direct interactive runs may show no stdout until redirected to a log file.
+
 ## Pitfalls
 
 | Symptom | Cause and fix |
@@ -205,3 +221,8 @@ Read [references/golden-and-determinism.md](references/golden-and-determinism.md
 | Red/green screenshot colors swapped or blue-tinted red | Wrote `session.pixels()` (`B, G, R, A`) directly as RGBA — convert channels (`R = px[base+2]`, `B = px[base]`) or use repo `save_png`/`pixels_ppm`. |
 | Passes locally, fails `golden compare --strict` on CI with tiny fixed pixel diff | Font fallback / Windows Server font differences (e.g. `♫` resolved via `Arial Narrow`/Inter before `seguisym.ttf`, missing `Bahnschrift`/`Arial Narrow` on Server) or symbol glyph not in primary font. Test candidate glyphs on CI and prefer CI-verified symbols (`▶ ◎ ✉ ▤ ⌖ ◉ ◆`). |
 | Storyboard frames non-identical across runs | `Map`/`Set` unsorted iteration order (sort keys with `@demos.str_less` or `@demos.str_cmp`), wall-clock time/epoch, unsorted async completions, native text caret blink in captured frames. |
+| Incremental frame differs from full frame by a few edge pixels | Damage rectangles missed antialias/shadow/scrollbar bleed, or partial/full frames mixed cached and direct draw paths. Include bleed extents and route both paths through the same cache; compare bytes with zero tolerance. |
+| Custom canvas is stale after gating redraws | The dirty stamp omitted a value the draw callback reads (hover coordinates, theme, scale, scroll). Add every paint input or gate pointer motion by visible sub-zone, and test same-zone/boundary moves. |
+| Async tests pass locally but fail/flake under `-j` parallel runs | Fixed sleeps or shared CPU-heavy scenarios under load. Use server gates/ref counters, isolate engines/temp dirs, and group heavy scenarios sequentially instead of adding larger sleeps. |
+| Test hangs during teardown | Blocking `accept()`/read without timeout, or worker/background coroutine still running. Use bounded accepts, explicit close/cancel/join in `defer`, and isolated temp paths. |
+| Release `--self-test` prints nothing in an interactive terminal | The executable is GUI-subsystem; stdout only appears when piped/redirected. Run `app --self-test > _build/selftest.log` and check exit code/log. |

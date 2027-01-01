@@ -1,11 +1,11 @@
 ---
 name: bui-app
 description: >-
-  Scaffold, structure, build and run native desktop apps with bui for MoonBit. Use when creating a new bui application, connecting an external MoonBit module to a local justjavac/bui checkout with moon.work, configuring moon.pkg native link flags (cc-link-flags), choosing a UI layer (@ui TEA, @kit shallow wrapper, @bui raw C API), writing model/Msg/update/view TEA state with elmish, picking App::run versus mount_window versus mount_headless, or migrating a MoonBit Rabbita web app to a native BUI desktop window. Triggers include new BUI app, TEA counter, Elmish state, native window event loop, moon work local dependency, moon.pkg link configuration, Rabbita migration.
+  Scaffold, structure, build, upgrade and run native desktop apps with bui for MoonBit. Use when creating a new bui application, upgrading the justjavac/bui registry version and rebuilding its C libraries, connecting an external MoonBit module to a local justjavac/bui checkout with moon.work, configuring moon.pkg native link flags (cc-link-flags), choosing a UI layer (@ui TEA, @kit shallow wrapper, @bui raw C API), writing model/Msg/update/view TEA state with elmish, picking App::run versus mount_window versus mount_headless, or migrating a MoonBit Rabbita web app to a native BUI desktop window. Triggers include new BUI app, bump bui version, TEA counter, Elmish state, native window event loop, moon work local dependency, moon.pkg link configuration, Rabbita migration.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Building a `bui` desktop app
@@ -42,6 +42,8 @@ Use `python3` instead of `python` on systems where Python is `python3`. Use `<BU
 **About `--profile default`**: the default C feature profile follows upstream's own default features — PNG, JPEG, WebP, GIF, BMP, TGA, QOI, TIFF, HDR, PNM, HEIC, SVG, video, GPU, FreeType, anim, shell and filebrowser are enabled, while the optional EXR, AVIF and JPEG XL codecs (upstream-disabled by default too) are skipped. Skipping them makes executables ~21–29% smaller and C kit builds much faster, while keeping every C API symbol present (they report the missing part at runtime). Only if the app actually decodes `.exr`, `.avif` or `.jxl` files, build with `--profile full` instead.
 
 **Optional built-in assets** (default builds omit both to save size): if the app wants the built-in Inter UI font or Blender SVG icon names (`CHECKBOX_HLT`, `DISCLOSURE_TRI_DOWN`, …), add the subpackages and call `install()` once before creating windows/sessions: `"justjavac/bui/font_inter" @font_inter` → `@font_inter.install()`, and `"justjavac/bui/icons_blender" @icons_blender` → `@icons_blender.install()`. Without them, text uses system fonts and the Blender icon table is empty. Browse all 781 icons in `docs/icons-gallery.html`.
+
+**Upgrading a published `bui` version**: after changing the version in `moon.mod` and running `moon update`, always rebuild the four C libraries **inside the new `.mooncakes/justjavac/bui`** and regenerate `cc-link-flags` from that same directory. Never keep linking `.lib` archives from the old version or copy them from another checkout, even when the upstream C snapshot hash did not change — MoonBit `@kit`/`@ui` code and wrappers may have changed. If CMake configuration stalls on a fresh `.mooncakes` build directory, clean only that build directory and rerun `build_kit.py --clean --generator auto`; do not work around it with mismatched archives.
 
 ### Option B: From a local checkout (`moon.work`)
 
@@ -242,5 +244,9 @@ Form controls: `@html.input` (text, search, number, password, checkbox, radio, r
 | `@sub.on_key_down` sees Escape already blurred/cleared input, or `/` lands inside search after blur | `on_key_down` subscriptions run after native island key routing; native Escape (`TE_CANCEL`) drops kit focus before subscriptions run. Add `attrs.prevent_key_default(["Escape", "ArrowUp", "ArrowDown"])` on the input so app layered-Escape / arrow-selection logic runs before defaults; use `session.blur()` (not focusing another widget) to clear focus and `session.focus_next(backwards?)` + `session.click_focused()` for Tab traversal and Enter/Space activation. |
 | Pointer hover feels laggy or list scrolling/input stutters in a dense UI | Avoid `on_mouseenter`/`on_mousemove` model `Msg` updates just to paint hover styles: use `Style::hover` (CSS `:hover`) so TEA does not rebuild the model on every move. Pass `rev` to `@ui.canvas` for static icons/covers so unrelated model updates do not dirty them, give list rows `blur=false` (or omit `backdrop_blur` on opaque rows), and avoid full-screen `@ui.canvas` painters running per-pixel loops every frame. Keep `transition` hover durations short (~80–120 ms) with a clearly visible hover fill. When driving `WindowHost` manually, `host.frames()` reports how many frames were actually presented (0 on no-op pumps). |
 | Self-test helpers unbound (`The value identifier ... is unbound`) from `main.mbt` | The helper module was named `*_test.mbt` (e.g. `self_test.mbt`), which MoonBit compiles **only** as a blackbox test target, never into the executable. Rename to `selftest.mbt` (no `_test` suffix). |
+| Startup/live UI repaints continuously while idle | `custom_request_frame(ms)` / `invalidate()` is called from a keepalive timer or every state poll even when visible pixels did not change. Gate redraws on explicit dirty state + exact visible snapshot and stop scheduling live frames when nothing is active (see `bui-kit-ffi` and `bui-performance`). |
+| Release rebuild fails with `LNK1104` or old binary lingers | Previous app process is still running. Stop it before rebuilding, and redirect stdout when running a Windows GUI-subsystem app's headless flags (`--self-test > log`). |
+| Upgraded `bui` but runtime behavior/API mismatches or startup fails | Kept old `.lib` files / `cc-link-flags` from the previous registry version. Rebuild C libraries inside the new `.mooncakes/justjavac/bui` and refresh every executable/test package's link flags. |
+| Close-to-tray crashes or leaks window resources | Tried to free the window inside `on_close` or forgot to clear caches/keyed images; use the deferred teardown pattern in `bui-kit-ffi` / `bui-ext-canvas-shell`. |
 
 Read [references/tea-and-effects.md](references/tea-and-effects.md) for `Val` reactivity, `Cmd`/`Sub` lifecycles, and non-blocking `WindowHost` + coroutine patterns.

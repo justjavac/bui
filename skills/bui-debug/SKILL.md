@@ -1,11 +1,11 @@
 ---
 name: bui-debug
 description: >-
-  Diagnose and fix build, linker, runtime, font/text rendering, headless screenshot and AddressSanitizer failures in projects using bui. Use when moon build or moon test fails with LNK2019/unresolved external symbols, -lbui_ not found, cannot find main, moon.mod dependency version errors, moon.work workspace errors, blackbox test unbound identifier errors, CMake generator or Visual Studio version errors, 0xc0000139 entry point not found at ASan test startup, fsanitize left in moon.pkg files, text showing boxes or wrong glyph shapes on Linux/Windows Server, wrong pixels in golden comparison, or process crashes at exit.
+  Diagnose and fix build, linker, runtime, font/text rendering, headless screenshot, stale-file/process and AddressSanitizer failures in projects using bui. Use when moon build or moon test fails with LNK2019/unresolved external symbols, LNK1104 cannot open executable, -lbui_ not found, cannot find main, moon.mod dependency version errors, moon.work workspace errors, blackbox test unbound identifier errors, CMake generator/Visual Studio/compiler-detection stalls, 0xc0000139 entry point not found at ASan test startup, fsanitize left in moon.pkg files, GUI-subsystem program prints no stdout, text showing boxes or wrong glyph shapes on Linux/Windows Server, wrong pixels in golden comparison, or process crashes at exit.
 license: GPL-3.0-or-later
 metadata:
   author: justjavac
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Debugging `bui` builds, links, rendering and runtime crashes
@@ -61,6 +61,9 @@ When `moon build` fails, filter noise first: warnings like `C4530` (`__msvc_ostr
 | `LNK2019 unresolved external symbol main referenced in __scrt_common_main_seh` | Ran bare `moon build` in a workspace whose library members (`justjavac/bui`, `@kit`, `@ui`, `@ext`) were all passed to link as executables. | Build explicit package path: `moon build --target native app`. For release builds `moon build --target native --release app`. |
 | `LNK2019 main` on your own package | Executable package `moon.pkg` missing `pkgtype(kind: "executable")` or `main` function signature mismatch (MoonBit entry is `fn main { ... }` without `fn main()` parens — `fn main {` is canonical in this repo). | Ensure `pkgtype(kind: "executable")` and `fn main { ... }`. |
 | CMake error `Generator Visual Studio 17 2022 could not find any instance` (VS 18 installed) | Script or manual cmake command hardcoded VS 2022 generator while machine has Visual Studio 18 (`14.44` / `14.52` MSVC tools). | Use `python -B scripts/build_kit.py --generator auto ...` (default `auto` prefers Ninja and imports MSVC toolset environment via `vswhere` + `VC/Tools/MSVC/<ver>` paths — never rely on calling `vcvars64.bat` from non-interactive shells). |
+| CMake configure appears stalled in MSVC compiler detection (fresh `.mooncakes` build dir after a version bump) | A half-initialized CMake cache/build tree or stale generator layout in `build/kit-full` (or the consumer's copied build dir). | Remove the affected build directory and reconfigure with `python -B scripts/build_kit.py --clean --generator auto --profile default --target bui_kit bui_api bui_gpu bui_core`. Never silence the problem by copying `.lib` files from another checkout/version — even if the C snapshot looks unchanged, archives must match the linked package version. |
+| `LNK1104: cannot open file '...mdm.exe'` / cannot overwrite release executable | An older instance of the app is still running, keeping the `.exe` mapped. | Stop the executable before relinking (`taskkill //IM <name>.exe //F` in Git Bash or equivalent), then rebuild and relaunch. Do not leave app processes alive after smoke tests. |
+| Release binary expected at `build/.../app.exe` but missing | The workspace layout changed (for example registry-only `moon.work`), so MoonBit writes to `_build/native/release/build/...`. | Read the `Artifacts:` line from `moon build --target native --release` and use that path; do not assume legacy `build/` paths. |
 | Linux `moon build` succeeded (rc 0) but `kit_hello` binary not found | MoonBit `0.1.20261218` on Linux emits `<name>.exe` even on Linux (e.g. `kit_hello.exe`), and `Artifacts:` prefixes vary by moon build. | Parse/read `moon build` stdout `Artifacts:` line or search `_build/native/debug/build` recursively matching both `name` and `name.exe` (skip `test`/`check`/`CMakeFiles` directories). Repo `check_oracle.py` already does this. |
 | Executable linked but Windows fails to find C++ runtime DLLs in normal (non-ASan) run | Static libraries built `/MT` (default `build_kit.py` non-ASan) or `/MD` mismatch. Default `build_kit.py` uses static CRT for normal builds so exe needs no VC redist DLL; hand-built CMake with `/MD` changes that. | Use `build_kit.py --profile default` default flags (documented in `AGENTS.md`); do not mix `/MT` and `/MD` objects. |
 
@@ -110,6 +113,7 @@ What to do:
 | `.visible(false)` still leaves empty gap in layout | By design `visible(false)` hides paint/hit-test while reserving layout space. Use `.display_none()` to remove from layout. |
 | Text overflows panel unexpectedly | Default `white_space` wraps or clips depending on width; set `.width(...)`/`.width_dim(...)`, `.white_space(@style.WhiteSpace::NoWrap)` with `text_overflow` ellipsis if truncating, or `.overflow(Overflow::Hidden/Auto)` on container. |
 | Window loop timers never fire under `Window::new` | Verify `Host` `schedule` or `win.timer(ms)` usage against `src/kit/window.mbt` and `docs/testing.md` §9 (window loop timer handling was fixed and documented there). |
+| GUI-subsystem app prints nothing in an interactive terminal | Windows GUI-subsystem executables detach stdout/stderr unless redirected or piped. Run `app.exe --self-test > _build/selftest.log 2>&1` (or pipe) and inspect the file and exit code; `moon run`/test harnesses still capture output normally. |
 
 ## 7. Process exit crashes in short-lived programs
 
