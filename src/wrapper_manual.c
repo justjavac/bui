@@ -2552,14 +2552,95 @@ int32_t mb_ui_custom_dirty_rect_c(void *node_h, int32_t x, int32_t y, int32_t w,
   return 1;
 }
 
+/* Overlay damage that a custom-damage reset must keep.
+ *
+ * `bk_ctx_dirty_rect` merges overlapping dirty rectangles. When kit opens or
+ * closes a popup it invalidates both the popup and its owner custom node; the
+ * custom node's full-canvas rectangle overlaps the popup rectangle, so the two
+ * merge into one rectangle covering the whole custom node. The same happens for
+ * tooltips, headers and native siblings layered above the custom node. A
+ * subsequent `reset_damage` would drop that merged rectangle and silently lose
+ * the overlay paint (or leave the closed popup on screen).
+ *
+ * Re-queue the overlay regions after dropping: current popups/tooltip/header and
+ * visible nodes drawn after the custom node, plus the previous frame's popup and
+ * tooltip bounds so closing or moving them erases their old pixels. */
+#define UI_OV_MEM_SLOTS 8
+#define UI_OV_MEM_RECTS (BK_MAX_POPUPS + 2)
+typedef struct UIOvMem {
+  BKContext *ctx;
+  int n;
+  BKRect rects[UI_OV_MEM_RECTS];
+} UIOvMem;
+static UI_FX_TLS UIOvMem g_ov_mem[UI_OV_MEM_SLOTS];
+static UI_FX_TLS int g_ov_mem_next = 0;
+
+static BKRect ui_rect_grow(BKRect r, int m) {
+  BKRect out = {r.xmin - m, r.ymin - m, r.xmax + m, r.ymax + m};
+  return out;
+}
+
+static bool ui_rect_nonempty(BKRect r) {
+  return r.xmax > r.xmin && r.ymax > r.ymin;
+}
+
+static bool ui_rect_intersects(BKRect a, BKRect b) {
+  return a.xmin < b.xmax && a.xmax > b.xmin && a.ymin < b.ymax && a.ymax > b.ymin;
+}
+
+static int ui_popup_margin(const BKNode *n) {
+  int class_m = (int)ceilf(n->cls->overhang * (float)bk_unit()) + 1;
+  if (class_m < 3) class_m = 3;
+  int shadow = (int)(bk_theme.menu_shadow_width * bk_scale_fac) + 6;
+  return shadow > class_m ? shadow : class_m;
+}
+
+static void ui_collect_overlays(BKContext *ctx, BKRect *out, int *n) {
+  int count = 0;
+  for (int i = 0; i < ctx->npopups && count < UI_OV_MEM_RECTS; i++) {
+    BKNode *p = ctx->popups[i];
+    if (!p) continue;
+    BKRect r = ui_rect_grow(bk_node_rect(p), ui_popup_margin(p));
+    if (ui_rect_nonempty(r)) out[count++] = r;
+  }
+  if (ctx->tip_shown && count < UI_OV_MEM_RECTS) {
+    BKRect r = ui_rect_grow(ctx->tip_rect, 12);
+    if (ui_rect_nonempty(r)) out[count++] = r;
+  }
+  *n = count;
+}
+
+static void ui_redamage_after_custom(
+    BKNode *n,
+    BKNode *custom,
+    BKRect dropped,
+    bool *seen) {
+  if (!n) return;
+  if (n == custom) {
+    *seen = true;
+    return;
+  }
+  if (*seen && NODE_VISIBLE(n)) {
+    BKRect r = bk_node_rect(n);
+    if (ui_rect_nonempty(r) && ui_rect_intersects(r, dropped)) {
+      BK_node_invalidate(n);
+    }
+  }
+  for (int i = 0; i < n->nkids; i++) {
+    ui_redamage_after_custom(n->kids[i], custom, dropped, seen);
+  }
+}
+
 /* Drops pending dirty rectangles that fully contain custom node `node_h`.
  * Kit queues such a full-node rectangle before dispatching an event (hover,
  * grab and focus bookkeeping) or on `BK_node_invalidate`; a custom canvas that
  * computes tighter damage inside `frame` can discard that rectangle before
  * queueing its own sub-rectangles. Unrelated damage (for example native input
- * overlays stacked above the custom node) is preserved. Returns the number of
- * removed rectangles. Does nothing while `ctx->full_dirty` is set. Must only be
- * called outside `BK_render`'s draw pass. */
+ * overlays stacked above the custom node) is preserved, and overlay regions
+ * merged into the dropped rectangle (open or just-closed popups, tooltips) are
+ * re-queued so they are not lost. Returns the number of removed rectangles.
+ * Does nothing while `ctx->full_dirty` is set. Must only be called outside
+ * `BK_render`'s draw pass. */
 int32_t mb_ui_custom_damage_reset_c(void *node_h) {
   BKNode *n = mb_node_ptr(node_h);
   if (!n) return 0;
@@ -2568,17 +2649,64 @@ int32_t mb_ui_custom_damage_reset_c(void *node_h) {
   BKRect nr = bk_node_rect(n);
   int out = 0;
   int dropped = 0;
+  BKRect dropped_union = {0, 0, 0, 0};
   for (int i = 0; i < ctx->ndirty; i++) {
     BKRect r = ctx->dirty[i];
     bool covers = r.xmin <= nr.xmin && r.ymin <= nr.ymin &&
                   r.xmax >= nr.xmax && r.ymax >= nr.ymax;
     if (covers) {
+      if (dropped == 0) {
+        dropped_union = r;
+      } else {
+        if (r.xmin < dropped_union.xmin) dropped_union.xmin = r.xmin;
+        if (r.ymin < dropped_union.ymin) dropped_union.ymin = r.ymin;
+        if (r.xmax > dropped_union.xmax) dropped_union.xmax = r.xmax;
+        if (r.ymax > dropped_union.ymax) dropped_union.ymax = r.ymax;
+      }
       dropped += 1;
     } else {
       ctx->dirty[out++] = r;
     }
   }
   ctx->ndirty = out;
+  if (dropped > 0) {
+    // Find this context's remembered overlay rects from the previous reset.
+    int slot = -1;
+    for (int i = 0; i < UI_OV_MEM_SLOTS; i++) {
+      if (g_ov_mem[i].ctx == ctx) {
+        slot = i;
+        break;
+      }
+    }
+    if (slot < 0) {
+      slot = g_ov_mem_next % UI_OV_MEM_SLOTS;
+      g_ov_mem_next += 1;
+      g_ov_mem[slot].ctx = ctx;
+      g_ov_mem[slot].n = 0;
+    }
+    // Previous overlay bounds: erase closed or moved popups/tooltips.
+    for (int i = 0; i < g_ov_mem[slot].n; i++) {
+      bk_ctx_dirty_rect(ctx, g_ov_mem[slot].rects[i]);
+    }
+    // Current overlays drawn after `root`: header, popups and tooltip.
+    if (ctx->header) {
+      BK_node_invalidate(ctx->header);
+    }
+    for (int i = 0; i < ctx->npopups; i++) {
+      if (ctx->popups[i]) BK_node_invalidate(ctx->popups[i]);
+    }
+    if (ctx->tip_shown) {
+      bk_ctx_dirty_rect(ctx, ui_rect_grow(ctx->tip_rect, 12));
+    }
+    // Visible nodes layered after the custom node in the root tree (native
+    // input islands and other sibling widgets).
+    bool seen = false;
+    if (ctx->root) {
+      ui_redamage_after_custom(ctx->root, n, dropped_union, &seen);
+    }
+    // Remember current overlay bounds for the next reset.
+    ui_collect_overlays(ctx, g_ov_mem[slot].rects, &g_ov_mem[slot].n);
+  }
   return dropped;
 }
 

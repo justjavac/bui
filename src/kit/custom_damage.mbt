@@ -32,8 +32,11 @@ pub fn Node::invalidate_rect(self : Node, rect : Rect) -> Bool {
 /// (kit's automatic full-node invalidation from pointer/focus bookkeeping or
 /// `Node::invalidate`) and returns how many were removed. Unrelated damage
 /// rectangles, such as native inputs layered above the custom node, are kept.
-/// Returns `0` when nothing matched or the context already requires a full
-/// frame (`full_dirty`).
+/// Damage merged into a dropped rectangle is re-queued for overlays drawn after
+/// the node (popups, including just-closed ones whose old bounds must be
+/// erased, tooltips, a header and visible sibling widgets), so open menus are
+/// not lost when custom partial damage resets. Returns `0` when nothing matched
+/// or the context already requires a full frame (`full_dirty`).
 ///
 /// Use it from a custom node's `frame` callback before queueing replacement
 /// sub-rectangle damage with `Node::invalidate_rect`; elsewhere keep using
